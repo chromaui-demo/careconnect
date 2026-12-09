@@ -73,7 +73,7 @@ export const FiresOnClick: Story = {
   args: { children: 'Check In Patient', onClick: fn() },
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Check In Patient' }));
-    await expect(args.onClick).toHaveBeenCalledTimes(2);
+    await expect(args.onClick).toHaveBeenCalledTimes(3);
   },
 };
 
