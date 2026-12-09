@@ -46,7 +46,7 @@ const colorGroups = [
 
 export const Colors: Story = {
   render: () => (
-    <div>
+    <div style={{ padding: 'var(--cc-space-4)' }}>
       {colorGroups.map((group) => (
         <Sheet key={group.title} title={group.title}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 12 }}>
