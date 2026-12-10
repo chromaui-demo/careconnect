@@ -1,5 +1,11 @@
 # @careconnect/ehr
 
+## 1.0.19
+
+### Patch Changes
+
+- 9ad9e8a: Promote the staging tarball when production build inputs match. Verify its SHA-256 before deploying and run the existing production smoke tests.
+
 ## 1.0.18
 
 ### Patch Changes

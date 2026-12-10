@@ -1,5 +1,11 @@
 # @careconnect/api
 
+## 1.1.4
+
+### Patch Changes
+
+- 9ad9e8a: Promote the staging tarball when production build inputs match. Verify its SHA-256 before deploying and run the existing production smoke tests.
+
 ## 1.1.3
 
 ### Patch Changes
