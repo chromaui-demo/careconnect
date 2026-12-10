@@ -58,7 +58,7 @@ import { DESIGN_SYSTEM_VERSION } from '@careconnect/design-system';
 | `@careconnect/design-system/styles` | Design tokens, reset, and component CSS |
 
 The entry points resolve to `dist/`, so the library must be built before the
-apps typecheck or bundle. `turbo` handles that ordering — a plain
+apps typecheck or bundle. Nx handles that ordering — a plain
 `npm run build` at the repo root builds this package first.
 
 ## Development

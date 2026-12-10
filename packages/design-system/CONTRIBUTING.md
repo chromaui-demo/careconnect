@@ -125,9 +125,9 @@ describe('Windows high contrast', () => {
   (`src/components/DataGrid/DataGrid.visual.test.tsx`); flows that span
   components go in [`src/flows/`](src/flows/).
 - `npm run test:visual` runs them locally and writes the archives to
-  `.vitest/chromatic` (gitignored). Upload by hand with
-  `npx chromatic --vitest --project-token=<vitest project token>` from this
-  directory.
+  `.vitest/chromatic` (gitignored). To upload by hand, set
+  `CHROMATIC_PROJECT_TOKEN` to the Vitest project token and run
+  `npx chromatic --config-file chromatic.vitest.config.json` from this directory.
 - Render with `vitest-browser-react`, not `@testing-library/react`'s
   `render` + an `afterEach(cleanup)`: the end-of-test snapshot runs in an
   `afterEach`, and an earlier cleanup would leave it an empty page.
@@ -144,10 +144,9 @@ describe('Windows high contrast', () => {
   the story tests.
 
 The `vitest-visual` job in [chromatic.yml](../../.github/workflows/chromatic.yml)
-uploads them with `chromaui/action`'s `vitest: true`. Chromatic keeps Vitest
-builds in a **separate Chromatic project** from the Storybook one, so the job
-has its own token and its own baseline; everything else (unfiltered triggers,
-`merge_group`, TurboSnap, auto-accept on `main`) matches the Storybook job.
+uses [`chromatic.vitest.config.json`](chromatic.vitest.config.json) in both
+Doctor and the upload step. Vitest has its own Chromatic project, token
+and baseline.
 TurboSnap uses Vite's module graph (`turboSnap: true` on the plugin), so a PR
 re-snapshots only the tests whose imports changed; a change under
 `src/styles/` or to the setup file forces a full run.

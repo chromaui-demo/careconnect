@@ -188,17 +188,33 @@ npm run portal:dev    # http://localhost:4001
 
 The `deploy/runtime/careconnect-api.env` file is written by `deploy/install.sh --local`. If you skipped the installer, run it once, or create the file yourself with `NODE_ENV`, `PORT`, `CARECONNECT_DATA_DIR`, and `JWT_SECRET`.
 
-The per-app `*:dev` scripts call each workspace directly and bypass Turborepo, so they do not rebuild `@careconnect/types` or the design system for you. After changing a component, run `npm run ds:build` (or keep `npm run storybook` open and iterate there); after changing shared types, run `npm run build --workspace=@careconnect/types`.
+The per-app `*:dev` scripts call each workspace directly and bypass Nx, so they do not rebuild `@careconnect/types` or the design system for you. After changing a component, run `npm run ds:build` (or keep `npm run storybook` open and iterate there); after changing shared types, run `npm run build --workspace=@careconnect/types`.
 
 ### Other root scripts
 
 ```bash
-npm run build         # Turborepo builds every workspace in dependency order
+npm run build         # Nx builds every workspace in dependency order
 npm run typecheck     # tsc --noEmit in every TypeScript workspace
 npm test              # unit tests (API, design system, native design system)
 ```
 
 The test commands are listed under [Testing](#testing).
+
+Nx discovers projects and targets from the npm workspace manifests. Use the
+project graph to inspect dependencies or run a target for one workspace.
+
+```bash
+npx nx graph
+npx nx run @careconnect/portal:build
+npx nx show projects --affected --base=origin/main
+npx nx affected -t build typecheck --base=origin/main
+```
+
+Nx caches builds, typechecks and unit tests on the local machine. Browser
+suites run fresh so they use the installed browser and generate current
+Chromatic captures. Vite and Expo build inputs include environment variables
+and local dotenv files, so changing a deploy base path or mobile API URL
+invalidates the cache.
 
 ### Demo walkthrough
 
@@ -240,7 +256,7 @@ careconnect/
 │   ├── CODEOWNERS        # Per-unit review ownership
 │   └── workflows/        # ci (per unit), release, deploy, chromatic, chromatic-native
 ├── package.json
-└── turbo.json
+└── nx.json
 ```
 
 ---

@@ -45,7 +45,7 @@ For the API, "breaking" refers to the HTTP contract the frontends consume. A bre
 
 ### 1. Make your changes
 
-Work on a feature branch. CI runs one job per unit ([`ci.yml`](../.github/workflows/ci.yml)). On pull requests, `turbo --affected` limits each job to what your change touches, so a portal-only PR does real work only in the `portal` job; the others finish in seconds and report green.
+Work on a feature branch. CI runs one job per unit ([`ci.yml`](../.github/workflows/ci.yml)). On pull requests, `nx show projects --affected` identifies the changed workspaces and their dependents. A portal-only change runs verification in the `portal` job. The other unit jobs still report success.
 
 ### 2. Add a changeset
 
@@ -107,7 +107,7 @@ Only packages with changes receive a new version, tag, release, and deploy. A po
 
 [`deploy.yml`](../.github/workflows/deploy.yml) runs once per unit and ref (for example, `Deploy portal @ @careconnect/portal@1.3.0`), so the Actions history doubles as a per-team deploy log. It calls [`deploy-environment.yml`](../.github/workflows/deploy-environment.yml) for each environment in turn:
 
-1. **Staging.** Check out the tag, build that unit's artifact with the staging config (`deploy/package-artifact.sh --unit <unit>`), upload it as `careconnect-<unit>-staging`, ship it with `deploy/remote-deploy.sh`, and run the full Playwright end-to-end suite ([`apps/playwright-e2e`](../apps/playwright-e2e/README.md)) against staging. The suite runs from the deployed ref, so the tests match the build; a ref older than the suite (an earlier tag being redeployed) uses the suite from `main` instead. The suite's browser snapshots go to Chromatic for visual review.
+1. **Staging.** Check out the tag and run Chromatic Doctor against the Playwright workspace before changing the VM. Doctor checks the configuration and Git history and checks the project ID against the CI token when available. Failed checks stop the deploy. Warnings, including a token mismatch, appear in the step log. Then build and upload the unit's artifact, deploy it, and run the full [Playwright suite](../apps/playwright-e2e/README.md) against staging. A ref older than the suite uses the copy from the workflow ref. The suite's browser snapshots go to Chromatic for visual review.
 2. **The gate.** If any test fails (after one retry), that unit is rolled back on staging, production is never touched, and the run ends red with a summary of what to do next. Someone has to act: fix the regression and release again, or re-run the workflow if the failure was environmental.
 3. **Visual review.** If the suite passes, the **Visual review** job holds production until every visual change in the staging run's Chromatic build has been accepted. It polls the build's **UI Tests** commit status ([`scripts/wait-for-chromatic-review.sh`](../scripts/wait-for-chromatic-review.sh)) on a GitHub-hosted runner, so the self-hosted deploy runner stays free.
    - **Unchanged or accepted:** production deploys at once.

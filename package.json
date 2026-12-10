@@ -12,19 +12,19 @@
   },
   "scripts": {
     "postinstall": "node scripts/install-playwright-browsers.mjs",
-    "dev": "turbo dev",
-    "build": "turbo build",
-    "typecheck": "turbo typecheck",
-    "test": "turbo test --filter=!@careconnect/playwright-e2e",
+    "dev": "nx run-many -t dev --parallel=4",
+    "build": "nx run-many -t build",
+    "typecheck": "nx run-many -t typecheck",
+    "test": "nx run-many -t test --exclude=@careconnect/playwright-e2e",
     "api:dev": "npm run dev --workspace=@careconnect/api",
     "ehr:dev": "npm run dev --workspace=@careconnect/ehr",
     "portal:dev": "npm run dev --workspace=@careconnect/portal",
     "ds:dev": "npm run dev --workspace=@careconnect/design-system",
     "ds:build": "npm run build --workspace=@careconnect/design-system",
     "storybook": "npm run storybook --workspace=@careconnect/design-system",
-    "build-storybook": "npm run build-storybook --workspace=@careconnect/design-system",
-    "test:stories": "npm run test:stories --workspace=@careconnect/design-system",
-    "test:visual": "npm run test:visual --workspace=@careconnect/design-system",
+    "build-storybook": "nx run @careconnect/design-system:build-storybook",
+    "test:stories": "nx run-many -t test:stories -p @careconnect/design-system",
+    "test:visual": "nx run-many -t test:visual -p @careconnect/design-system",
     "e2e:test": "npm run test --workspace=@careconnect/playwright-e2e",
     "smoke:test": "npm run test:smoke --workspace=@careconnect/playwright-e2e",
     "changeset": "changeset",
@@ -36,8 +36,8 @@
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.1",
-    "turbo": "^2.10.11",
-    "typescript": "^5.9.3"
+    "typescript": "^6.0.3",
+    "nx": "24.1.1"
   },
   "overrides": {
     "storybook": "^10.6.2"

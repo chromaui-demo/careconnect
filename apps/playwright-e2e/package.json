@@ -2,6 +2,14 @@
   "name": "@careconnect/playwright-e2e",
   "version": "1.0.2",
   "private": true,
+  "nx": {
+    "targets": {
+      "test": {
+        "dependsOn": [],
+        "cache": false
+      }
+    }
+  },
   "scripts": {
     "test": "playwright test",
     "test:smoke": "playwright test --grep @smoke",
@@ -12,6 +20,6 @@
     "@chromatic-com/playwright": "^1.0.0",
     "@playwright/test": "^1.62.1",
     "@types/node": "^22.10.2",
-    "chromatic": "^18.5.0"
+    "chromatic": "^18.19.1"
   }
 }

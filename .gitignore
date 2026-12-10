@@ -4,6 +4,8 @@ node_modules/
 # Build output
 dist/
 storybook-static/
+.nx/
+# Cache files from checkouts built before the Nx migration
 .turbo/
 artifacts/
 MANIFEST.json

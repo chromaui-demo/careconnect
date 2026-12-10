@@ -1,4 +1,11 @@
 {
   "$schema": "https://www.chromatic.com/config-file.schema.json",
-  "projectId": "Project:6ace78da52f27f1047872614"
+  "projectId": "Project:6ace78da52f27f1047872614",
+  "onlyChanged": true,
+  "externals": [
+    "packages/design-system/package.json",
+    "apps/ehr/package.json",
+    "apps/portal/package.json",
+    "packages/design-system/src/styles/**"
+  ]
 }

@@ -17,9 +17,9 @@ concurrency:
 # One job per release unit so each team gets its own required status check
 # ("CI / api", "CI / ehr", "CI / portal", "CI / portal-mobile",
 # "CI / design-system", "CI / design-system-native"). On pull
-# requests, `turbo --affected` limits each job to work that the PR actually
+# requests, `nx show projects --affected` limits each job to work that the PR actually
 # touches (directly, or through a shared package such as types or the design
-# system); unaffected jobs finish in seconds and still report green, so the
+# system); unaffected jobs skip verification and still report green, so the
 # checks can be required unconditionally. A PR that changes only documentation
 # skips even the install (scripts/docs-only-change.sh). Pushes to main run
 # everything.
@@ -35,9 +35,6 @@ jobs:
         # portal-mobile's `build` is a JS-only `expo export` for iOS and Android
         # (proves both bundles resolve); native builds run in chromatic-native.yml.
         unit: [api, ehr, portal, portal-mobile, design-system, design-system-native]
-    env:
-      # Base for `--affected` on PRs; ignored on pushes to main.
-      TURBO_SCM_BASE: origin/${{ github.base_ref || 'main' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -65,25 +62,33 @@ jobs:
       - name: Install dependencies
         if: steps.docs.outputs.docs_only != 'true'
         run: npm ci
+        env:
+          CARECONNECT_SKIP_PLAYWRIGHT_BROWSERS: '1'
+
+      - name: Is this unit affected?
+        id: affected
+        if: github.event_name == 'pull_request' && steps.docs.outputs.docs_only != 'true'
+        env:
+          NX_BASE: ${{ github.event.pull_request.base.sha }}
+        run: bash scripts/nx-affected.sh @careconnect/${{ matrix.unit }}
 
       # Stories and the *.visual.test.tsx flows run as real browser tests (play
       # functions, assertions, a11y checks) — what Chromatic's pixel diff
       # doesn't cover. Only the design system defines `test:stories` and
-      # `test:visual`; for the other units turbo resolves them to no-ops, so the
+      # `test:visual`. Nx runs only the targets a unit defines, so the
       # browser is installed only where it is used.
       - name: Install Playwright browser
-        if: matrix.unit == 'design-system' && steps.docs.outputs.docs_only != 'true'
+        if: matrix.unit == 'design-system' && steps.docs.outputs.docs_only != 'true' && steps.affected.outputs.run != 'false'
         run: npx playwright install --with-deps chromium
 
       - name: Typecheck, test, build (${{ matrix.unit }})
-        if: steps.docs.outputs.docs_only != 'true'
+        if: steps.docs.outputs.docs_only != 'true' && steps.affected.outputs.run != 'false'
         run: >
-          npx turbo run typecheck test test:stories test:visual build
-          --filter=@careconnect/${{ matrix.unit }}
-          ${{ github.event_name == 'pull_request' && '--affected' || '' }}
+          npx --no nx run-many -t typecheck test test:stories test:visual build
+          --projects=@careconnect/${{ matrix.unit }}
 
       - name: Upload test results
-        if: always() && matrix.unit == 'design-system' && steps.docs.outputs.docs_only != 'true'
+        if: always() && matrix.unit == 'design-system' && steps.docs.outputs.docs_only != 'true' && steps.affected.outputs.run != 'false'
         uses: actions/upload-artifact@v7
         with:
           name: junit-design-system

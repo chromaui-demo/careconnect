@@ -1,0 +1,10 @@
+{
+  "$schema": "https://www.chromatic.com/config-file.schema.json",
+  "projectId": "Project:6ace796ff69f4e53f549f9a7",
+  "vitest": true,
+  "onlyChanged": true,
+  "externals": [
+    "packages/design-system/src/styles/**",
+    "packages/design-system/vitest.visual.setup.ts"
+  ]
+}
