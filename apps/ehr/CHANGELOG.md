@@ -1,5 +1,13 @@
 # @careconnect/ehr
 
+## 1.0.18
+
+### Patch Changes
+
+- 063b2cb: Validate the staging Playwright and Chromatic configuration before updating the VM. Build each deployable unit and its workspace dependencies with Nx.
+- Updated dependencies [5593774]
+  - @careconnect/design-system@1.2.0
+
 ## 1.0.17
 
 ### Patch Changes
