@@ -14,17 +14,74 @@ concurrency:
   # queue. Pushes to main are cheap to let finish and back the release train.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# One job per release unit so each team gets its own required status check
-# ("CI / api", "CI / ehr", "CI / portal", "CI / portal-mobile",
-# "CI / design-system", "CI / design-system-native"). On pull
-# requests, `nx show projects --affected` limits each job to work that the PR actually
-# touches (directly, or through a shared package such as types or the design
-# system); unaffected jobs skip verification and still report green, so the
-# checks can be required unconditionally. A PR that changes only documentation
-# skips even the install (scripts/docs-only-change.sh). Pushes to main run
-# everything.
+# Compute the PR's affected projects once. Unit jobs keep their existing check
+# names and skip checkout and install when they have no verification to run.
 jobs:
+  plan:
+    name: Plan unit checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      projects: ${{ steps.selection.outputs.projects }}
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 0
+
+      - name: Documentation-only change?
+        if: github.event_name == 'pull_request'
+        id: docs
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: scripts/docs-only-change.sh
+
+      # Shared build configuration affects every unit. A workflow change must
+      # also exercise the verification steps even if no application code changed.
+      - name: Check for changes that need every unit
+        if: github.event_name == 'pull_request' && steps.docs.outputs.docs_only != 'true'
+        id: broad
+        env:
+          NX_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --quiet "$NX_BASE" HEAD -- .github/workflows/ci.yml nx.json package.json .nvmrc tsconfig.base.json scripts/docs-only-change.sh; then
+            echo "all=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "all=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v7
+        if: steps.broad.outputs.all == 'false'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies for the Nx graph
+        if: steps.broad.outputs.all == 'false'
+        run: npm ci --ignore-scripts
+
+      - name: Select projects
+        id: selection
+        env:
+          DOCS_ONLY: ${{ steps.docs.outputs.docs_only }}
+          NEEDS_GRAPH: ${{ steps.broad.outputs.all == 'false' }}
+          NX_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$DOCS_ONLY" = true ]; then
+            projects='[]'
+          elif [ "$NEEDS_GRAPH" = true ]; then
+            projects="$(npx --no nx show projects --affected --base="$NX_BASE" --head=HEAD --json)"
+          else
+            projects='["*"]'
+          fi
+          echo "projects=$projects" >> "$GITHUB_OUTPUT"
+          echo "Projects selected for verification: $projects" >> "$GITHUB_STEP_SUMMARY"
+
   verify:
+    needs: plan
     name: ${{ matrix.unit }}
     runs-on: ubuntu-latest
     permissions:
@@ -35,42 +92,23 @@ jobs:
         # portal-mobile's `build` is a JS-only `expo export` for iOS and Android
         # (proves both bundles resolve); native builds run in chromatic-native.yml.
         unit: [api, ehr, portal, portal-mobile, design-system, design-system-native]
+    env:
+      VERIFY_UNIT: ${{ contains(fromJSON(needs.plan.outputs.projects), '*') || contains(fromJSON(needs.plan.outputs.projects), format('@careconnect/{0}', matrix.unit)) }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          # --affected diffs against the base branch, so it needs history.
-          fetch-depth: 0
-
-      # Markdown and docs/ only: nothing below can be affected, so the job
-      # reports green without installing anything.
-      - name: Documentation-only change?
-        id: docs
-        env:
-          EVENT: ${{ github.event_name }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: scripts/docs-only-change.sh
+        if: env.VERIFY_UNIT == 'true'
 
       - uses: actions/setup-node@v7
-        if: steps.docs.outputs.docs_only != 'true'
+        if: env.VERIFY_UNIT == 'true'
         with:
           node-version-file: .nvmrc
           cache: npm
 
-      # Every workspace is private and linked locally, so no registry auth is
-      # needed — shared packages are built from source as task dependencies.
       - name: Install dependencies
-        if: steps.docs.outputs.docs_only != 'true'
+        if: env.VERIFY_UNIT == 'true'
         run: npm ci
         env:
           CARECONNECT_SKIP_PLAYWRIGHT_BROWSERS: '1'
-
-      - name: Is this unit affected?
-        id: affected
-        if: github.event_name == 'pull_request' && steps.docs.outputs.docs_only != 'true'
-        env:
-          NX_BASE: ${{ github.event.pull_request.base.sha }}
-        run: bash scripts/nx-affected.sh @careconnect/${{ matrix.unit }}
 
       # Stories and the *.visual.test.tsx flows run as real browser tests (play
       # functions, assertions, a11y checks) — what Chromatic's pixel diff
@@ -78,17 +116,17 @@ jobs:
       # `test:visual`. Nx runs only the targets a unit defines, so the
       # browser is installed only where it is used.
       - name: Install Playwright browser
-        if: matrix.unit == 'design-system' && steps.docs.outputs.docs_only != 'true' && steps.affected.outputs.run != 'false'
+        if: matrix.unit == 'design-system' && env.VERIFY_UNIT == 'true'
         run: npx playwright install --with-deps chromium
 
       - name: Typecheck, test, build (${{ matrix.unit }})
-        if: steps.docs.outputs.docs_only != 'true' && steps.affected.outputs.run != 'false'
+        if: env.VERIFY_UNIT == 'true'
         run: >
           npx --no nx run-many -t typecheck test test:stories test:visual build
           --projects=@careconnect/${{ matrix.unit }}
 
       - name: Upload test results
-        if: always() && matrix.unit == 'design-system' && steps.docs.outputs.docs_only != 'true' && steps.affected.outputs.run != 'false'
+        if: always() && matrix.unit == 'design-system' && env.VERIFY_UNIT == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: junit-design-system
@@ -102,13 +140,13 @@ jobs:
   ci-ok:
     name: All units passed
     runs-on: ubuntu-latest
-    needs: verify
+    needs: [plan, verify]
     if: always()
     steps:
       - name: Check unit results
         run: |
-          if [ "${{ needs.verify.result }}" != "success" ]; then
-            echo "One or more unit jobs failed: ${{ needs.verify.result }}"
+          if [ "${{ needs.plan.result }}" != "success" ] || [ "${{ needs.verify.result }}" != "success" ]; then
+            echo "Unit checks failed. Planning ${{ needs.plan.result }}, verification ${{ needs.verify.result }}."
             exit 1
           fi
           echo "All units passed."

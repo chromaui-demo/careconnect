@@ -433,7 +433,7 @@ The artifact deploy path (`deploy-artifact.sh`, below) additionally runs migrati
 
 ## Artifact-Based Deploys (CI)
 
-Each unit is built once into a versioned tarball, the artifact, and that same artifact is shipped unchanged to the target VM rather than rebuilt from source there. The Deploy workflow uses this path for staging and production, and `remote-install.sh --unit …` uses it for an already-installed VM, so a hand-triggered redeploy and the automated pipeline cannot disagree about what is running.
+The Deploy workflow builds a versioned tarball for staging. Production reuses that exact tarball and verifies its SHA-256 when the build inputs match, including the frontend base paths. If inputs differ or the ref predates promotion, production builds from the same staged commit with its own configuration. The workflow publishes the production tarball so `remote-install.sh --unit …` can redeploy it to an installed VM.
 
 | Script | Runs on | Purpose |
 |---|---|---|

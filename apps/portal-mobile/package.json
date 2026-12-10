@@ -3,12 +3,26 @@
   "version": "1.0.4",
   "private": true,
   "main": "expo-router/entry",
+  "nx": {
+    "targets": {
+      "build-storybook:android": {
+        "inputs": [
+          "androidStorybook",
+          "^androidStorybook",
+          "{workspaceRoot}/.github/workflows/chromatic-native.yml",
+          "{workspaceRoot}/scripts/version-only-release.mjs"
+        ],
+        "cache": false
+      }
+    }
+  },
   "scripts": {
     "dev": "expo start",
     "ios": "expo start --ios",
     "android": "expo start --android",
     "storybook": "cross-env EXPO_PUBLIC_STORYBOOK_ENABLED=true expo start --clear",
     "storybook:ios": "cross-env EXPO_PUBLIC_STORYBOOK_ENABLED=true expo start --clear --ios",
+    "build-storybook:android": "chromatic react-native-build --platform=android --output-dir=build",
     "storybook:android": "cross-env EXPO_PUBLIC_STORYBOOK_ENABLED=true expo start --clear --android",
     "build": "expo export --platform ios --platform android --output-dir dist",
     "typecheck": "tsc --noEmit",

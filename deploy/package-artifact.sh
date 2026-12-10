@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # deploy/package-artifact.sh — build ONE release unit and package it into a
-# versioned tarball that CI ships, unchanged, through staging to production.
+# versioned tarball that CI can promote through staging to production.
 #
 #   deploy/package-artifact.sh --unit <api|ehr|portal> [--config <file>] [--out <dir>]
 #
@@ -65,10 +65,8 @@ bash "${SCRIPT_DIR}/build-production.sh" "${CONFIG_FILE:-${SCRIPT_DIR}/careconne
 
 DEPLOY_MODE_BAKED=""
 if [[ -n "${CONFIG_FILE}" && "${UNIT}" != "api" ]]; then
-  # build-production.sh sources the config in its own process; read it again
-  # so DEPLOY_MODE is in scope for the manifest.
-  # shellcheck disable=SC1090
-  source "${CONFIG_FILE}"
+  source "$SCRIPT_DIR/build-environment.sh"
+  cc_load_build_environment "$CONFIG_FILE"
   DEPLOY_MODE_BAKED="${DEPLOY_MODE}"
 fi
 
