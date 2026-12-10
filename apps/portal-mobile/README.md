@@ -46,7 +46,7 @@ The scripts pass `--clear`, because Metro caches transforms across the app/Story
 
 [`.github/workflows/chromatic-native.yml`](../../.github/workflows/chromatic-native.yml) runs on every pull request, push to `main`, and merge-queue ref:
 
-1. **Detect mobile changes** — `nx show projects --affected` says whether this app or anything it depends on changed. If nothing did, the build jobs are skipped by `if:` and still report a conclusion. Chromatic has no TurboSnap for React Native yet, so this is the cost control. The workflow itself has no `paths:` filter, for the same reason as `chromatic.yml`.
+1. **Detect mobile changes.** Nx checks the inputs to `build-storybook:android`. This covers mobile code, native components, shared source dependencies, and their resolved packages. Verified version-only changes that leave the app and native design-system versions unchanged skip the APK. The workflow still reports a conclusion. Use **Run workflow** on the React Native Chromatic workflow to force a capture on a chosen ref.
 2. **Build Storybook (Android)** — `npx chromatic react-native-build` runs `expo prebuild` and a `gradlew assembleRelease` build on Linux with Chromatic's Storybook environment. There is no iOS capture: it would need a macOS runner, billed at about ten times the Linux rate. The workflow header explains how to add it back.
 3. **Visual regression review** — uploads `storybook.apk` and the story list `manifest.json` (written by `npx chromatic generate-manifest` in the build job) with `chromaui/action`. Main runs auto-accept and become the baseline; PR changes are reviewed in Chromatic and never auto-accepted.
 

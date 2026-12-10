@@ -38,6 +38,9 @@
     "dist"
   ],
   "nx": {
+    "namedInputs": {
+      "androidStorybook": []
+    },
     "targets": {
       "test": {
         "outputs": ["{projectRoot}/test-results/junit.xml"]

@@ -11,8 +11,8 @@ name: Deploy
 # deploy/remote-deploy.sh → run the full Playwright end-to-end suite against
 # staging. Two things gate production: that suite must pass, and every visual
 # change its snapshots show in Chromatic must be accepted (visual-review).
-# When both hold, production deploys automatically (same steps, @smoke tests
-# only). When the suite fails, staging is rolled back, production is never
+# When both hold, production promotes the staging tarball if its inputs match
+# and runs only @smoke tests. When the suite fails, staging is rolled back, production is never
 # touched, and the run stays red until someone acts on it — fix and release
 # again, or re-run. Production is never deployed without a green, reviewed
 # staging run: there is no production-only option.
@@ -100,8 +100,11 @@ jobs:
     with:
       environment: production
       unit: ${{ inputs.unit }}
-      ref: ${{ inputs.ref }}
+      ref: ${{ needs.staging.outputs.source-sha }}
       suite: smoke
+      staging-artifact-id: ${{ needs.staging.outputs.artifact-id }}
+      staging-artifact-sha256: ${{ needs.staging.outputs.artifact-sha256 }}
+      staging-build-profile: ${{ needs.staging.outputs.build-profile }}
     secrets: inherit
 
   # Mirror each environment's result to its own workflow (staging-status.yml,

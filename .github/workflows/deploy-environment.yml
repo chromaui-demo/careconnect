@@ -29,7 +29,31 @@ on:
         description: 'End-to-end tests to run after deploying: full (the staging gate) or smoke'
         type: string
         required: true
+      staging-artifact-id:
+        description: Immutable Actions artifact ID emitted by staging
+        type: string
+        default: ''
+      staging-artifact-sha256:
+        description: SHA-256 of the staging tarball, before Actions wraps it
+        type: string
+        default: ''
+      staging-build-profile:
+        description: Build input digest from staging
+        type: string
+        default: ''
     outputs:
+      source-sha:
+        description: Exact commit checked out for this deploy
+        value: ${{ jobs.deploy.outputs.source-sha }}
+      artifact-id:
+        description: Immutable Actions artifact ID
+        value: ${{ jobs.deploy.outputs.artifact-id }}
+      artifact-sha256:
+        description: SHA-256 of the packaged tarball
+        value: ${{ jobs.deploy.outputs.artifact-sha256 }}
+      build-profile:
+        description: Build input digest, empty for older refs
+        value: ${{ jobs.deploy.outputs.build-profile }}
       chromatic-build-url:
         description: The Chromatic build of this run's end-to-end snapshots (full suite only; empty if the upload failed)
         value: ${{ jobs.deploy.outputs.chromatic-build-url }}
@@ -61,6 +85,10 @@ jobs:
     permissions:
       contents: read
     outputs:
+      source-sha: ${{ steps.profile.outputs.source-sha }}
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-sha256: ${{ steps.package.outputs.sha256 || steps.promoted.outputs.sha256 }}
+      build-profile: ${{ steps.profile.outputs.digest }}
       chromatic-build-url: ${{ steps.chromatic.outputs.build-url }}
       chromatic-sha: ${{ steps.chromatic.outputs.sha }}
       chromatic-already-accepted: ${{ steps.chromatic.outputs.already-accepted }}
@@ -88,16 +116,55 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      - name: Install dependencies
-        run: npm ci
-
-      # Verify the staging test URLs before changing the VM. Production
-      # skips its smoke run when the URLs are unset.
+      # Verify the staging test URLs before changing the VM.
       - name: Check end-to-end test configuration
         if: inputs.suite == 'full' && (vars.EHR_URL == '' || vars.PORTAL_URL == '')
         run: |
-          echo "::error::Environment '${{ inputs.environment }}' needs the EHR_URL and PORTAL_URL variables for the end-to-end gate — see docs/RELEASE.md § One-time setup."
+          echo "::error::Environment '${{ inputs.environment }}' needs the EHR_URL and PORTAL_URL variables for the end-to-end gate."
           exit 1
+
+      - name: Write environment configuration
+        env:
+          DEPLOY_CONFIG: ${{ secrets.DEPLOY_CONFIG }}
+        run: |
+          umask 077
+          printf '%s\n' "$DEPLOY_CONFIG" > "$DEPLOY_CONFIG_FILE"
+          chmod 600 "$DEPLOY_CONFIG_FILE"
+
+      - name: Resolve build inputs
+        id: profile
+        env:
+          UNIT: ${{ inputs.unit }}
+          ENVIRONMENT: ${{ inputs.environment }}
+          STAGING_ID: ${{ inputs.staging-artifact-id }}
+          STAGING_SHA256: ${{ inputs.staging-artifact-sha256 }}
+          STAGING_PROFILE: ${{ inputs.staging-build-profile }}
+        run: |
+          echo "source-sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          profile=""
+          if [ -f deploy/build-profile.sh ]; then
+            profile="$(bash deploy/build-profile.sh "$DEPLOY_CONFIG_FILE" "$UNIT")"
+          fi
+          echo "digest=$profile" >> "$GITHUB_OUTPUT"
+
+          promote=false
+          if [ "$ENVIRONMENT" = production ]; then
+            if [ -n "$profile" ] && [ "$profile" = "$STAGING_PROFILE" ] &&
+               [ -n "$STAGING_ID" ] && [ -n "$STAGING_SHA256" ]; then
+              promote=true
+            else
+              echo "Production is building from the staged commit because its build inputs differ or the ref predates artifact promotion." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          echo "promote=$promote" >> "$GITHUB_OUTPUT"
+
+      - name: Install build dependencies
+        if: steps.profile.outputs.promote != 'true'
+        run: npm ci
+
+      - name: Install production smoke dependencies
+        if: steps.profile.outputs.promote == 'true' && vars.EHR_URL != '' && vars.PORTAL_URL != ''
+        run: npm ci --workspace=@careconnect/playwright-e2e
 
       # The suite normally runs from the deployed ref, so the tests match the
       # build. A ref cut before apps/playwright-e2e existed (an older tag being
@@ -137,16 +204,65 @@ jobs:
           npm exec --yes --ignore-scripts --package="chromatic@$doctor_version" -- \
             chromatic doctor --project . --playwright --ci --skip-update-check
 
-      # The config file is kept outside the workspace so it can never end up
-      # inside an artifact. It carries DEPLOY_MODE (baked into frontend
-      # bundles) and the SSH target (VM_USER / VM_HOST / VM_PORT).
-      - name: Write environment config and SSH key
+      - name: Download the staging artifact
+        if: steps.profile.outputs.promote == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ inputs.staging-artifact-id }}
+          path: artifacts/promoted
+
+      - name: Verify the staging tarball digest
+        id: promoted
+        if: steps.profile.outputs.promote == 'true'
         env:
-          DEPLOY_CONFIG: ${{ secrets.DEPLOY_CONFIG }}
+          EXPECTED_SHA256: ${{ inputs.staging-artifact-sha256 }}
+        run: |
+          shopt -s nullglob
+          tarballs=(artifacts/promoted/*.tar.gz)
+          if (( ${#tarballs[@]} != 1 )) || [[ ! -f "${tarballs[0]}" || -L "${tarballs[0]}" ]]; then
+            echo "::error::Expected exactly one staging tarball."
+            exit 1
+          fi
+          artifact="${tarballs[0]}"
+          actual_sha256="$(sha256sum -- "$artifact" | cut -d ' ' -f 1)"
+          if [ "$actual_sha256" != "$EXPECTED_SHA256" ]; then
+            echo "::error::The downloaded staging tarball does not match its recorded SHA-256."
+            exit 1
+          fi
+          echo "artifact=$artifact" >> "$GITHUB_OUTPUT"
+          echo "sha256=$actual_sha256" >> "$GITHUB_OUTPUT"
+          printf 'Promoting the staging tarball with SHA-256 `%s`.\n' "$actual_sha256" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build and package ${{ inputs.unit }}
+        id: package
+        if: steps.profile.outputs.promote != 'true'
+        env:
+          SKIP_INSTALL: 'true'
+        run: |
+          artifact=$(bash deploy/package-artifact.sh --unit "${{ inputs.unit }}" --config "$DEPLOY_CONFIG_FILE" --out artifacts | tail -n 1)
+          sha256="$(sha256sum -- "$artifact" | cut -d ' ' -f 1)"
+          echo "artifact=$artifact" >> "$GITHUB_OUTPUT"
+          echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
+          echo "Built $artifact (SHA-256 $sha256)"
+
+      # Preserve the existing per-environment artifact lookup for redeploys.
+      - name: Upload artifact
+        id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: careconnect-${{ inputs.unit }}-${{ inputs.environment }}
+          path: ${{ steps.package.outputs.artifact || steps.promoted.outputs.artifact }}
+          retention-days: 30
+          if-no-files-found: error
+          overwrite: true
+          compression-level: 0
+
+      - name: Configure SSH for deployment
+        env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
         run: |
-          printf '%s\n' "$DEPLOY_CONFIG" > "$DEPLOY_CONFIG_FILE"
+          umask 077
           printf '%s\n' "$DEPLOY_SSH_KEY" > "$SSH_KEY"
           chmod 600 "$SSH_KEY"
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
@@ -159,28 +275,11 @@ jobs:
             ssh-keyscan -p "${VM_PORT:-22}" "$VM_HOST" >> ~/.ssh/known_hosts 2>/dev/null
           fi
 
-      - name: Build and package ${{ inputs.unit }}
-        id: package
-        env:
-          SKIP_INSTALL: 'true'
-        run: |
-          artifact=$(bash deploy/package-artifact.sh --unit "${{ inputs.unit }}" --config "$DEPLOY_CONFIG_FILE" --out artifacts | tail -n 1)
-          echo "artifact=${artifact}" >> "$GITHUB_OUTPUT"
-          echo "Built ${artifact}"
-
-      # Stable name per unit + environment so deploy/fetch-ci-artifact.sh can
-      # find "the latest production build of the portal" without knowing run ids.
-      - name: Upload artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: careconnect-${{ inputs.unit }}-${{ inputs.environment }}
-          path: ${{ steps.package.outputs.artifact }}
-          retention-days: 30
-          if-no-files-found: error
-
       - name: Deploy ${{ inputs.unit }} to ${{ inputs.environment }}
         id: deploy
-        run: bash deploy/remote-deploy.sh --config "$DEPLOY_CONFIG_FILE" "${{ steps.package.outputs.artifact }}"
+        env:
+          DEPLOY_ARTIFACT: ${{ steps.package.outputs.artifact || steps.promoted.outputs.artifact }}
+        run: bash deploy/remote-deploy.sh --config "$DEPLOY_CONFIG_FILE" "$DEPLOY_ARTIFACT"
 
       - name: Install Playwright browsers
         if: vars.EHR_URL != '' && vars.PORTAL_URL != ''

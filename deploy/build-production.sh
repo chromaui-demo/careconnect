@@ -17,13 +17,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-_ENV_DEPLOY_MODE="${DEPLOY_MODE:-}"
-
-# shellcheck source=deploy/careconnect.env.example
-source "${1:-${SCRIPT_DIR}/careconnect.env.example}"
+source "$SCRIPT_DIR/build-environment.sh"
+cc_load_build_environment "${1:-$SCRIPT_DIR/careconnect.env.example}"
 UNIT="${2:-all}"
-
-[[ -n "${_ENV_DEPLOY_MODE}" ]] && DEPLOY_MODE="${_ENV_DEPLOY_MODE}"
 
 case "${UNIT}" in
   api|ehr|portal|all) ;;
@@ -33,14 +29,6 @@ esac
 cd "${PROJECT_ROOT}"
 
 export CI=true
-
-if [[ "${DEPLOY_MODE}" == "path" ]]; then
-  export VITE_EHR_BASE="${EHR_BASE_PATH:-/ehr/}"
-  export VITE_PORTAL_BASE="${PORTAL_BASE_PATH:-/}"
-else
-  export VITE_EHR_BASE="/"
-  export VITE_PORTAL_BASE="/"
-fi
 
 if [[ ! -f package-lock.json ]]; then
   echo "ERROR: package-lock.json missing — run npm install locally and commit the lockfile." >&2

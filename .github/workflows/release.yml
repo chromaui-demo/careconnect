@@ -34,11 +34,9 @@ jobs:
       published: ${{ steps.changesets.outputs.published }}
       deploy-matrix: ${{ steps.deploy-matrix.outputs.matrix }}
     env:
-      # Optional GitHub App so the Version Packages PR is opened by the app,
-      # not GITHUB_TOKEN — PRs opened with GITHUB_TOKEN never trigger CI, so
-      # the required checks would never run on it. Without the app the PR is
-      # still created; CI on it must then be triggered by closing/reopening or
-      # pushing an empty commit. See docs/RELEASE.md § One-time setup.
+      # An optional GitHub App starts version-PR CI automatically. With
+      # GITHUB_TOKEN, GitHub creates the PR and holds its runs for maintainer
+      # approval. See docs/RELEASE.md § One-time setup.
       RELEASE_BOT_APP_ID: ${{ secrets.RELEASE_BOT_APP_ID }}
     steps:
       - name: Mint GitHub App token
@@ -82,13 +80,14 @@ jobs:
 
       # Let the Version Packages PR merge itself once its required checks pass,
       # so a release needs no human on the merge button. Requires
-      # "Allow auto-merge" in the repository settings; harmless otherwise.
+      # "Allow auto-merge" and the release app. A merge by GITHUB_TOKEN
+      # would not start the release workflow on main.
       - name: Enable auto-merge on the Version Packages PR
-        if: steps.changesets.outputs.pr-number != '' && vars.AUTO_MERGE_VERSION_PR == 'true'
+        if: steps.changesets.outputs.pr-number != '' && vars.AUTO_MERGE_VERSION_PR == 'true' && steps.app-token.outputs.token != ''
         continue-on-error: true
         run: gh pr merge --auto --squash "${{ steps.changesets.outputs.pr-number }}"
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
 
       - name: Create GitHub Releases for release units
         if: steps.changesets.outputs.published == 'true'

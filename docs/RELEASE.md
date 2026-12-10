@@ -45,7 +45,7 @@ For the API, "breaking" refers to the HTTP contract the frontends consume. A bre
 
 ### 1. Make your changes
 
-Work on a feature branch. CI runs one job per unit ([`ci.yml`](../.github/workflows/ci.yml)). On pull requests, `nx show projects --affected` identifies the changed workspaces and their dependents. A portal-only change runs verification in the `portal` job. The other unit jobs still report success.
+Work on a feature branch. CI runs one job per unit ([`ci.yml`](../.github/workflows/ci.yml)). On pull requests, one planning job uses Nx to identify the changed workspaces and their dependents. A portal-only change runs verification in the `portal` job. The other unit jobs report success without checking out the repo or installing dependencies.
 
 ### 2. Add a changeset
 
@@ -99,7 +99,7 @@ push to main
 
 Only packages with changes receive a new version, tag, release, and deploy. A portal-only PR produces a portal-only Version Packages PR, a `@careconnect/portal@x.y.z` tag and release, and a single `Deploy portal` run. The API is never restarted.
 
-**Chromatic on version PRs.** Storybook and Vitest captures are skipped on `changeset-release/main` pull requests only when `scripts/version-only-release.mjs` verifies that the diff contains workspace version bumps, their changelogs, deleted changeset notes, and optionally matching workspace versions in the lockfile. Dependency, source, workflow, or other changes take the normal build path. Chromatic still posts passing skip statuses for required checks. Builds on `main` and merge-queue refs run normally, keeping the accepted baseline and published Storybook current. The React Native workflow retains its existing affected-package detection.
+**Chromatic on version PRs.** Storybook and Vitest captures are skipped on `changeset-release/main` pull requests only when `scripts/version-only-release.mjs` verifies that the diff contains workspace version bumps, their changelogs, deleted changeset notes, and optionally matching workspace versions in the lockfile. Dependency, source, workflow, or other changes take the normal build path. Chromatic still posts passing skip statuses for required checks. Builds on `main` and merge-queue refs run normally, keeping the accepted baseline and published Storybook current. React Native uses the Android Storybook target’s inputs to decide whether to compile an APK. A verified version-only diff skips Android on the generated PR and on main or merge-queue runs when both native versions stay the same.
 
 **Cadence.** There is one Version Packages PR for the whole repository, so every pending change rides together when it merges. With auto-merge enabled, this amounts to continuous delivery per unit: each merged PR reaches production on its own within one train cycle, independently of the others. A team that needs to hold a release holds its own PR by not merging to `main` yet, rather than holding the train.
 
@@ -113,7 +113,7 @@ Only packages with changes receive a new version, tag, release, and deploy. A po
    - **Unchanged or accepted:** production deploys at once.
    - **Denied, or the build broke:** the release stops.
    - **No decision within an hour:** the job fails, and staging stays a release ahead. Review the build, then **Re-run failed jobs** on the deploy run to continue to production.
-4. **Production.** The same steps with the production config, followed by only the read-only `@smoke` tests, with the same rollback on failure.
+4. **Production.** Check out the commit that actually ran on staging. When the build input digests match, download the staged tarball by its immutable Actions artifact ID and verify its SHA-256 before connecting to the production VM. Install only the Playwright workspace for the smoke tests. The production artifact remains available under its usual name for redeploys. If the build inputs differ or the ref predates promotion, rebuild from the staged commit with the production config. A missing or mismatched tarball on the promotion path stops the deploy before the VM changes. Both paths run the read-only `@smoke` tests and roll back on failure.
 
 **Why visual changes gate production.** Pull requests review components in Storybook. The staging snapshots are the assembled app with real data, which is where an integration regression shows. Staging builds go to one branch per unit in the end-to-end Chromatic project (`staging-api`, `staging-ehr`, `staging-portal`) and are not auto-accepted. A build compares against that unit's last accepted staging build, so a change stays visible until someone decides on it.
 
@@ -124,7 +124,7 @@ Only packages with changes receive a new version, tag, release, and deploy. A po
 - **Chromatic outages:** an outage, or a failed upload, holds the release rather than letting it through unreviewed. Re-run the deploy once Chromatic is back.
 - **Re-running a deploy:** when the unit's last staging build is for the same commit and already accepted, Chromatic skips the upload as a rebuild, and Visual review passes without a new build.
 
-There is no production-only deploy. Every production deploy follows a green staging run of the same ref, because the repository is private and GitHub's plan for it does not offer required reviewers to stand in for the gate.
+Every production deploy follows a green staging run of the same commit. The visual review job enforces the staging approval before production starts.
 
 Deploys of the same unit are serialized; different units deploy in parallel.
 
@@ -148,11 +148,11 @@ Turn on **Settings → Actions → General → Workflow permissions → "Allow G
 - Require the **No do-not-merge label** status check from `merge-guard.yml`. It fails while a PR has the `do not merge` label, which marks recorded demo PRs that must never merge.
 - Require review from Code Owners.
 - Disallow direct pushes, force pushes, and branch deletion.
-- To let the Version Packages PR merge itself, enable **Allow auto-merge** in the repository settings and set the repository variable `AUTO_MERGE_VERSION_PR=true`.
+- To let the Version Packages PR merge itself, configure the release app, enable **Allow auto-merge**, and set the repository variable `AUTO_MERGE_VERSION_PR=true`. Auto-merge waits for the required checks.
 
 ### A GitHub App for the release bot (recommended)
 
-Pull requests opened with the built-in `GITHUB_TOKEN` never trigger other workflows, so CI would not run on the Version Packages PR and it could never satisfy the required checks. Create a GitHub App with *Contents: write* and *Pull requests: write* permissions, install it on the repository, and add two secrets:
+GitHub holds pull-request workflows created or updated by the built-in `GITHUB_TOKEN` until a maintainer approves the runs. A GitHub App lets the version PR checks start automatically. Install a private app on this repository only, with *Contents: write* and *Pull requests: write* permissions and webhooks disabled. Store the credentials as Actions secrets. Add the private key first so the workflow sees a complete configuration when the app ID is set.
 
 | Secret | Value |
 |---|---|
@@ -160,6 +160,25 @@ Pull requests opened with the built-in `GITHUB_TOKEN` never trigger other workfl
 | `RELEASE_BOT_PRIVATE_KEY` | The app's private key, in PEM format |
 
 Without these, `release.yml` still works with `GITHUB_TOKEN`, but CI on the Version Packages PR (authored by `github-actions[bot]`) lands in the **action required** state and must be approved by hand before the PR can merge, either from the run's page or with `gh api -X POST repos/<owner>/<repo>/actions/runs/<run-id>/approve`.
+
+### Delivery timing
+
+The December 10 Nx and Chromatic release took about 49 minutes from the 4:18 p.m. CST start to the final production status at 5:07 p.m. The previous pipeline spent most of that time in these portions of the release.
+
+| Where time went | Observed duration | Change |
+|---|---:|---|
+| Feature PR Android APK and capture | 10m 42s to build, 1m 16s to publish and capture | Select by native build inputs and restore Gradle dependencies on builds that still need an APK |
+| Version-only PR Android APK and capture | 13m 22s to build, 1m 26s to publish and capture | Skip when the verified release diff leaves the mobile app and native library versions unchanged |
+| Tag and GitHub Release workflow | About 44s through deploy dispatch | Keep independent Changesets versions and release tags |
+| Staging through production for three units | About 14m 20s after dispatch | One LAN runner performed all six deployment jobs. Production rebuilt each unit after staging passed |
+
+The [feature PR](https://github.com/chromaui-demo/careconnect/pull/52), [version PR](https://github.com/chromaui-demo/careconnect/pull/34), and [release workflow](https://github.com/chromaui-demo/careconnect/actions/runs/48666803799) are the timing references. The new timings still need a hosted run.
+
+For the next iteration, enable the release GitHub App and version-PR auto-merge so automation can start and merge a green version PR. Keep the required checks and treat a genuinely changed visual baseline as a review decision.
+
+Production now promotes the staging tarball by digest when the build inputs match. The profile covers the toolchain and hashes the frontend build environment, including deployment mode, base paths and dotenv files. Profiles omit credentials used only at runtime. A future step is to move reproducible builds off the LAN runner once public build inputs are available independently of the deployment secrets. The release summary records when distinct production inputs require a rebuild.
+
+Keep shared staging writes serialized. The suite books visits and changes demo records, so parallelizing the current per-unit suites against one database could make the gate flaky. Independent preview environments or seeded, isolated test data would let integration suites run in parallel. Production should keep a short smoke check for each shipped unit and the existing rollback path.
 
 ### A self-hosted runner on the LAN
 
