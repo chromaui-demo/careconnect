@@ -35,7 +35,7 @@ packages/design-system-native/      @mkowalew-chromatic
 
 # --- Platform / release engineering (cross-team; changes here affect everyone)
 .changeset/config.json              @mkowalew-chromatic
-turbo.json                          @mkowalew-chromatic
+nx.json                             @mkowalew-chromatic
 package.json                        @mkowalew-chromatic
 package-lock.json                   @mkowalew-chromatic
 scripts/                            @mkowalew-chromatic

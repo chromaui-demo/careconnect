@@ -302,6 +302,7 @@ rsync -a --delete --force \
   --exclude node_modules \
   --exclude .git \
   --exclude dist \
+  --exclude .nx \
   --exclude .turbo \
   --exclude .remember \
   "${PROJECT_ROOT}/" "${INSTALL_DIR}/"

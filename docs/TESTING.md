@@ -83,7 +83,7 @@ Results are written to `packages/design-system/test-results/junit.xml`.
 
 Run in Node: React Native cannot load outside Metro, so only pure modules are unit-tested.
 
-- **Token drift** ([`src/tokens/tokens.test.ts`](../packages/design-system-native/src/tokens/tokens.test.ts)): every color in the web `tokens.css` exists in the native tokens with the same value. Turborepo lists `tokens.css` as an input of this test, so a web-only token change still re-runs it.
+- **Token drift** ([`src/tokens/tokens.test.ts`](../packages/design-system-native/src/tokens/tokens.test.ts)): every color in the web `tokens.css` exists in the native tokens with the same value. Nx tracks the native package’s dependency on the web design system, so a web token change invalidates the native test cache.
 - **Helpers**: appointment status to badge variant mapping, and grouping booking slots by local day.
 
 ---
@@ -161,7 +161,11 @@ Chromatic keeps each test framework's builds in a separate project, so the repos
 | **React Native** | `CHROMATIC_REACT_NATIVE_PROJECT_TOKEN` | [`chromatic-native.yml`](../.github/workflows/chromatic-native.yml) | `portal-mobile` Storybook, Android build | Every PR, push to `main`, merge queue; build skipped unless the mobile app is affected | Auto-accepted on `main` |
 | **Playwright** | `CHROMATIC_PLAYWRIGHT_PROJECT_TOKEN` | [`deploy-environment.yml`](../.github/workflows/deploy-environment.yml) | End-to-end test pages from staging | Every staging deploy | On a `staging-<unit>` branch per release unit, never auto-accepted; production deploys only once its changes are accepted |
 
-**Cost control.** The Storybook and Vitest jobs use TurboSnap (`onlyChanged: true`), so a PR snapshots only the stories and tests its changes reach; a change to global styles or the visual-test setup file forces a full run. On a PR that `turbo ls --affected` says doesn't reach the web design system (or, for the Storybook job, the EHR and Portal apps whose versions its stories render), both jobs publish a skipped build instead, so the check reads “Skipped build.” rather than linking to an older ancestor build. Chromatic has no TurboSnap for React Native, so `chromatic-native.yml` instead asks `turbo ls --affected` whether the mobile app or anything it depends on changed, and skips the build when not. A PR that changes only Markdown or files under `docs/` builds nothing: [`scripts/docs-only-change.sh`](../scripts/docs-only-change.sh) detects it, both jobs skip their build, and Chromatic marks the commit as passing without snapshots. iOS is not captured, because it needs a macOS runner billed at about ten times the Linux rate.
+**Cost control.** The Storybook and Vitest jobs use TurboSnap (`onlyChanged: true`), so a PR snapshots only the stories and tests its changes reach; a change to global styles or the visual-test setup file forces a full run. On a PR that `nx show projects --affected` says doesn't reach the web design system (or, for the Storybook job, the EHR and Portal apps whose versions its stories render), both jobs publish a skipped build instead, so the check reads “Skipped build.” rather than linking to an older ancestor build. Chromatic has no TurboSnap for React Native, so `chromatic-native.yml` instead asks `nx show projects --affected` whether the mobile app or anything it depends on changed, and skips the build when not. A PR that changes only Markdown or files under `docs/` builds nothing: [`scripts/docs-only-change.sh`](../scripts/docs-only-change.sh) detects it, both jobs skip their build, and Chromatic marks the commit as passing without snapshots. iOS is not captured, because it needs a macOS runner billed at about ten times the Linux rate.
+
+On runs that capture snapshots, the web Storybook and Vitest jobs each run Chromatic Doctor with the same config used for upload. Both require TurboSnap to be enabled. Storybook builds once with `--stats-json` and uploads that output after checking the stats. A successful Vitest capture must also produce stats in `.vitest/chromatic`. Doctor warnings appear in the job log.
+
+For a specific build, check the **Publish to Chromatic** log. With `traceChanged` enabled, Chromatic logs how changed files traced to potentially affected stories or tests. When TurboSnap falls back to a full capture, Chromatic explains the fallback. Use the linked Chromatic build to review the resulting tests and snapshots.
 
 **Required checks.** None of these workflows has a `paths:` filter. A filtered workflow never starts on a PR it does not match, and a required check that never starts leaves the PR pending forever; a job skipped by `if:` still reports. They also listen on `merge_group` and do not cancel runs on queued refs, so they work with GitHub's merge queue.
 
@@ -177,8 +181,8 @@ Each job skips until its token is set. Setup for the tokens is in [docs/RELEASE.
 
 | Trigger | What runs |
 |---|---|
-| Pull request | `ci.yml`: one job per release unit runs `typecheck`, `test`, `test:stories`, `test:visual` and `build`, limited by `turbo --affected` to what the PR touches; a documentation-only PR skips them all. `chromatic.yml` (Storybook and Vitest projects) and `chromatic-native.yml` (React Native project, when affected). |
-| Merge queue | The same as a pull request. |
+| Pull request | `ci.yml`: one job per release unit runs `typecheck`, `test`, `test:stories`, `test:visual` and `build`, limited by `nx show projects --affected` to what the PR touches; a documentation-only PR skips them all. `chromatic.yml` (Storybook and Vitest projects) and `chromatic-native.yml` (React Native project, when affected). |
+| Merge queue | CI verifies every unit against the queued merge. Chromatic also runs on the queue ref. |
 | Push to `main` | `ci.yml` runs every unit in full. The Chromatic workflows run and auto-accept, setting the baseline for later PRs. |
 | Deploy to staging | The full Playwright suite against staging, uploaded to the Playwright Chromatic project. A failure rolls staging back and stops the release. If it passes, production waits until the build's visual changes are accepted in Chromatic. |
 | Deploy to production | The `@smoke` Playwright tests against production. A failure rolls production back. |

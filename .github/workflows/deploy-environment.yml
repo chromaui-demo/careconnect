@@ -91,6 +91,52 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Verify the staging test URLs before changing the VM. Production
+      # skips its smoke run when the URLs are unset.
+      - name: Check end-to-end test configuration
+        if: inputs.suite == 'full' && (vars.EHR_URL == '' || vars.PORTAL_URL == '')
+        run: |
+          echo "::error::Environment '${{ inputs.environment }}' needs the EHR_URL and PORTAL_URL variables for the end-to-end gate — see docs/RELEASE.md § One-time setup."
+          exit 1
+
+      # The suite normally runs from the deployed ref, so the tests match the
+      # build. A ref cut before apps/playwright-e2e existed (an older tag being
+      # redeployed) has no suite, so run the one from the commit this workflow
+      # was dispatched from instead, in a separate worktree with its own
+      # install. The deployed checkout is left untouched.
+      - name: Locate end-to-end suite
+        id: suite
+        if: vars.EHR_URL != '' && vars.PORTAL_URL != ''
+        env:
+          REF: ${{ inputs.ref }}
+          SUITE_SHA: ${{ github.sha }}
+        run: |
+          if [ -f apps/playwright-e2e/package.json ]; then
+            echo "dir=${GITHUB_WORKSPACE}/apps/playwright-e2e" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "::notice::${REF} predates apps/playwright-e2e — running the end-to-end suite from ${SUITE_SHA} instead."
+          suite_root="${RUNNER_TEMP}/e2e-suite"
+          git worktree remove --force "$suite_root" 2>/dev/null || true
+          git worktree add --detach "$suite_root" "$SUITE_SHA"
+          (cd "$suite_root" && npm ci --workspace=@careconnect/playwright-e2e)
+          echo "dir=${suite_root}/apps/playwright-e2e" >> "$GITHUB_OUTPUT"
+
+      # Use Doctor from the workflow ref's lockfile so the preflight also
+      # works when redeploying a tag with an older Chromatic CLI.
+      - name: Run Chromatic Doctor
+        if: inputs.suite == 'full'
+        working-directory: ${{ steps.suite.outputs.dir }}
+        timeout-minutes: 2
+        env:
+          CHROMATIC_PROJECT_TOKEN: ${{ secrets.CHROMATIC_PLAYWRIGHT_PROJECT_TOKEN }}
+        run: |
+          doctor_version="$(git -C "$GITHUB_WORKSPACE" show "$GITHUB_SHA:package-lock.json" |
+            node -p 'const { packages } = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+              (packages["apps/playwright-e2e/node_modules/chromatic"] ?? packages["node_modules/chromatic"]).version')"
+          npm exec --yes --ignore-scripts --package="chromatic@$doctor_version" -- \
+            chromatic doctor --project . --playwright --ci --skip-update-check
+
       # The config file is kept outside the workspace so it can never end up
       # inside an artifact. It carries DEPLOY_MODE (baked into frontend
       # bundles) and the SSH target (VM_USER / VM_HOST / VM_PORT).
@@ -135,38 +181,6 @@ jobs:
       - name: Deploy ${{ inputs.unit }} to ${{ inputs.environment }}
         id: deploy
         run: bash deploy/remote-deploy.sh --config "$DEPLOY_CONFIG_FILE" "${{ steps.package.outputs.artifact }}"
-
-      # A gate that can't run must not pass: without the URLs, staging fails
-      # here instead of promoting an untested release. Production keeps
-      # skipping its smoke run when they are unset.
-      - name: Check end-to-end test configuration
-        if: inputs.suite == 'full' && (vars.EHR_URL == '' || vars.PORTAL_URL == '')
-        run: |
-          echo "::error::Environment '${{ inputs.environment }}' needs the EHR_URL and PORTAL_URL variables for the end-to-end gate — see docs/RELEASE.md § One-time setup."
-          exit 1
-
-      # The suite normally runs from the deployed ref, so the tests match the
-      # build. A ref cut before apps/playwright-e2e existed (an older tag being
-      # redeployed) has no suite, so run the one from the commit this workflow
-      # was dispatched from instead, in a separate worktree with its own
-      # install. The deployed checkout is left untouched.
-      - name: Locate end-to-end suite
-        id: suite
-        if: vars.EHR_URL != '' && vars.PORTAL_URL != ''
-        env:
-          REF: ${{ inputs.ref }}
-          SUITE_SHA: ${{ github.sha }}
-        run: |
-          if [ -f apps/playwright-e2e/package.json ]; then
-            echo "dir=${GITHUB_WORKSPACE}/apps/playwright-e2e" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          echo "::notice::${REF} predates apps/playwright-e2e — running the end-to-end suite from ${SUITE_SHA} instead."
-          suite_root="${RUNNER_TEMP}/e2e-suite"
-          git worktree remove --force "$suite_root" 2>/dev/null || true
-          git worktree add --detach "$suite_root" "$SUITE_SHA"
-          (cd "$suite_root" && npm ci --workspace=@careconnect/playwright-e2e)
-          echo "dir=${suite_root}/apps/playwright-e2e" >> "$GITHUB_OUTPUT"
 
       - name: Install Playwright browsers
         if: vars.EHR_URL != '' && vars.PORTAL_URL != ''

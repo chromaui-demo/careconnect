@@ -37,6 +37,13 @@
   "files": [
     "dist"
   ],
+  "nx": {
+    "targets": {
+      "test": {
+        "outputs": ["{projectRoot}/test-results/junit.xml"]
+      }
+    }
+  },
   "scripts": {
     "dev": "storybook dev -p 6006",
     "build": "vite build",
@@ -83,7 +90,7 @@
     "@vitejs/plugin-react": "^4.7.0",
     "@vitest/browser-playwright": "^4.1.11",
     "@vitest/coverage-v8": "^4.1.11",
-    "chromatic": "^18.5.0",
+    "chromatic": "^18.19.1",
     "jsdom": "^30.0.1",
     "playwright": "^1.62.1",
     "react": "19.2.3",

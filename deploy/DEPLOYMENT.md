@@ -46,7 +46,7 @@ Do not run `sudo deploy/install.sh` on macOS. It uses `apt-get`, nginx, and syst
 
 **Release units.** The API, EHR, and Portal deploy independently. Each has its own version, its own artifact (`careconnect-<unit>-<version>-<sha>.tar.gz`), and its own deploy run, so shipping a portal fix never restarts the API. On the VM, the API lives in `/opt/careconnect` behind systemd. Each frontend lives in `${WWW_ROOT}/releases/<app>/<release-id>` behind a symlink (`${WWW_ROOT}/ehr`, `${WWW_ROOT}/portal`) that nginx serves, so a frontend deploy is an atomic symlink swap and a rollback is the same swap in reverse.
 
-**Component library.** The shared UI components live in this repository at `packages/design-system`. `build-production.sh` builds the library before the frontends (Turborepo orders this through `dependsOn`), and Vite inlines it into each app bundle. There is no separate library artifact to deploy and no registry credentials to configure.
+**Component library.** The shared UI components live in this repository at `packages/design-system`. `build-production.sh` builds the library before the frontends (Nx orders this through `dependsOn`), and Vite inlines it into each app bundle. There is no separate library artifact to deploy and no registry credentials to configure.
 
 ### Production layout (Ubuntu VM)
 
@@ -153,7 +153,7 @@ npm run ehr:dev
 npm run portal:dev
 ```
 
-These per-app scripts bypass Turborepo. After editing a design-system component, run `npm run ds:build` (or iterate in `npm run storybook`); after editing `@careconnect/types`, run `npm run build --workspace=@careconnect/types`.
+These per-app scripts bypass Nx. After editing a design-system component, run `npm run ds:build` (or iterate in `npm run storybook`); after editing `@careconnect/types`, run `npm run build --workspace=@careconnect/types`.
 
 ### Local paths
 
@@ -236,7 +236,7 @@ Alternatively, copy the repository to the VM with `rsync` or `scp` and run the s
 1. Installs Node.js 22, nginx, curl, openssl, rsync, and ufw.
 2. Creates the `careconnect` system user.
 3. Syncs the application to `/opt/careconnect`.
-4. Runs `npm ci` and `npm run build`. Turborepo builds `@careconnect/types` and the design system first, then the API, EHR, and Portal. Dev dependencies are pruned afterwards.
+4. Runs `deploy/build-production.sh`, which installs dependencies and uses Nx to build the API, EHR, and Portal with their shared packages. It then prunes dev dependencies.
 5. Publishes each frontend to `/var/www/careconnect/releases/{portal,ehr}/<release-id>` and points the `/var/www/careconnect/{portal,ehr}` symlinks, which nginx serves, at them.
 6. Writes `/etc/careconnect/careconnect.env` and `careconnect-api.env`.
 7. Enables and starts the `careconnect-api` and `nginx` systemd services.
@@ -413,7 +413,7 @@ sudo /opt/careconnect/deploy/update.sh
 ./deploy/remote-install.sh --build-from-source --config deploy/<environment>.env
 ```
 
-`update.sh` runs `deploy/build-production.sh … all` (`npm ci`, a Turborepo build of every workspace, and a prune of dev dependencies), publishes both frontends as a new `source-<sha>` release, restarts `careconnect-api`, reloads nginx, and checks API health. The laptop variant ships whatever is in your working tree and does the same on the VM, which takes several minutes. It is required for a fresh VM; otherwise prefer the artifact path so the VM runs exactly what CI validated.
+`update.sh` runs `deploy/build-production.sh … all` (`npm ci`, an Nx build of the deployable workspaces and their dependencies, and a prune of dev dependencies), publishes both frontends as a new `source-<sha>` release, restarts `careconnect-api`, reloads nginx, and checks API health. The laptop variant ships whatever is in your working tree and does the same on the VM, which takes several minutes. It is required for a fresh VM; otherwise prefer the artifact path so the VM runs exactly what CI validated.
 
 If sudo on the VM requires a password, you are prompted once. The CI deploy user needs passwordless sudo.
 

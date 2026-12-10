@@ -78,29 +78,39 @@ jobs:
         if: steps.docs.outputs.docs_only != 'true' && steps.release.outputs.version_only != 'true'
         run: npm ci
 
-      # A pull request that doesn't reach the design system or the apps whose
-      # versions its stories render (the mobile app, the API) can't change a
-      # story. TurboSnap would bypass every snapshot anyway, but it then carries
+      # Check the design system, EHR and Portal before building Storybook.
+      # When none is affected, TurboSnap would bypass every snapshot and carry
       # over the last capturing ancestor's status, so the PR's UI Tests check
       # links to an unrelated, often days-old build. Publish a skipped build
       # instead, as the Vitest job does: the check reads "Skipped build." and
-      # still passes. Pull requests only; main and merge-queue runs keep the
-      # full TurboSnap trace, which `externals` below depends on.
+      # still passes. Main and merge-queue runs keep the full TurboSnap trace.
       - name: Is the Storybook affected?
         id: affected
         if: github.event_name == 'pull_request' && steps.docs.outputs.docs_only != 'true' && steps.release.outputs.version_only != 'true'
         env:
-          TURBO_SCM_BASE: ${{ github.event.pull_request.base.sha }}
+          NX_BASE: ${{ github.event.pull_request.base.sha }}
+        run: >
+          bash scripts/nx-affected.sh
+          @careconnect/design-system @careconnect/ehr @careconnect/portal
+
+      # Doctor and the Chromatic action share this build and its dependency graph.
+      - name: Build Storybook with TurboSnap stats
+        id: storybook
+        if: env.CHROMATIC_PROJECT_TOKEN != '' && steps.docs.outputs.docs_only != 'true' && steps.release.outputs.version_only != 'true' && steps.affected.outputs.run != 'false'
+        working-directory: packages/design-system
+        run: npm run build-storybook -- --stats-json
+
+      - name: Check Storybook TurboSnap
+        if: steps.storybook.outcome == 'success'
+        working-directory: packages/design-system
+        timeout-minutes: 2
         run: |
-          affected=$(npx turbo ls --affected --output=json | node -e '
-            let s = "";
-            process.stdin.on("data", (d) => (s += d)).on("end", () => {
-              const names = JSON.parse(s).packages.items.map((p) => p.name);
-              const watched = ["@careconnect/design-system", "@careconnect/ehr", "@careconnect/portal"];
-              process.stdout.write(String(names.some((n) => watched.includes(n))));
-            });')
-          echo "Storybook affected: $affected"
-          echo "run=$affected" >> "$GITHUB_OUTPUT"
+          node -e 'if (require("./chromatic.config.json").onlyChanged !== true) throw Error("Enable onlyChanged in chromatic.config.json")'
+          if [ ! -s storybook-static/preview-stats.json ]; then
+            echo "::error::Storybook did not generate preview-stats.json for TurboSnap."
+            exit 1
+          fi
+          npx --no chromatic doctor --project . --storybook-build-dir storybook-static --ci --skip-update-check
 
       # Skip rather than fail red until CHROMATIC_PROJECT_TOKEN is configured
       # (see packages/design-system/CONTRIBUTING.md). secrets.* can't be read in
@@ -118,26 +128,11 @@ jobs:
         with:
           projectToken: ${{ env.CHROMATIC_PROJECT_TOKEN }}
           workingDir: packages/design-system
+          storybookBuildDir: ${{ steps.storybook.outcome == 'success' && 'storybook-static' || '' }}
           skip: ${{ steps.docs.outputs.docs_only == 'true' || steps.release.outputs.version_only == 'true' || steps.affected.outputs.run == 'false' }}
+          traceChanged: true
           exitZeroOnChanges: true
           autoAcceptChanges: ${{ github.event_name == 'push' }}
-          # TurboSnap: snapshot only the stories the commit actually affects,
-          # traced through the module graph. Needs the full git history fetched
-          # above. The CLI appends the stats-json flag to build-storybook on its
-          # own, so the build script needs no change. Chromatic falls back to a
-          # full run when it can't trace a change (the first build on a branch);
-          # when it can, it bypasses every unaffected snapshot and carries the
-          # ancestor build's status over.
-          onlyChanged: true
-          # The LoginScreen stories render DESIGN_SYSTEM_VERSION (a build-time
-          # define from this package.json) and the apps' versions (imported
-          # from theirs). TurboSnap ignores version-only package.json changes,
-          # so a Version Packages merge would skip the build and leave the main
-          # permalink showing the previous release. The stylesheets reach stories
-          # only through global.css's @import in preview.ts, which the module
-          # graph can't trace, so a token or style change must recapture every
-          # story. Matched against paths from the repo root.
-          externals: '{packages/design-system/package.json,apps/ehr/package.json,apps/portal/package.json,packages/design-system/src/styles/**}'
 
   # Vitest visual tests (packages/design-system/src/**/*.visual.test.tsx): plain
   # Vitest tests in a real browser, where every takeSnapshot() and the end of
@@ -193,27 +188,23 @@ jobs:
       # The visual tests live in the design system, so a change that doesn't
       # reach it (an app, the API, the mobile app) can't change a snapshot.
       # Skip the browser install and the run, and publish a skipped build as
-      # for docs-only changes. `turbo ls --affected` includes dependencies'
+      # for docs-only changes. `nx show projects --affected` includes dependencies'
       # changes and treats lockfile or root config changes as affecting
       # everything. A first push to main has no usable `before` SHA; run then.
       - name: Is the design system affected?
         id: affected
         if: env.CHROMATIC_PROJECT_TOKEN != '' && steps.docs.outputs.docs_only != 'true' && steps.release.outputs.version_only != 'true'
         env:
-          TURBO_SCM_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          NX_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: bash scripts/nx-affected.sh @careconnect/design-system
+
+      - name: Check Vitest TurboSnap
+        if: steps.affected.outputs.run == 'true'
+        working-directory: packages/design-system
+        timeout-minutes: 2
         run: |
-          if [ -z "$TURBO_SCM_BASE" ] || [ "$TURBO_SCM_BASE" = "0000000000000000000000000000000000000000" ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          affected=$(npx turbo ls --affected --output=json | node -e '
-            let s = "";
-            process.stdin.on("data", (d) => (s += d)).on("end", () => {
-              const names = JSON.parse(s).packages.items.map((p) => p.name);
-              process.stdout.write(String(names.includes("@careconnect/design-system")));
-            });')
-          echo "Design system affected: $affected"
-          echo "run=$affected" >> "$GITHUB_OUTPUT"
+          node -e 'if (require("./chromatic.vitest.config.json").onlyChanged !== true) throw Error("Enable onlyChanged in chromatic.vitest.config.json")'
+          npx --no chromatic doctor --project . --config-file chromatic.vitest.config.json --ci --skip-update-check
 
       # Headless only, so the headless shell is enough; skipping the full
       # Chromium halves the download. --with-deps (apt) is the slow, variable
@@ -226,9 +217,19 @@ jobs:
       # Assertion failures are reported by CI / design-system; upload whatever
       # was captured anyway so reviewers still see the snapshots.
       - name: Run visual tests
+        id: capture
         if: steps.affected.outputs.run == 'true'
         continue-on-error: true
         run: npm run test:visual
+
+      - name: Check Vitest TurboSnap stats
+        if: steps.capture.outcome == 'success'
+        working-directory: packages/design-system
+        run: |
+          if [ ! -s .vitest/chromatic/preview-stats.json ]; then
+            echo "::error::Vitest did not generate preview-stats.json for TurboSnap."
+            exit 1
+          fi
 
       - name: Publish to Chromatic
         if: env.CHROMATIC_PROJECT_TOKEN != ''
@@ -236,13 +237,8 @@ jobs:
         with:
           projectToken: ${{ env.CHROMATIC_PROJECT_TOKEN }}
           workingDir: packages/design-system
-          vitest: true
+          configFile: chromatic.vitest.config.json
           skip: ${{ steps.docs.outputs.docs_only == 'true' || steps.release.outputs.version_only == 'true' || steps.affected.outputs.run == 'false' }}
+          traceChanged: true
           exitZeroOnChanges: true
           autoAcceptChanges: ${{ github.event_name == 'push' }}
-          # TurboSnap from Vite's module graph (`turboSnap: true` on the plugin
-          # in vite.config.ts): only tests whose imports changed re-snapshot.
-          # The stylesheets and setup file are loaded outside any test's
-          # import graph, so a change to them forces a full run.
-          onlyChanged: true
-          externals: '{packages/design-system/src/styles/**,packages/design-system/vitest.visual.setup.ts}'

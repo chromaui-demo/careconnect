@@ -55,14 +55,14 @@ if [[ "${SKIP_INSTALL:-false}" != "true" ]]; then
   CARECONNECT_SKIP_PLAYWRIGHT_BROWSERS=1 npm ci --include=dev
 fi
 
-# turbo builds each unit's workspace dependencies first (types, design system).
+# Nx builds each unit's workspace dependencies first (types, design system).
 if [[ "${UNIT}" == "all" ]]; then
-  echo "==> Building every deployable unit (types + design-system -> api/ehr/portal, via turbo)..."
+  echo "==> Building every deployable unit (types + design-system -> api/ehr/portal, via Nx)..."
   echo "    EHR base: ${VITE_EHR_BASE} · Portal base: ${VITE_PORTAL_BASE}"
   # Only what ships to a VM: the mobile app (portal-mobile) is released as a
   # tag and its Storybook build, never deployed here.
-  NODE_ENV=production npx turbo run build \
-    --filter=@careconnect/api --filter=@careconnect/ehr --filter=@careconnect/portal
+  NODE_ENV=production npx --no nx run-many -t build \
+    --projects=@careconnect/api,@careconnect/ehr,@careconnect/portal
   EXPECTED=(
     packages/types/dist/index.js
     packages/design-system/dist/index.js
@@ -71,9 +71,9 @@ if [[ "${UNIT}" == "all" ]]; then
     apps/portal/dist/index.html
   )
 else
-  echo "==> Building @careconnect/${UNIT} (and its workspace dependencies, via turbo)..."
+  echo "==> Building @careconnect/${UNIT} (and its workspace dependencies, via Nx)..."
   [[ "${UNIT}" == "api" ]] || echo "    EHR base: ${VITE_EHR_BASE} · Portal base: ${VITE_PORTAL_BASE}"
-  NODE_ENV=production npx turbo run build --filter="@careconnect/${UNIT}"
+  NODE_ENV=production npx --no nx run "@careconnect/${UNIT}:build"
   case "${UNIT}" in
     api) EXPECTED=(packages/types/dist/index.js apps/api/dist/index.js) ;;
     ehr) EXPECTED=(packages/design-system/dist/index.js apps/ehr/dist/index.html) ;;

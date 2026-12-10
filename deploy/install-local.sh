@@ -81,8 +81,8 @@ npm run build --workspace=@careconnect/types
 
 # EHR and Portal resolve @careconnect/design-system through its package
 # exports, which point at dist/ -- so the library must be built before the
-# Vite dev servers can start. (turbo does this for `npm run build`, but the
-# per-app dev scripts bypass turbo.)
+# Vite dev servers can start. (Nx does this for `npm run build`, but the
+# per-app dev scripts bypass Nx.)
 log "Building design system..."
 npm run build --workspace=@careconnect/design-system
 

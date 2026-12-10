@@ -209,6 +209,7 @@ else
     --exclude node_modules \
     --exclude dist \
     --exclude .git \
+    --exclude .nx \
     --exclude .turbo \
     --exclude .remember \
     -cf - . | ssh "${SSH_OPTS[@]}" "${SSH_TARGET}" "tar -C '${REMOTE_DIR}' -xf -" \
