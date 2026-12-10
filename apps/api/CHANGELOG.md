@@ -1,5 +1,11 @@
 # @careconnect/api
 
+## 1.1.3
+
+### Patch Changes
+
+- 063b2cb: Validate the staging Playwright and Chromatic configuration before updating the VM. Build each deployable unit and its workspace dependencies with Nx.
+
 ## 1.1.2
 
 ### Patch Changes
