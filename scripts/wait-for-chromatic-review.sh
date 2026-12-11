@@ -20,12 +20,29 @@ BUILD_URL=${2:-}
 WAIT_MINUTES=${3:-60}
 POLL_SECONDS=${POLL_SECONDS:-30}
 
+publish_delivery_status() {
+  [ -n "${DELIVERY_CONTEXT:-}" ] && [ -n "$SHA" ] || return 0
+  local head
+  while IFS= read -r head; do
+    gh api --method POST "repos/$GH_REPO/statuses/$head" \
+      -f context="$DELIVERY_CONTEXT" -f state="$1" -f description="$2" \
+      -f target_url="${BUILD_URL:-$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID}" >/dev/null ||
+      echo "::warning::Could not publish delivery evidence for $head."
+    if [[ "$head" != "$SHA" ]]; then
+      gh workflow run delivery-evidence.yml --repo "$GH_REPO" -f sha="$head" >/dev/null ||
+        echo "::warning::Could not refresh the PR delivery evidence."
+    fi
+  done < <(jq -r --arg sha "$SHA" '[$sha] + map(select(test("^[a-f0-9]{40}$"))) | unique[]' <<<"${ORIGIN_HEADS:-[]}")
+}
+
 if [ "${ALREADY_ACCEPTED:-}" = true ]; then
+  publish_delivery_status success "Chromatic already accepted this staged commit"
   echo "Visual review passed: Chromatic skipped the upload because this commit's last build on the branch was already accepted."
   exit 0
 fi
 
 if [ -z "$BUILD_URL" ] || [ -z "$SHA" ]; then
+  publish_delivery_status error "Staging did not produce a Chromatic build"
   echo "::error::The staging run produced no Chromatic build, so its snapshots cannot be reviewed. Check its 'Publish end-to-end snapshots to Chromatic' step (a Chromatic outage or a missing CHROMATIC_PLAYWRIGHT_PROJECT_TOKEN), then re-run this deploy."
   exit 1
 fi
@@ -40,7 +57,7 @@ latest_status() {
 }
 
 deadline=$(( $(date +%s) + WAIT_MINUTES * 60 ))
-announced=false
+published_pending=""
 last=""
 while :; do
   status=$(latest_status)
@@ -53,17 +70,28 @@ while :; do
   fi
   case "$state" in
     success)
+      publish_delivery_status success "Staging visual review passed"
       echo "Visual review passed: $description"
       exit 0 ;;
     failure|error)
+      publish_delivery_status "$state" "Chromatic stopped staging promotion; see build"
       echo "::error::Chromatic reports \"$description\" for $BUILD_URL. A denied change or a broken build stops the release: fix it and release again."
       exit 1 ;;
   esac
-  if ! $announced && [ "$state" = pending ]; then
-    echo "::notice::Visual changes are waiting for review: $BUILD_URL — production deploys once they are accepted."
-    announced=true
+  if [[ "$state" == pending ]]; then
+    message="Chromatic is capturing snapshots"
+    lowercase_description=$(tr '[:upper:]' '[:lower:]' <<<"$description")
+    if [[ "$lowercase_description" =~ changes|review ]] && [[ ! "$lowercase_description" =~ comparing|no\ changes|unchanged ]]; then
+      message="Visual reviewer: decide on the staging snapshots"
+    fi
+    if [[ "$message" != "$published_pending" ]]; then
+      publish_delivery_status pending "$message"
+      printf '[Staging Chromatic build](%s) — %s\n' "$BUILD_URL" "$message" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+      published_pending="$message"
+    fi
   fi
   if [ "$(date +%s)" -ge "$deadline" ]; then
+    publish_delivery_status failure "Visual review timed out; review the build and rerun the gate"
     echo "::error::No decision within $WAIT_MINUTES minutes on $BUILD_URL (${description:-no status}). Review it in Chromatic, then re-run this job (Re-run failed jobs) to deploy production."
     exit 1
   fi
