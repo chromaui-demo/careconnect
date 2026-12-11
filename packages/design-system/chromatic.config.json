@@ -4,8 +4,6 @@
   "onlyChanged": true,
   "externals": [
     "packages/design-system/package.json",
-    "apps/ehr/package.json",
-    "apps/portal/package.json",
     "packages/design-system/src/styles/**"
   ]
 }

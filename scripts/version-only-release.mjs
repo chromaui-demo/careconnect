@@ -65,11 +65,18 @@ function versionOnlyWorkspaces({ base, head, cwd = process.cwd(), requireAncesto
   }
 }
 
-// Web Storybook publishes versions on main, so its fast path is PR-only.
+// Web Storybook uses fixed app version fixtures. Keep capturing on main
+// when a package outside these deployed apps has changed version.
+const webAppWorkspaces = new Set(['apps/api', 'apps/ehr', 'apps/portal']);
+
 export function isVersionOnlyRelease(options) {
-  return options.event === 'pull_request' &&
-    options.branch === 'changeset-release/main' &&
-    versionOnlyWorkspaces(options) !== null;
+  if (options.event === 'pull_request' && options.branch === 'changeset-release/main') {
+    return versionOnlyWorkspaces(options) !== null;
+  }
+  if (options.event !== 'push' || options.branch !== 'main') return false;
+
+  const workspaces = versionOnlyWorkspaces({ ...options, requireAncestor: true });
+  return workspaces !== null && [...workspaces].every(workspace => webAppWorkspaces.has(workspace));
 }
 
 // The Android Storybook displays the mobile app and native library versions.

@@ -17,6 +17,9 @@ test('only verified release metadata skips captures', async (t) => {
   const manifest = (version) => ({ name: '@careconnect/portal', version, dependencies: { react: '^19.0.0' } });
   const lock = (version) => ({ lockfileVersion: 3, packages: {
     'apps/portal': manifest(version),
+    'apps/api': { version: '1.0.0' },
+    'apps/ehr': { version: '1.0.0' },
+    'packages/design-system': { version: '1.0.0' },
     'node_modules/react': { version: '19.0.0', integrity: 'original' },
   } });
   git('init', '-q');
@@ -24,6 +27,9 @@ test('only verified release metadata skips captures', async (t) => {
   git('config', 'user.name', 'Release tests');
   write('apps/portal/package.json', manifest('1.0.0'));
   write('apps/portal/CHANGELOG.md', '# Changelog\n');
+  write('apps/api/package.json', { name: '@careconnect/api', version: '1.0.0' });
+  write('apps/ehr/package.json', { name: '@careconnect/ehr', version: '1.0.0' });
+  write('packages/design-system/package.json', { name: '@careconnect/design-system', version: '1.0.0' });
   write('apps/portal-mobile/package.json', { name: '@careconnect/portal-mobile', version: '1.0.0' });
   write('packages/design-system-native/package.json', { name: '@careconnect/design-system-native', version: '1.0.0' });
   write('package-lock.json', lock('1.0.0'));
@@ -38,7 +44,7 @@ test('only verified release metadata skips captures', async (t) => {
     head: git('rev-parse', 'HEAD'), ...overrides,
   });
   const check = (overrides) => isVersionOnlyRelease(options(overrides));
-  const scenario = async (name, mutate, expected, nativeExpected = expected) => t.test(name, () => {
+  const scenario = async (name, mutate, expected, nativeExpected = expected, webMainExpected = expected) => t.test(name, () => {
     git('reset', '--hard', base);
     git('clean', '-fdq');
     write('apps/portal/package.json', manifest('1.0.1'));
@@ -49,24 +55,45 @@ test('only verified release metadata skips captures', async (t) => {
     git('add', '.');
     git('commit', '-qm', 'Release fixture');
     assert.equal(check(), expected);
+    assert.equal(check({ event: 'push', branch: 'main' }), webMainExpected);
     assert.equal(canSkipNativeVersionRelease(options()), nativeExpected);
     assert.equal(canSkipNativeVersionRelease(options({ event: 'push' })), nativeExpected);
     assert.equal(canSkipNativeVersionRelease(options({ event: 'merge_group' })), nativeExpected);
   });
 
   await scenario('generated version, changelog, lockfile and consumed changeset', () => {}, true);
-  assert.equal(check({ event: 'push' }), false, 'web main always captures');
+  assert.equal(check({ event: 'push' }), false, 'only main pushes can skip');
+  assert.equal(check({ event: 'push', branch: 'main', base: '0'.repeat(40) }), false);
+  await scenario('batched API, EHR and Portal version bumps skip on main', () => {
+    write('apps/api/package.json', { name: '@careconnect/api', version: '1.0.1' });
+    write('apps/ehr/package.json', { name: '@careconnect/ehr', version: '1.0.1' });
+    const data = lock('1.0.1');
+    data.packages['apps/api'].version = '1.0.1';
+    data.packages['apps/ehr'].version = '1.0.1';
+    write('package-lock.json', data);
+  }, true);
+  const releaseHead = git('rev-parse', 'HEAD');
+  git('checkout', '--detach', base);
+  write('unrelated.txt', 'different history');
+  git('add', '.');
+  git('commit', '-qm', 'Unrelated history');
+  const divergentBase = git('rev-parse', 'HEAD');
+  assert.equal(check({ event: 'push', branch: 'main', base: divergentBase, head: releaseHead }), false);
+  await scenario('web design-system version still publishes Storybook on main', () => {
+    write('packages/design-system/package.json', { name: '@careconnect/design-system', version: '1.0.1' });
+    write('package-lock.json', lock('1.0.0'));
+  }, true, true, false);
   assert.equal(canSkipNativeVersionRelease(options({ event: 'workflow_dispatch' })), false);
   assert.equal(canSkipNativeVersionRelease(options({ event: 'push', base: '' })), false);
   assert.equal(canSkipNativeVersionRelease(options({ branch: 'feature/login' })), false);
   await scenario('mobile version changes the Android Storybook', () => {
     write('package-lock.json', lock('1.0.0'));
     write('apps/portal-mobile/package.json', { name: '@careconnect/portal-mobile', version: '1.0.1' });
-  }, true, false);
+  }, true, false, false);
   await scenario('native library version changes the Android Storybook', () => {
     write('package-lock.json', lock('1.0.0'));
     write('packages/design-system-native/package.json', { name: '@careconnect/design-system-native', version: '1.0.1' });
-  }, true, false);
+  }, true, false, false);
   assert.equal(check({ event: 'merge_group' }), false, 'merge queue always captures');
   assert.equal(check({ branch: 'feature/login' }), false);
   assert.equal(check({ base: '' }), false);
