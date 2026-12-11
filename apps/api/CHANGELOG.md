@@ -1,5 +1,11 @@
 # @careconnect/api
 
+## 1.1.5
+
+### Patch Changes
+
+- cdd012b: Package deployable artifacts on hosted runners when build inputs match, report per-unit release evidence, and preserve accurate staging deployment status.
+
 ## 1.1.4
 
 ### Patch Changes
