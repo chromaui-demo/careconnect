@@ -49,10 +49,16 @@ on:
       hosted-build-profile:
         type: string
         default: ''
+      hosted-node-version:
+        description: Exact Node version selected by hosted packaging
+        type: string
+        default: ''
       hosted-source-sha:
         type: string
         default: ''
     outputs:
+      node-version:
+        value: ${{ jobs.deploy.outputs.node-version }}
       source-sha:
         description: Exact commit checked out for this deploy
         value: ${{ jobs.deploy.outputs.source-sha }}
@@ -113,6 +119,7 @@ jobs:
     permissions:
       contents: read
     outputs:
+      node-version: ${{ steps.profile.outputs.node-version }}
       source-sha: ${{ steps.profile.outputs.source-sha }}
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
       artifact-sha256: ${{ steps.package.outputs.sha256 || steps.downloaded.outputs.sha256 }}
@@ -141,7 +148,8 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc
+          node-version: ${{ inputs.hosted-node-version }}
+          node-version-file: ${{ inputs.hosted-node-version == '' && '.nvmrc' || '' }}
 
       # Verify the staging test URLs before changing the VM.
       - name: Check end-to-end test configuration
@@ -170,6 +178,7 @@ jobs:
           HOSTED_SHA256: ${{ inputs.hosted-artifact-sha256 }}
           HOSTED_PROFILE: ${{ inputs.hosted-build-profile }}
         run: |
+          echo "node-version=$(node -p process.versions.node)" >> "$GITHUB_OUTPUT"
           echo "source-sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           profile=""
           if [ -f deploy/build-profile.sh ]; then
