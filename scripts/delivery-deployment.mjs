@@ -8,6 +8,11 @@ if (process.argv[2] === '--publish') {
   collect();
 }
 
+function elapsedSeconds(start, end) {
+  const seconds = (Date.parse(end) - Date.parse(start)) / 1000;
+  return seconds >= 0 ? seconds : null;
+}
+
 function collect() {
   const jobs = JSON.parse(JOBS);
   const lane = jobs[environment];
@@ -17,7 +22,8 @@ function collect() {
   const originHeads = JSON.parse(process.env.ORIGIN_HEADS || '[]').filter(head => /^[a-f0-9]{40}$/.test(head));
   const attempt = process.env.GITHUB_RUN_ATTEMPT;
   const jobsUrl = `repos/${repository}/actions/runs/${process.env.GITHUB_RUN_ID}/attempts/${attempt}/jobs?per_page=100`;
-  const jobsForLane = github(jobsUrl).jobs.filter(job => job.name.startsWith(`${environment} / `));
+  const jobsForLane = github(jobsUrl).jobs.filter(job =>
+    job.name.startsWith(`${environment} / `) && job.conclusion !== 'skipped');
   const verify = outputs.verification || 'skipped';
   const deployed = outputs.deployed === 'success';
   const deployedSuccessfully = deployed && lane.result === 'success';
@@ -28,8 +34,8 @@ function collect() {
     deployment: { state: outputs.deployed || null, url: outputs['environment-url'] || null },
     timings: jobsForLane.map(job => ({
       job: job.name, runner: job.labels.includes('careconnect-lan') ? 'lan' : 'hosted',
-      queuedSeconds: job.created_at && job.started_at ? (Date.parse(job.started_at) - Date.parse(job.created_at)) / 1000 : null,
-      runningSeconds: job.started_at && job.completed_at ? (Date.parse(job.completed_at) - Date.parse(job.started_at)) / 1000 : null,
+      queuedSeconds: elapsedSeconds(job.created_at, job.started_at),
+      runningSeconds: elapsedSeconds(job.started_at, job.completed_at),
       url: job.html_url,
     })),
     visualReview: { state: jobs['visual-review'].result, url: staging['chromatic-build-url'] || null },
