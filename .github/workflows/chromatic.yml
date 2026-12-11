@@ -66,7 +66,7 @@ jobs:
           HEAD_BRANCH: ${{ github.head_ref || github.ref_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: node scripts/version-only-release.mjs
+        run: node scripts/web-version-only-release.mjs
 
       - uses: actions/setup-node@v7
         if: steps.docs.outputs.docs_only != 'true' && steps.release.outputs.version_only != 'true'
@@ -131,115 +131,6 @@ jobs:
           projectToken: ${{ env.CHROMATIC_PROJECT_TOKEN }}
           workingDir: packages/design-system
           storybookBuildDir: ${{ steps.storybook.outcome == 'success' && 'storybook-static' || '' }}
-          skip: ${{ steps.docs.outputs.docs_only == 'true' || steps.release.outputs.version_only == 'true' || steps.affected.outputs.run == 'false' }}
-          traceChanged: true
-          exitZeroOnChanges: true
-          autoAcceptChanges: ${{ github.event_name == 'push' }}
-
-  # Vitest visual tests (packages/design-system/src/**/*.visual.test.tsx): plain
-  # Vitest tests in a real browser, where every takeSnapshot() and the end of
-  # each test becomes a Chromatic snapshot — multi-step flows and compositions
-  # that no single story renders. Chromatic keeps these in their own project,
-  # so this job has its own token and skips until that secret is set.
-  vitest-visual:
-    name: Vitest visual tests
-    runs-on: ubuntu-latest
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
-    permissions:
-      contents: read
-      pull-requests: write
-    env:
-      CHROMATIC_PROJECT_TOKEN: ${{ secrets.CHROMATIC_VITEST_PROJECT_TOKEN }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0 # baseline selection and TurboSnap both read git history
-
-      # Markdown and docs/ only: no story or visual test can change, so skip
-      # the build and let Chromatic mark the commit as passing. The UI Tests /
-      # UI Review statuses still post, so the required checks don't stall.
-      - name: Documentation-only change?
-        id: docs
-        env:
-          EVENT: ${{ github.event_name }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: scripts/docs-only-change.sh
-
-      # Check the diff, not just the bot branch name. Keep publishing skip
-      # statuses through Chromatic so required UI checks still report.
-      - name: Version-only release with no web rendering changes?
-        id: release
-        env:
-          EVENT: ${{ github.event_name }}
-          HEAD_BRANCH: ${{ github.head_ref || github.ref_name }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: node scripts/version-only-release.mjs
-
-      - uses: actions/setup-node@v7
-        if: steps.docs.outputs.docs_only != 'true' && steps.release.outputs.version_only != 'true'
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - name: Install dependencies
-        if: env.CHROMATIC_PROJECT_TOKEN != '' && steps.docs.outputs.docs_only != 'true' && steps.release.outputs.version_only != 'true'
-        run: npm ci
-
-      # The visual tests live in the design system, so a change that doesn't
-      # reach it (an app, the API, the mobile app) can't change a snapshot.
-      # Skip the browser install and the run, and publish a skipped build as
-      # for docs-only changes. `nx show projects --affected` includes dependencies'
-      # changes and treats lockfile or root config changes as affecting
-      # everything. A first push to main has no usable `before` SHA; run then.
-      - name: Is the design system affected?
-        id: affected
-        if: env.CHROMATIC_PROJECT_TOKEN != '' && steps.docs.outputs.docs_only != 'true' && steps.release.outputs.version_only != 'true'
-        env:
-          NX_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
-        run: bash scripts/nx-affected.sh @careconnect/design-system
-
-      - name: Check Vitest TurboSnap
-        if: steps.affected.outputs.run == 'true'
-        working-directory: packages/design-system
-        timeout-minutes: 2
-        run: |
-          node -e 'if (require("./chromatic.vitest.config.json").onlyChanged !== true) throw Error("Enable onlyChanged in chromatic.vitest.config.json")'
-          npx --no chromatic doctor --project . --config-file chromatic.vitest.config.json --ci --skip-update-check
-
-      # Headless only, so the headless shell is enough; skipping the full
-      # Chromium halves the download. --with-deps (apt) is the slow, variable
-      # part, which is why unaffected changes skip this step entirely.
-      - name: Install Playwright browser
-        if: steps.affected.outputs.run == 'true'
-        run: npx playwright install --with-deps --only-shell chromium
-
-      # Writes the DOM archives to packages/design-system/.vitest/chromatic.
-      # Assertion failures are reported by CI / design-system; upload whatever
-      # was captured anyway so reviewers still see the snapshots.
-      - name: Run visual tests
-        id: capture
-        if: steps.affected.outputs.run == 'true'
-        continue-on-error: true
-        run: npm run test:visual
-
-      - name: Check Vitest TurboSnap stats
-        if: steps.capture.outcome == 'success'
-        working-directory: packages/design-system
-        run: |
-          if [ ! -s .vitest/chromatic/preview-stats.json ]; then
-            echo "::error::Vitest did not generate preview-stats.json for TurboSnap."
-            exit 1
-          fi
-
-      - name: Publish to Chromatic
-        if: env.CHROMATIC_PROJECT_TOKEN != ''
-        uses: chromaui/action@v18
-        with:
-          projectToken: ${{ env.CHROMATIC_PROJECT_TOKEN }}
-          workingDir: packages/design-system
-          configFile: chromatic.vitest.config.json
           skip: ${{ steps.docs.outputs.docs_only == 'true' || steps.release.outputs.version_only == 'true' || steps.affected.outputs.run == 'false' }}
           traceChanged: true
           exitZeroOnChanges: true

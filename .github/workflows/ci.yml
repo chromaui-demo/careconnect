@@ -24,9 +24,11 @@ jobs:
       contents: read
     outputs:
       projects: ${{ steps.selection.outputs.projects }}
+      visual: ${{ steps.selection.outputs.visual }}
+    env:
+      NX_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
     steps:
       - uses: actions/checkout@v7
-        if: github.event_name == 'pull_request'
         with:
           fetch-depth: 0
 
@@ -39,46 +41,44 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: scripts/docs-only-change.sh
 
-      # Shared build configuration affects every unit. A workflow change must
-      # also exercise the verification steps even if no application code changed.
-      - name: Check for changes that need every unit
-        if: github.event_name == 'pull_request' && steps.docs.outputs.docs_only != 'true'
-        id: broad
+      - name: Version-only release with no web rendering changes?
+        id: release
         env:
-          NX_BASE: ${{ github.event.pull_request.base.sha }}
+          EVENT: ${{ github.event_name }}
+          HEAD_BRANCH: ${{ github.head_ref || github.ref_name }}
+          BASE_SHA: ${{ env.NX_BASE }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node scripts/web-version-only-release.mjs
+
+      - name: Check for changes that need every unit
+        if: steps.docs.outputs.docs_only != 'true'
+        id: broad
         run: |
-          if git diff --quiet "$NX_BASE" HEAD -- .github/workflows/ci.yml nx.json package.json .nvmrc tsconfig.base.json scripts/docs-only-change.sh; then
+          if [[ -n "$NX_BASE" && "$NX_BASE" != 0000000000000000000000000000000000000000 ]] &&
+             git diff --quiet "$NX_BASE" HEAD -- .github/workflows/ci.yml nx.json package.json .nvmrc tsconfig.base.json scripts/docs-only-change.sh; then
             echo "all=false" >> "$GITHUB_OUTPUT"
           else
             echo "all=true" >> "$GITHUB_OUTPUT"
           fi
 
       - uses: actions/setup-node@v7
-        if: steps.broad.outputs.all == 'false'
+        if: steps.broad.outputs.all == 'false' && (github.event_name == 'pull_request' || steps.release.outputs.version_only != 'true')
         with:
           node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies for the Nx graph
-        if: steps.broad.outputs.all == 'false'
+        if: steps.broad.outputs.all == 'false' && (github.event_name == 'pull_request' || steps.release.outputs.version_only != 'true')
+        id: graph
         run: npm ci --ignore-scripts
 
-      - name: Select projects
+      - name: Select projects and visual capture
         id: selection
         env:
           DOCS_ONLY: ${{ steps.docs.outputs.docs_only }}
-          NEEDS_GRAPH: ${{ steps.broad.outputs.all == 'false' }}
-          NX_BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          if [ "$DOCS_ONLY" = true ]; then
-            projects='[]'
-          elif [ "$NEEDS_GRAPH" = true ]; then
-            projects="$(npx --no nx show projects --affected --base="$NX_BASE" --head=HEAD --json)"
-          else
-            projects='["*"]'
-          fi
-          echo "projects=$projects" >> "$GITHUB_OUTPUT"
-          echo "Projects selected for verification: $projects" >> "$GITHUB_STEP_SUMMARY"
+          VERSION_ONLY: ${{ steps.release.outputs.version_only }}
+          NEEDS_GRAPH: ${{ steps.graph.outcome == 'success' }}
+        run: scripts/plan-unit-checks.sh
 
   verify:
     needs: plan
@@ -93,6 +93,7 @@ jobs:
         # (proves both bundles resolve); native builds run in chromatic-native.yml.
         unit: [api, ehr, portal, portal-mobile, design-system, design-system-native]
     env:
+      CAPTURE_VISUAL: ${{ matrix.unit == 'design-system' && needs.plan.outputs.visual == 'true' }}
       VERIFY_UNIT: ${{ contains(fromJSON(needs.plan.outputs.projects), '*') || contains(fromJSON(needs.plan.outputs.projects), format('@careconnect/{0}', matrix.unit)) }}
     steps:
       - uses: actions/checkout@v7
@@ -110,20 +111,42 @@ jobs:
         env:
           CARECONNECT_SKIP_PLAYWRIGHT_BROWSERS: '1'
 
-      # Stories and the *.visual.test.tsx flows run as real browser tests (play
-      # functions, assertions, a11y checks) — what Chromatic's pixel diff
-      # doesn't cover. Only the design system defines `test:stories` and
-      # `test:visual`. Nx runs only the targets a unit defines, so the
-      # browser is installed only where it is used.
+      # Only the design system runs browser tests. The single Vitest visual
+      # run asserts behavior and generates the archives for Chromatic.
       - name: Install Playwright browser
+        id: browser
         if: matrix.unit == 'design-system' && env.VERIFY_UNIT == 'true'
         run: npx playwright install --with-deps chromium
 
       - name: Typecheck, test, build (${{ matrix.unit }})
         if: env.VERIFY_UNIT == 'true'
         run: >
-          npx --no nx run-many -t typecheck test test:stories test:visual build
+          npx --no nx run-many -t typecheck test test:stories build
           --projects=@careconnect/${{ matrix.unit }}
+
+      - name: Run visual tests and generate Chromatic captures
+        if: ${{ !cancelled() && env.CAPTURE_VISUAL == 'true' && steps.browser.outcome == 'success' }}
+        id: capture
+        run: npm run test:visual
+
+      - name: Check Vitest TurboSnap stats
+        if: ${{ !cancelled() && steps.capture.outcome == 'success' }}
+        working-directory: packages/design-system
+        run: test -s .vitest/chromatic/preview-stats.json
+
+      - name: Upload Vitest captures
+        if: >-
+          !cancelled() &&
+          (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
+          (steps.capture.outcome == 'success' || (steps.capture.outcome == 'failure' && hashFiles('packages/design-system/.vitest/chromatic/preview-stats.json') != ''))
+        uses: actions/upload-artifact@v7
+        with:
+          name: vitest-captures-${{ github.sha }}
+          path: packages/design-system/.vitest/chromatic/
+          include-hidden-files: true
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
 
       - name: Upload test results
         if: always() && matrix.unit == 'design-system' && env.VERIFY_UNIT == 'true'
@@ -150,3 +173,63 @@ jobs:
             exit 1
           fi
           echo "All units passed."
+
+
+  vitest-visual:
+    name: Vitest visual tests
+    needs: [plan, verify]
+    if: >-
+      !cancelled() && needs.plan.result == 'success' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      CHROMATIC_PROJECT_TOKEN: ${{ secrets.CHROMATIC_VITEST_PROJECT_TOKEN }}
+      CAPTURE_VISUAL: ${{ needs.plan.outputs.visual }}
+    steps:
+      - uses: actions/checkout@v7
+        if: env.CHROMATIC_PROJECT_TOKEN != ''
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        if: env.CHROMATIC_PROJECT_TOKEN != '' && env.CAPTURE_VISUAL == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install Chromatic dependencies
+        if: env.CHROMATIC_PROJECT_TOKEN != '' && env.CAPTURE_VISUAL == 'true'
+        run: npm ci --workspace=@careconnect/design-system
+        env:
+          CARECONNECT_SKIP_PLAYWRIGHT_BROWSERS: '1'
+
+      - name: Restore captures from this workflow run
+        if: env.CHROMATIC_PROJECT_TOKEN != '' && env.CAPTURE_VISUAL == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: vitest-captures-${{ github.sha }}
+          path: packages/design-system/.vitest/chromatic
+
+      - name: Check Vitest TurboSnap
+        if: env.CHROMATIC_PROJECT_TOKEN != '' && env.CAPTURE_VISUAL == 'true'
+        working-directory: packages/design-system
+        timeout-minutes: 2
+        run: |
+          node -e 'if (require("./chromatic.vitest.config.json").onlyChanged !== true) throw Error("Enable onlyChanged in chromatic.vitest.config.json")'
+          test -s .vitest/chromatic/preview-stats.json
+          npx --no chromatic doctor --project . --config-file chromatic.vitest.config.json --ci --skip-update-check
+
+      - name: Publish to Chromatic
+        if: env.CHROMATIC_PROJECT_TOKEN != ''
+        uses: chromaui/action@v18
+        with:
+          projectToken: ${{ env.CHROMATIC_PROJECT_TOKEN }}
+          workingDir: packages/design-system
+          configFile: chromatic.vitest.config.json
+          skip: ${{ env.CAPTURE_VISUAL == 'false' }}
+          traceChanged: true
+          exitZeroOnChanges: true
+          autoAcceptChanges: ${{ github.event_name == 'push' }}
