@@ -7,9 +7,8 @@ name: Deploy
 # commit — e.g. to re-ship a known-good API after a rollback. Each run is one
 # unit, so the Actions history reads as a per-team deploy log.
 #
-# Flow: build the unit's artifact with the staging config → ship it with
-# deploy/remote-deploy.sh → run the full Playwright end-to-end suite against
-# staging. Two things gate production: that suite must pass, and every visual
+# Flow: package the unit, ship it over SSH, and run the full Playwright
+# suite against staging. Two things gate production: that suite must pass, and every visual
 # change its snapshots show in Chromatic must be accepted (visual-review).
 # When both hold, production promotes the staging tarball if its inputs match
 # and runs only @smoke tests. When the suite fails, staging is rolled back, production is never
@@ -39,6 +38,10 @@ on:
         description: 'Tag or commit to deploy (e.g. @careconnect/ehr@1.2.0)'
         type: string
         required: true
+      origin-heads:
+        description: Originating PR head SHAs for this release batch (JSON, set by Release)
+        type: string
+        required: false
       environments:
         description: Where to deploy
         type: choice
@@ -48,19 +51,34 @@ on:
 # One deploy per unit at a time; deploys of different units run in parallel.
 concurrency:
   group: deploy-${{ inputs.unit }}
-  cancel-in-progress: false
+  queue: max
 
 permissions:
   contents: read
 
 jobs:
+  package-staging:
+    uses: ./.github/workflows/package-deployment.yml
+    with:
+      environment: staging
+      unit: ${{ inputs.unit }}
+      ref: ${{ inputs.ref }}
+
   staging:
+    needs: package-staging
+    concurrency:
+      group: careconnect-shared-staging
+      queue: max
     uses: ./.github/workflows/deploy-environment.yml
     with:
       environment: staging
       unit: ${{ inputs.unit }}
       ref: ${{ inputs.ref }}
       suite: full
+      hosted-source-sha: ${{ needs.package-staging.outputs.source-sha }}
+      hosted-artifact-id: ${{ needs.package-staging.outputs.artifact-id }}
+      hosted-artifact-sha256: ${{ needs.package-staging.outputs.artifact-sha256 }}
+      hosted-build-profile: ${{ needs.package-staging.outputs.build-profile }}
     secrets: inherit
 
   # Hold production until the staging snapshots are reviewed in Chromatic.
@@ -76,7 +94,8 @@ jobs:
     timeout-minutes: 70
     permissions:
       contents: read
-      statuses: read
+      statuses: write
+      actions: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -88,10 +107,22 @@ jobs:
           SHA: ${{ needs.staging.outputs.chromatic-sha }}
           BUILD_URL: ${{ needs.staging.outputs.chromatic-build-url }}
           ALREADY_ACCEPTED: ${{ needs.staging.outputs.chromatic-already-accepted }}
+          DELIVERY_CONTEXT: delivery/staging/${{ inputs.unit }}
+          ORIGIN_HEADS: ${{ inputs.origin-heads }}
         run: bash scripts/wait-for-chromatic-review.sh "$SHA" "$BUILD_URL" 60
 
-  production:
+  package-production:
     needs: [staging, visual-review]
+    if: inputs.environments == 'staging+production'
+    uses: ./.github/workflows/package-deployment.yml
+    with:
+      environment: production
+      unit: ${{ inputs.unit }}
+      ref: ${{ needs.staging.outputs.source-sha }}
+      staging-build-profile: ${{ needs.staging.outputs.build-profile }}
+
+  production:
+    needs: [staging, visual-review, package-production]
     # Promote automatically when the staging suite passed and its visual
     # changes were accepted. A failed or cancelled staging run, or an
     # unreviewed or denied visual change, never reaches production.
@@ -102,6 +133,10 @@ jobs:
       unit: ${{ inputs.unit }}
       ref: ${{ needs.staging.outputs.source-sha }}
       suite: smoke
+      hosted-source-sha: ${{ needs.package-production.outputs.source-sha }}
+      hosted-artifact-id: ${{ needs.package-production.outputs.artifact-id }}
+      hosted-artifact-sha256: ${{ needs.package-production.outputs.artifact-sha256 }}
+      hosted-build-profile: ${{ needs.package-production.outputs.build-profile }}
       staging-artifact-id: ${{ needs.staging.outputs.artifact-id }}
       staging-artifact-sha256: ${{ needs.staging.outputs.artifact-sha256 }}
       staging-build-profile: ${{ needs.staging.outputs.build-profile }}
@@ -112,20 +147,53 @@ jobs:
   # GitHub's badges are per workflow, and this run covers both environments.
   report-status:
     name: Report ${{ matrix.environment }} status
-    needs: [staging, production]
+    needs: [package-staging, staging, visual-review, package-production, production]
     if: always()
     runs-on: ubuntu-latest
     permissions:
       actions: write
+      contents: read
+      deployments: write
+      statuses: write
     strategy:
       matrix:
         environment: [staging, production]
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+      - name: Collect release evidence
+        id: evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UNIT: ${{ inputs.unit }}
+          RELEASE_REF: ${{ inputs.ref }}
+          ENVIRONMENT: ${{ matrix.environment }}
+          JOBS: ${{ toJSON(needs) }}
+          ORIGIN_HEADS: ${{ inputs.origin-heads }}
+        run: node scripts/delivery-deployment.mjs
+      - uses: actions/upload-artifact@v7
+        if: steps.evidence.outcome == 'success'
+        id: upload
+        with:
+          name: delivery-${{ inputs.unit }}-${{ matrix.environment }}-${{ github.run_attempt }}
+          path: delivery-deployment.json
+          if-no-files-found: error
+      - name: Publish deployment and PR status
+        if: always() && !cancelled() && steps.evidence.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UNIT: ${{ inputs.unit }}
+          RELEASE_REF: ${{ inputs.ref }}
+          ENVIRONMENT: ${{ matrix.environment }}
+          EVIDENCE_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: node scripts/delivery-deployment.mjs --publish
       - name: Dispatch ${{ matrix.environment }}-status.yml
         # Only environments this run actually deployed. Skipped (staging-only
         # run, or staging failed so production was never touched) and
         # cancelled leave the environment's last reported status standing.
-        if: contains(fromJSON('["success", "failure"]'), needs[matrix.environment].result)
+        if: always() && !cancelled() && contains(fromJSON('["success", "failure"]'), needs[matrix.environment].result)
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

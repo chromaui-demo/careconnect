@@ -33,6 +33,7 @@ jobs:
     outputs:
       published: ${{ steps.changesets.outputs.published }}
       deploy-matrix: ${{ steps.deploy-matrix.outputs.matrix }}
+      origin-heads: ${{ steps.origin.outputs.heads }}
     env:
       # An optional GitHub App starts version-PR CI automatically. With
       # GITHUB_TOKEN, GitHub creates the PR and holds its runs for maintainer
@@ -95,6 +96,15 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Link published changesets to their originating pull requests
+        id: origin
+        if: steps.changesets.outputs.published == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: node scripts/release-origin-prs.mjs
+
       - name: Work out which units to deploy
         id: deploy-matrix
         if: steps.changesets.outputs.published == 'true'
@@ -132,5 +142,7 @@ jobs:
           -f unit="${{ matrix.unit }}"
           -f ref="${{ matrix.tag }}"
           -f environments="staging+production"
+          -f origin-heads="$ORIGIN_HEADS"
         env:
+          ORIGIN_HEADS: ${{ needs.release.outputs.origin-heads }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

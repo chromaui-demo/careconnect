@@ -1,0 +1,92 @@
+name: Package deployment
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: true
+      unit:
+        type: string
+        required: true
+      environment:
+        type: string
+        required: true
+      staging-build-profile:
+        type: string
+        default: ''
+    outputs:
+      source-sha:
+        value: ${{ jobs.package.outputs.source-sha }}
+      artifact-id:
+        value: ${{ jobs.package.outputs.artifact-id }}
+      artifact-sha256:
+        value: ${{ jobs.package.outputs.artifact-sha256 }}
+      build-profile:
+        value: ${{ jobs.package.outputs.build-profile }}
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      UNIT: ${{ inputs.unit }}
+      BUILD_MODE: ${{ inputs.environment == 'staging' && vars.STAGING_BUILD_MODE || inputs.environment == 'production' && vars.PRODUCTION_BUILD_MODE || '' }}
+      EHR_BASE: ${{ inputs.environment == 'staging' && vars.STAGING_EHR_BASE_PATH || inputs.environment == 'production' && vars.PRODUCTION_EHR_BASE_PATH || '' }}
+      PORTAL_BASE: ${{ inputs.environment == 'staging' && vars.STAGING_PORTAL_BASE_PATH || inputs.environment == 'production' && vars.PRODUCTION_PORTAL_BASE_PATH || '' }}
+    outputs:
+      source-sha: ${{ steps.profile.outputs.source-sha }}
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-sha256: ${{ steps.build.outputs.sha256 }}
+      build-profile: ${{ steps.profile.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Resolve public build inputs
+        id: profile
+        env:
+          STAGING_PROFILE: ${{ inputs.staging-build-profile }}
+        run: |
+          echo "source-sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          if [[ ! -f deploy/build-profile.sh || ( "$UNIT" != api && -z "$BUILD_MODE" ) ]]; then
+            echo 'No hosted build profile for this ref and unit.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          case "${BUILD_MODE:-path}" in path|ports|subdomain) ;; *) exit 1 ;; esac
+          config="$RUNNER_TEMP/public-build.env"
+          {
+            printf 'DEPLOY_MODE=%q\n' "${BUILD_MODE:-path}"
+            printf 'EHR_BASE_PATH=%q\n' "${EHR_BASE:-/ehr/}"
+            printf 'PORTAL_BASE_PATH=%q\n' "${PORTAL_BASE:-/}"
+          } > "$config"
+          profile="$(bash deploy/build-profile.sh "$config" "$UNIT")"
+          echo "digest=$profile" >> "$GITHUB_OUTPUT"
+          if [[ "$profile" != "$STAGING_PROFILE" ]]; then
+            echo "config=$config" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build and package
+        id: build
+        if: steps.profile.outputs.config != ''
+        env:
+          CONFIG: ${{ steps.profile.outputs.config }}
+        run: |
+          set -o pipefail
+          artifact="$(bash deploy/package-artifact.sh --unit "$UNIT" --config "$CONFIG" --out artifacts | tail -n 1)"
+          echo "path=$artifact" >> "$GITHUB_OUTPUT"
+          echo "sha256=$(sha256sum -- "$artifact" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        if: steps.build.outputs.path != ''
+        id: upload
+        with:
+          name: hosted-${{ inputs.unit }}-${{ inputs.environment }}-${{ github.run_attempt }}
+          path: ${{ steps.build.outputs.path }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

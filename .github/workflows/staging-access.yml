@@ -1,0 +1,45 @@
+name: Check hosted staging access
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    environment:
+      name: staging
+      deployment: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --workspace=@careconnect/playwright-e2e
+      - name: Install Playwright Chromium
+        working-directory: apps/playwright-e2e
+        run: npx playwright install --with-deps chromium
+      - name: Verify public staging access with the read-only smoke suite
+        working-directory: apps/playwright-e2e
+        env:
+          EHR_URL: ${{ vars.EHR_URL }}
+          PORTAL_URL: ${{ vars.PORTAL_URL }}
+          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+          CHROMATIC_SNAPSHOTS: 'off'
+        run: |
+          : "${EHR_URL:?Configure the staging EHR_URL variable}"
+          : "${PORTAL_URL:?Configure the staging PORTAL_URL variable}"
+          npm run test:smoke
+      - name: Check Chromatic configuration and connectivity
+        working-directory: apps/playwright-e2e
+        env:
+          CHROMATIC_PROJECT_TOKEN: ${{ secrets.CHROMATIC_PLAYWRIGHT_PROJECT_TOKEN }}
+        run: npx --no chromatic doctor --project . --playwright --ci --skip-update-check

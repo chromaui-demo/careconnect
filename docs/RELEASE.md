@@ -176,13 +176,13 @@ The [feature PR](https://github.com/chromaui-demo/careconnect/pull/52), [version
 
 For the next iteration, enable the release GitHub App and version-PR auto-merge so automation can start and merge a green version PR. Keep the required checks and treat a genuinely changed visual baseline as a review decision.
 
-Production now promotes the staging tarball by digest when the build inputs match. The profile covers the toolchain and hashes the frontend build environment, including deployment mode, base paths and dotenv files. Profiles omit credentials used only at runtime. A future step is to move reproducible builds off the LAN runner once public build inputs are available independently of the deployment secrets. The release summary records when distinct production inputs require a rebuild.
+Production now promotes the staging tarball by digest when the build inputs match. The profile covers the toolchain and hashes the frontend build environment, including deployment mode, base paths and dotenv files. Profiles omit credentials used only at runtime. Hosted packaging uses public build settings. The LAN job checks its build profile and verifies the tarball digest before deploy. For production it prefers the exact staged tarball, then compatible hosted packaging, and builds on the LAN only when no compatible tarball is available.
 
 Keep shared staging writes serialized. The suite books visits and changes demo records, so parallelizing the current per-unit suites against one database could make the gate flaky. Independent preview environments or seeded, isolated test data would let integration suites run in parallel. Production should keep a short smoke check for each shipped unit and the existing rollback path.
 
 ### A self-hosted runner on the LAN
 
-The VMs sit on a private network behind a Cloudflare tunnel, so GitHub-hosted runners cannot SSH to them. `deploy-environment.yml` therefore runs on a self-hosted runner labelled `careconnect-lan`, registered to this repository only. Install it on any always-on LAN host:
+The VMs sit on a private network behind a Cloudflare tunnel. SSH deploy and rollback run on a repository-scoped runner labelled `careconnect-lan`. Packaging runs on GitHub-hosted runners when the public build inputs are configured. The staging server, full Playwright suite and any rollback share one queued lock across all units. The visual review wait sits outside that lock. Install it on any always-on LAN host:
 
 ```bash
 deploy/setup-runner.sh --config deploy/<environment>.env
@@ -209,6 +209,18 @@ Create both under **Settings → Environments**. The staging end-to-end suite is
 | Secret | `E2E_PASSWORD` | Optional: the seeded demo password, if the environment does not use the default |
 
 The VM itself is prepared once with the installer (see [deploy/DEPLOYMENT.md](../deploy/DEPLOYMENT.md)). After that, only artifacts are shipped to it.
+
+### Hosted packaging and staging verification
+
+The API packages on a hosted runner using runtime-only deployment configuration. To enable hosted frontend packaging, set the repository variables `STAGING_BUILD_MODE` and `PRODUCTION_BUILD_MODE` to the corresponding environment's public `DEPLOY_MODE`. Set `STAGING_EHR_BASE_PATH`, `STAGING_PORTAL_BASE_PATH`, `PRODUCTION_EHR_BASE_PATH`, and `PRODUCTION_PORTAL_BASE_PATH` where the deployment uses non-default paths. The hosted job receives no SSH key or private deployment config. A missing or mismatched profile uses the LAN build.
+
+Run **Check hosted staging access** from `main` to verify sign-in and the published applications with the read-only smoke suite and run Chromatic Doctor. Then set the repository variable `STAGING_TEST_RUNNER=hosted`. The next staging deployment runs the full suite and uploads its Chromatic captures from GitHub-hosted runners. A failed suite holds production and queues rollback on the LAN. Playwright report uploads time out after two minutes. The actual test result still gates deployment if the report cannot be uploaded. Use **Re-run all jobs** after an unsuccessful deployment or test so that verification targets a freshly deployed artifact. If only the visual review timed out, finish the review and rerun the failed gate.
+
+### Delivery evidence and the GitHub deployment list
+
+The **Delivery evidence** status links to a JSON artifact for the exact PR head. It lists the checks by release unit, skip reasons, the evidence URLs and who is expected to act. GitHub checks and Chromatic remain the merge gates. A release links back to the PRs that introduced the changesets consumed by the version PR. Each deployment run publishes a JSON artifact with its final digest, verification or smoke result, Chromatic build link, and runner timing when GitHub supplies the timestamps.
+
+GitHub's default deployment status can mark a sibling staging deployment inactive because all units share the `staging` environment. The workflow publishes its own deployment records with automatic inactivation disabled and carries the release unit in each record. GitHub still applies environment access rules to the SSH and verification jobs.
 
 ### Chromatic
 

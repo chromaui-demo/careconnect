@@ -1,8 +1,7 @@
 name: Deploy to environment
 
-# Reusable: build one release unit for one environment, deploy it over SSH,
-# run the Playwright end-to-end tests (apps/playwright-e2e) against it, and roll
-# back on failure. Called by deploy.yml — not meant to be run directly.
+# Reusable: deploy a verified artifact over SSH, run Playwright against that
+# environment, and roll back if verification fails. Called by deploy.yml.
 #
 # On staging the whole suite runs and is the gate to production: this job
 # failing is what stops deploy.yml from promoting the release. Its browser
@@ -41,6 +40,18 @@ on:
         description: Build input digest from staging
         type: string
         default: ''
+      hosted-artifact-id:
+        type: string
+        default: ''
+      hosted-artifact-sha256:
+        type: string
+        default: ''
+      hosted-build-profile:
+        type: string
+        default: ''
+      hosted-source-sha:
+        type: string
+        default: ''
     outputs:
       source-sha:
         description: Exact commit checked out for this deploy
@@ -54,15 +65,33 @@ on:
       build-profile:
         description: Build input digest, empty for older refs
         value: ${{ jobs.deploy.outputs.build-profile }}
+      environment-url:
+        description: Application URL in the GitHub deployment history
+        value: ${{ jobs.deploy.outputs.environment-url }}
+      verification:
+        description: End-to-end or smoke test step outcome
+        value: ${{ jobs.test.outputs.verification }}
+      test-report-url:
+        description: Playwright report artifact URL, when uploaded
+        value: ${{ jobs.test.outputs.test-report-url }}
+      smoke:
+        description: Smoke test outcome
+        value: ${{ jobs.test.outputs.smoke }}
+      deployed:
+        description: Whether SSH deployment succeeded
+        value: ${{ jobs.deploy.outputs.deployed }}
+      verification-runner:
+        description: Runner pool used for verification
+        value: ${{ jobs.test.outputs.runner-label }}
       chromatic-build-url:
         description: The Chromatic build of this run's end-to-end snapshots (full suite only; empty if the upload failed)
-        value: ${{ jobs.deploy.outputs.chromatic-build-url }}
+        value: ${{ jobs.test.outputs.chromatic-build-url }}
       chromatic-sha:
         description: The commit that build was reported against
-        value: ${{ jobs.deploy.outputs.chromatic-sha }}
+        value: ${{ jobs.test.outputs.chromatic-sha }}
       chromatic-already-accepted:
         description: "'true' when Chromatic skipped the upload because this commit's last build on the branch was already accepted"
-        value: ${{ jobs.deploy.outputs.chromatic-already-accepted }}
+        value: ${{ jobs.test.outputs.chromatic-already-accepted }}
 
 jobs:
   deploy:
@@ -72,8 +101,7 @@ jobs:
     # that LAN (deploy/setup-runner.sh). This workflow is only ever started
     # by workflow_dispatch — never by pull_request — so forks cannot reach it.
     runs-on: [self-hosted, careconnect-lan]
-    # A healthy run takes about 3 minutes. There is one LAN runner, so a hung
-    # step would otherwise hold every unit's deploys for GitHub's 6-hour default.
+    # The LAN runner also handles rollbacks and fallback packaging.
     timeout-minutes: 20
     # Protection rules on the environment (branch/tag restrictions, and any
     # reviewers or wait timer) still apply. The production approval itself is
@@ -81,17 +109,17 @@ jobs:
     # required reviewers (docs/RELEASE.md § Environments).
     environment:
       name: ${{ inputs.environment }}
-      url: ${{ inputs.unit == 'portal' && vars.PORTAL_URL || vars.EHR_URL }}
+      deployment: false
     permissions:
       contents: read
     outputs:
       source-sha: ${{ steps.profile.outputs.source-sha }}
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
-      artifact-sha256: ${{ steps.package.outputs.sha256 || steps.promoted.outputs.sha256 }}
+      artifact-sha256: ${{ steps.package.outputs.sha256 || steps.downloaded.outputs.sha256 }}
       build-profile: ${{ steps.profile.outputs.digest }}
-      chromatic-build-url: ${{ steps.chromatic.outputs.build-url }}
-      chromatic-sha: ${{ steps.chromatic.outputs.sha }}
-      chromatic-already-accepted: ${{ steps.chromatic.outputs.already-accepted }}
+      deployed: ${{ steps.deploy.outcome }}
+      attempt: ${{ github.run_attempt }}
+      environment-url: ${{ inputs.unit == 'portal' && vars.PORTAL_URL || vars.EHR_URL }}
     env:
       DEPLOY_CONFIG_FILE: ${{ github.workspace }}/../careconnect-${{ inputs.environment }}.env
       SSH_KEY: ${{ github.workspace }}/../deploy_key
@@ -108,13 +136,12 @@ jobs:
 
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.ref }}
-          fetch-depth: 0
+          ref: ${{ inputs.hosted-source-sha || inputs.ref }}
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: npm
 
       # Verify the staging test URLs before changing the VM.
       - name: Check end-to-end test configuration
@@ -139,6 +166,9 @@ jobs:
           STAGING_ID: ${{ inputs.staging-artifact-id }}
           STAGING_SHA256: ${{ inputs.staging-artifact-sha256 }}
           STAGING_PROFILE: ${{ inputs.staging-build-profile }}
+          HOSTED_ID: ${{ inputs.hosted-artifact-id }}
+          HOSTED_SHA256: ${{ inputs.hosted-artifact-sha256 }}
+          HOSTED_PROFILE: ${{ inputs.hosted-build-profile }}
         run: |
           echo "source-sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           profile=""
@@ -147,98 +177,50 @@ jobs:
           fi
           echo "digest=$profile" >> "$GITHUB_OUTPUT"
 
-          promote=false
-          if [ "$ENVIRONMENT" = production ]; then
-            if [ -n "$profile" ] && [ "$profile" = "$STAGING_PROFILE" ] &&
-               [ -n "$STAGING_ID" ] && [ -n "$STAGING_SHA256" ]; then
-              promote=true
-            else
-              echo "Production is building from the staged commit because its build inputs differ or the ref predates artifact promotion." >> "$GITHUB_STEP_SUMMARY"
-            fi
+          if [[ "$ENVIRONMENT" == production && -n "$profile" && "$profile" == "$STAGING_PROFILE" && -n "$STAGING_ID" && -n "$STAGING_SHA256" ]]; then
+            echo "artifact-id=$STAGING_ID" >> "$GITHUB_OUTPUT"
+            echo "expected-sha256=$STAGING_SHA256" >> "$GITHUB_OUTPUT"
+            echo 'Promoting the exact staging tarball.' >> "$GITHUB_STEP_SUMMARY"
+          elif [[ -n "$profile" && "$profile" == "$HOSTED_PROFILE" && -n "$HOSTED_ID" && -n "$HOSTED_SHA256" ]]; then
+            echo "artifact-id=$HOSTED_ID" >> "$GITHUB_OUTPUT"
+            echo "expected-sha256=$HOSTED_SHA256" >> "$GITHUB_OUTPUT"
+            echo 'Using the tarball built on a GitHub-hosted runner.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'No compatible prebuilt artifact was available. Building on the LAN runner.' >> "$GITHUB_STEP_SUMMARY"
           fi
-          echo "promote=$promote" >> "$GITHUB_OUTPUT"
 
-      - name: Install build dependencies
-        if: steps.profile.outputs.promote != 'true'
-        run: npm ci
-
-      - name: Install production smoke dependencies
-        if: steps.profile.outputs.promote == 'true' && vars.EHR_URL != '' && vars.PORTAL_URL != ''
-        run: npm ci --workspace=@careconnect/playwright-e2e
-
-      # The suite normally runs from the deployed ref, so the tests match the
-      # build. A ref cut before apps/playwright-e2e existed (an older tag being
-      # redeployed) has no suite, so run the one from the commit this workflow
-      # was dispatched from instead, in a separate worktree with its own
-      # install. The deployed checkout is left untouched.
-      - name: Locate end-to-end suite
-        id: suite
-        if: vars.EHR_URL != '' && vars.PORTAL_URL != ''
-        env:
-          REF: ${{ inputs.ref }}
-          SUITE_SHA: ${{ github.sha }}
-        run: |
-          if [ -f apps/playwright-e2e/package.json ]; then
-            echo "dir=${GITHUB_WORKSPACE}/apps/playwright-e2e" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          echo "::notice::${REF} predates apps/playwright-e2e — running the end-to-end suite from ${SUITE_SHA} instead."
-          suite_root="${RUNNER_TEMP}/e2e-suite"
-          git worktree remove --force "$suite_root" 2>/dev/null || true
-          git worktree add --detach "$suite_root" "$SUITE_SHA"
-          (cd "$suite_root" && npm ci --workspace=@careconnect/playwright-e2e)
-          echo "dir=${suite_root}/apps/playwright-e2e" >> "$GITHUB_OUTPUT"
-
-      # Use Doctor from the workflow ref's lockfile so the preflight also
-      # works when redeploying a tag with an older Chromatic CLI.
-      - name: Run Chromatic Doctor
-        if: inputs.suite == 'full'
-        working-directory: ${{ steps.suite.outputs.dir }}
-        timeout-minutes: 2
-        env:
-          CHROMATIC_PROJECT_TOKEN: ${{ secrets.CHROMATIC_PLAYWRIGHT_PROJECT_TOKEN }}
-        run: |
-          doctor_version="$(git -C "$GITHUB_WORKSPACE" show "$GITHUB_SHA:package-lock.json" |
-            node -p 'const { packages } = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
-              (packages["apps/playwright-e2e/node_modules/chromatic"] ?? packages["node_modules/chromatic"]).version')"
-          npm exec --yes --ignore-scripts --package="chromatic@$doctor_version" -- \
-            chromatic doctor --project . --playwright --ci --skip-update-check
-
-      - name: Download the staging artifact
-        if: steps.profile.outputs.promote == 'true'
+      - name: Download the selected artifact
+        if: steps.profile.outputs.artifact-id != ''
         uses: actions/download-artifact@v8
         with:
-          artifact-ids: ${{ inputs.staging-artifact-id }}
-          path: artifacts/promoted
+          artifact-ids: ${{ steps.profile.outputs.artifact-id }}
+          path: artifacts/downloaded
 
-      - name: Verify the staging tarball digest
-        id: promoted
-        if: steps.profile.outputs.promote == 'true'
+      - name: Verify the selected tarball digest
+        id: downloaded
+        if: steps.profile.outputs.artifact-id != ''
         env:
-          EXPECTED_SHA256: ${{ inputs.staging-artifact-sha256 }}
+          EXPECTED_SHA256: ${{ steps.profile.outputs.expected-sha256 }}
         run: |
           shopt -s nullglob
-          tarballs=(artifacts/promoted/*.tar.gz)
+          tarballs=(artifacts/downloaded/*.tar.gz)
           if (( ${#tarballs[@]} != 1 )) || [[ ! -f "${tarballs[0]}" || -L "${tarballs[0]}" ]]; then
-            echo "::error::Expected exactly one staging tarball."
+            echo '::error::Expected exactly one regular tarball.'
             exit 1
           fi
-          artifact="${tarballs[0]}"
-          actual_sha256="$(sha256sum -- "$artifact" | cut -d ' ' -f 1)"
-          if [ "$actual_sha256" != "$EXPECTED_SHA256" ]; then
-            echo "::error::The downloaded staging tarball does not match its recorded SHA-256."
+          actual_sha256="$(sha256sum -- "${tarballs[0]}" | cut -d ' ' -f 1)"
+          if [[ "$actual_sha256" != "$EXPECTED_SHA256" ]]; then
+            echo '::error::Downloaded tarball does not match its recorded SHA-256.'
             exit 1
           fi
-          echo "artifact=$artifact" >> "$GITHUB_OUTPUT"
+          echo "artifact=${tarballs[0]}" >> "$GITHUB_OUTPUT"
           echo "sha256=$actual_sha256" >> "$GITHUB_OUTPUT"
-          printf 'Promoting the staging tarball with SHA-256 `%s`.\n' "$actual_sha256" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build and package ${{ inputs.unit }}
         id: package
-        if: steps.profile.outputs.promote != 'true'
-        env:
-          SKIP_INSTALL: 'true'
+        if: steps.profile.outputs.artifact-id == ''
         run: |
+          set -o pipefail
           artifact=$(bash deploy/package-artifact.sh --unit "${{ inputs.unit }}" --config "$DEPLOY_CONFIG_FILE" --out artifacts | tail -n 1)
           sha256="$(sha256sum -- "$artifact" | cut -d ' ' -f 1)"
           echo "artifact=$artifact" >> "$GITHUB_OUTPUT"
@@ -251,7 +233,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: careconnect-${{ inputs.unit }}-${{ inputs.environment }}
-          path: ${{ steps.package.outputs.artifact || steps.promoted.outputs.artifact }}
+          path: ${{ steps.package.outputs.artifact || steps.downloaded.outputs.artifact }}
           retention-days: 30
           if-no-files-found: error
           overwrite: true
@@ -278,15 +260,108 @@ jobs:
       - name: Deploy ${{ inputs.unit }} to ${{ inputs.environment }}
         id: deploy
         env:
-          DEPLOY_ARTIFACT: ${{ steps.package.outputs.artifact || steps.promoted.outputs.artifact }}
+          DEPLOY_ARTIFACT: ${{ steps.package.outputs.artifact || steps.downloaded.outputs.artifact }}
         run: bash deploy/remote-deploy.sh --config "$DEPLOY_CONFIG_FILE" "$DEPLOY_ARTIFACT"
+
+      - name: Remove config and key
+        if: always()
+        run: rm -f "$DEPLOY_CONFIG_FILE" "$SSH_KEY"
+
+  test:
+    name: Verify ${{ inputs.environment }}
+    needs: deploy
+    runs-on: ${{ fromJSON(inputs.suite == 'full' && vars.STAGING_TEST_RUNNER == 'hosted' && '["ubuntu-latest"]' || '["self-hosted","careconnect-lan"]') }}
+    timeout-minutes: 20
+    environment:
+      name: ${{ inputs.environment }}
+      deployment: false
+    permissions:
+      contents: read
+    env:
+      RUNNER_POOL: ${{ inputs.suite == 'full' && vars.STAGING_TEST_RUNNER == 'hosted' && 'hosted' || 'lan' }}
+    outputs:
+      chromatic-build-url: ${{ steps.chromatic.outputs.build-url }}
+      chromatic-sha: ${{ steps.chromatic.outputs.sha }}
+      chromatic-already-accepted: ${{ steps.chromatic.outputs.already-accepted }}
+      verification: ${{ steps.e2e.outcome }}
+      test-report-url: ${{ steps.test-report.outputs.artifact-url }}
+      smoke: ${{ inputs.suite == 'smoke' && steps.e2e.outcome || '' }}
+      runner-label: ${{ inputs.suite == 'full' && vars.STAGING_TEST_RUNNER == 'hosted' && 'hosted' || 'lan' }}
+    steps:
+      - name: Require this attempt's deploy
+        env:
+          DEPLOY_ATTEMPT: ${{ needs.deploy.outputs.attempt }}
+        run: |
+          if [[ "$DEPLOY_ATTEMPT" != "$GITHUB_RUN_ATTEMPT" ]]; then
+            echo '::error::Verification must run against a fresh deployment. Use Re-run all jobs.'
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.deploy.outputs.source-sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # The suite normally runs from the deployed ref, so the tests match the
+      # build. A ref cut before apps/playwright-e2e existed (an older tag being
+      # redeployed) has no suite, so run the one from the commit this workflow
+      # was dispatched from instead, in a separate worktree with its own
+      # install. The deployed checkout is left untouched.
+      - name: Locate end-to-end suite
+        id: suite
+        if: vars.EHR_URL != '' && vars.PORTAL_URL != ''
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          if [ -f apps/playwright-e2e/package.json ]; then
+            echo "dir=${GITHUB_WORKSPACE}/apps/playwright-e2e" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "::notice::${REF} predates apps/playwright-e2e — running the end-to-end suite from the workflow commit instead."
+          echo "dir=${GITHUB_WORKSPACE}/.verification/apps/playwright-e2e" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        if: steps.suite.outputs.dir != '' && hashFiles('apps/playwright-e2e/package.json') == ''
+        with:
+          path: .verification
+          persist-credentials: false
+
+      - name: Install Playwright workspace
+        if: steps.suite.outputs.dir != ''
+        working-directory: ${{ steps.suite.outputs.dir }}/../..
+        run: npm ci --workspace=@careconnect/playwright-e2e
+
+      # Use Doctor from the workflow ref's lockfile so the preflight also
+      # works when redeploying a tag with an older Chromatic CLI.
+      - name: Run Chromatic Doctor
+        if: inputs.suite == 'full'
+        working-directory: ${{ steps.suite.outputs.dir }}
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHROMATIC_PROJECT_TOKEN: ${{ secrets.CHROMATIC_PLAYWRIGHT_PROJECT_TOKEN }}
+        run: |
+          set -o pipefail
+          doctor_version="$(curl --fail --silent --show-error -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/package-lock.json?ref=$GITHUB_SHA" |
+            node -p 'const { packages } = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+              (packages["apps/playwright-e2e/node_modules/chromatic"] ?? packages["node_modules/chromatic"]).version')"
+          npm exec --yes --ignore-scripts --package="chromatic@$doctor_version" -- \
+            chromatic doctor --project . --playwright --ci --skip-update-check
 
       - name: Install Playwright browsers
         if: vars.EHR_URL != '' && vars.PORTAL_URL != ''
         working-directory: ${{ steps.suite.outputs.dir }}
-        # No --with-deps: jobs have no sudo. setup-runner.sh installs the system
-        # libraries on the runner host once.
-        run: npx playwright install chromium
+        # setup-runner.sh installs system libraries on the LAN host once.
+        run: |
+          if [[ "$RUNNER_POOL" == hosted ]]; then
+            npx playwright install --with-deps chromium
+          else
+            npx playwright install chromium
+          fi
 
       # DEPLOY_UNIT / DEPLOY_VERSION let the suite check that the build it
       # just shipped is the one serving (the checkout is the deployed ref).
@@ -305,7 +380,10 @@ jobs:
           if [ "${{ inputs.suite }}" = "full" ]; then npm test; else npm run test:smoke; fi
 
       - name: Upload end-to-end test report
-        if: always() && steps.e2e.outcome != 'skipped'
+        id: test-report
+        if: always() && !cancelled() && steps.e2e.outcome != '' && steps.e2e.outcome != 'skipped'
+        timeout-minutes: 2
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: e2e-report-${{ inputs.unit }}-${{ inputs.environment }}
@@ -328,7 +406,7 @@ jobs:
       # commit actually deployed, on a "staging-<unit>" branch in Chromatic.
       - name: Publish end-to-end snapshots to Chromatic
         id: chromatic
-        if: always() && inputs.suite == 'full' && steps.e2e.outcome != 'skipped'
+        if: always() && inputs.suite == 'full' && steps.e2e.outcome != '' && steps.e2e.outcome != 'skipped'
         continue-on-error: true
         timeout-minutes: 5
         working-directory: ${{ steps.suite.outputs.dir }}
@@ -365,35 +443,37 @@ jobs:
           fi
           exit "$status"
 
-      # Only roll back what this run deployed: a test failure after a
-      # successful deploy. A failed deploy already left the VM on the previous
-      # release (api) or never switched the symlink (frontends).
-      - name: Roll back ${{ inputs.unit }} on ${{ inputs.environment }}
-        if: failure() && steps.deploy.outcome == 'success'
-        run: |
-          echo "::error::End-to-end tests failed after deploying ${{ inputs.unit }} — rolling back."
-          bash deploy/remote-rollback.sh --config "$DEPLOY_CONFIG_FILE" "${{ inputs.unit }}"
 
-      - name: Explain the stopped release
-        if: failure() && inputs.suite == 'full'
+  rollback:
+    name: Roll back ${{ inputs.environment }}
+    needs: [deploy, test]
+    if: ${{ !cancelled() && needs.deploy.result == 'success' && needs.test.result == 'failure' && needs.deploy.outputs.attempt == github.run_attempt }}
+    runs-on: [self-hosted, careconnect-lan]
+    timeout-minutes: 10
+    environment:
+      name: ${{ inputs.environment }}
+      deployment: false
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Roll back the release that failed verification
         env:
-          REF: ${{ inputs.ref }}
+          UNIT: ${{ inputs.unit }}
+          DEPLOY_CONFIG: ${{ secrets.DEPLOY_CONFIG }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
         run: |
-          {
-            echo "## ${{ inputs.unit }} @ \`${REF}\` was not promoted to production"
-            echo
-            echo "The staging run failed (build, deploy or the end-to-end gate), so production was not touched."
-            if [ "${{ steps.deploy.outcome }}" = "success" ]; then
-              echo "Staging has been rolled back to the previous ${{ inputs.unit }} release."
-            fi
-            echo
-            echo "**Action required:**"
-            echo "1. Open the \`e2e-report-${{ inputs.unit }}-${{ inputs.environment }}\` artifact below (Playwright report, traces, screenshots); the Chromatic build for this commit shows each test's last page."
-            echo "2. Fix the regression and release again, or — if the failure was environmental — re-run this workflow. Production only deploys after a green staging run."
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Remove config, key and suite worktree
-        if: always()
-        run: |
-          rm -f "$DEPLOY_CONFIG_FILE" "$SSH_KEY"
-          git worktree remove --force "${RUNNER_TEMP}/e2e-suite" 2>/dev/null || true
+          umask 077
+          config=$(mktemp)
+          export SSH_KEY=$(mktemp)
+          trap 'rm -f "$config" "$SSH_KEY"' EXIT
+          printf '%s\n' "$DEPLOY_CONFIG" > "$config"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$SSH_KEY"
+          if [[ -n "$DEPLOY_KNOWN_HOSTS" ]]; then
+            mkdir -p ~/.ssh
+            printf '%s\n' "$DEPLOY_KNOWN_HOSTS" >> ~/.ssh/known_hosts
+          fi
+          bash deploy/remote-rollback.sh --config "$config" "$UNIT"
