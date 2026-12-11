@@ -10,7 +10,8 @@
           "androidStorybook",
           "^androidStorybook",
           "{workspaceRoot}/.github/workflows/chromatic-native.yml",
-          "{workspaceRoot}/scripts/version-only-release.mjs"
+          "{workspaceRoot}/scripts/version-only-release.mjs",
+          "{workspaceRoot}/scripts/native-version-only-release.mjs"
         ],
         "cache": false
       }

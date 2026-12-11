@@ -76,7 +76,7 @@ jobs:
           HEAD_BRANCH: ${{ github.head_ref }}
           BASE_SHA: ${{ env.NX_BASE }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: node scripts/version-only-release.mjs --native
+        run: node scripts/native-version-only-release.mjs
 
       - name: Install dependencies
         if: env.HAS_TOKEN == 'true' && steps.docs.outputs.docs_only != 'true' && steps.release.outputs.version_only != 'true'

@@ -3,9 +3,8 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
-import { pathToFileURL } from 'node:url';
 
-function versionOnlyWorkspaces({ base, head, cwd = process.cwd(), requireAncestor = false }) {
+export function versionOnlyWorkspaces({ base, head, cwd = process.cwd(), requireAncestor = false }) {
   if (!base || !head) return null;
   const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   try {
@@ -65,31 +64,7 @@ function versionOnlyWorkspaces({ base, head, cwd = process.cwd(), requireAncesto
   }
 }
 
-// Web Storybook uses fixed app version fixtures. Keep capturing on main
-// when a package outside these deployed apps has changed version.
-const webAppWorkspaces = new Set(['apps/api', 'apps/ehr', 'apps/portal']);
-
-export function isVersionOnlyRelease(options) {
-  if (options.event === 'pull_request' && options.branch === 'changeset-release/main') {
-    return versionOnlyWorkspaces(options) !== null;
-  }
-  if (options.event !== 'push' || options.branch !== 'main') return false;
-
-  const workspaces = versionOnlyWorkspaces({ ...options, requireAncestor: true });
-  return workspaces !== null && [...workspaces].every(workspace => webAppWorkspaces.has(workspace));
-}
-
-// The Android Storybook displays the mobile app and native library versions.
-export function canSkipNativeVersionRelease(options) {
-  const isReleasePr = options.event === 'pull_request' && options.branch === 'changeset-release/main';
-  const isMainOrQueue = options.event === 'push' || options.event === 'merge_group';
-  if (!isReleasePr && !isMainOrQueue) return false;
-  const changed = versionOnlyWorkspaces({ ...options, requireAncestor: isMainOrQueue });
-  return changed !== null && !changed.has('apps/portal-mobile') && !changed.has('packages/design-system-native');
-}
-
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const check = process.argv.includes('--native') ? canSkipNativeVersionRelease : isVersionOnlyRelease;
+export function reportVersionOnlyRelease(check) {
   const result = check({
     event: process.env.EVENT,
     branch: process.env.HEAD_BRANCH,

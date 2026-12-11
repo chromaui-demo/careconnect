@@ -4,7 +4,8 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, chmodSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { canSkipNativeVersionRelease, isVersionOnlyRelease } from './version-only-release.mjs';
+import { canSkipNativeVersionRelease } from './native-version-only-release.mjs';
+import { isVersionOnlyRelease } from './web-version-only-release.mjs';
 
 test('only verified release metadata skips captures', async (t) => {
   const cwd = mkdtempSync(join(tmpdir(), 'careconnect-release-diff-'));
