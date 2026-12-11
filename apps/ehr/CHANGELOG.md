@@ -1,5 +1,11 @@
 # @careconnect/ehr
 
+## 1.0.20
+
+### Patch Changes
+
+- cdd012b: Package deployable artifacts on hosted runners when build inputs match, report per-unit release evidence, and preserve accurate staging deployment status.
+
 ## 1.0.19
 
 ### Patch Changes
