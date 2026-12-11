@@ -12,7 +12,7 @@ name: Chromatic
 # protection accepts.) TurboSnap makes the unfiltered runs cheap — a PR that
 # touches no story snapshots nothing and bills nothing; the cost is one
 # Storybook build per run. Documentation-only and verified version-only release
-# PRs skip even that, while Chromatic still reports passing required statuses.
+# PRs skip even that. Main also skips when the web projects are unaffected.
 on:
   pull_request:
   push:
@@ -78,21 +78,32 @@ jobs:
         if: steps.docs.outputs.docs_only != 'true' && steps.release.outputs.version_only != 'true'
         run: npm ci
 
-      # Check the design system, EHR and Portal before building Storybook.
-      # When none is affected, TurboSnap would bypass every snapshot and carry
-      # over the last capturing ancestor's status, so the PR's UI Tests check
-      # links to an unrelated, often days-old build. Publish a skipped build
-      # instead, as the Vitest job does: the check reads "Skipped build." and
-      # still passes. Main pushes outside the verified version-only fast
-      # path and merge-queue runs keep the normal TurboSnap trace.
+      # Skip publishing when the PR or main push does not affect the web
+      # Storybook. Main still publishes when inputs or history are uncertain.
+      # Merge-queue refs keep the normal TurboSnap trace.
       - name: Is the Storybook affected?
         id: affected
-        if: github.event_name == 'pull_request' && steps.docs.outputs.docs_only != 'true' && steps.release.outputs.version_only != 'true'
+        if: >-
+          (github.event_name == 'pull_request' || github.event_name == 'push') &&
+          steps.docs.outputs.docs_only != 'true' && steps.release.outputs.version_only != 'true'
         env:
-          NX_BASE: ${{ github.event.pull_request.base.sha }}
-        run: >
-          bash scripts/nx-affected.sh
-          @careconnect/design-system @careconnect/ehr @careconnect/portal
+          NX_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          NX_HEAD: ${{ github.sha }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            if ! git merge-base --is-ancestor "$NX_BASE" "$NX_HEAD" 2>/dev/null; then
+              echo 'Building Storybook because the previous main commit could not be verified.'
+              echo 'run=true' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if ! git diff --quiet "$NX_BASE" "$NX_HEAD" -- \
+                package-lock.json package.json .nvmrc tsconfig.base.json nx.json; then
+              echo 'Building Storybook because a shared build input changed.'
+              echo 'run=true' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          bash scripts/nx-affected.sh @careconnect/design-system @careconnect/ehr @careconnect/portal
 
       - name: Run Storybook Doctor preflight
         id: doctor
