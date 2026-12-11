@@ -75,6 +75,7 @@ jobs:
       unit: ${{ inputs.unit }}
       ref: ${{ inputs.ref }}
       suite: full
+      hosted-node-version: ${{ needs.package-staging.outputs.node-version }}
       hosted-source-sha: ${{ needs.package-staging.outputs.source-sha }}
       hosted-artifact-id: ${{ needs.package-staging.outputs.artifact-id }}
       hosted-artifact-sha256: ${{ needs.package-staging.outputs.artifact-sha256 }}
@@ -119,6 +120,7 @@ jobs:
       environment: production
       unit: ${{ inputs.unit }}
       ref: ${{ needs.staging.outputs.source-sha }}
+      node-version: ${{ needs.staging.outputs.node-version }}
       staging-build-profile: ${{ needs.staging.outputs.build-profile }}
 
   production:
@@ -133,6 +135,7 @@ jobs:
       unit: ${{ inputs.unit }}
       ref: ${{ needs.staging.outputs.source-sha }}
       suite: smoke
+      hosted-node-version: ${{ needs.package-production.outputs.node-version }}
       hosted-source-sha: ${{ needs.package-production.outputs.source-sha }}
       hosted-artifact-id: ${{ needs.package-production.outputs.artifact-id }}
       hosted-artifact-sha256: ${{ needs.package-production.outputs.artifact-sha256 }}

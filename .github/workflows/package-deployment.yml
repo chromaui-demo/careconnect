@@ -12,10 +12,16 @@ on:
       environment:
         type: string
         required: true
+      node-version:
+        description: Exact Node version used by staging, if already selected
+        type: string
+        default: ''
       staging-build-profile:
         type: string
         default: ''
     outputs:
+      node-version:
+        value: ${{ jobs.package.outputs.node-version }}
       source-sha:
         value: ${{ jobs.package.outputs.source-sha }}
       artifact-id:
@@ -36,6 +42,7 @@ jobs:
       EHR_BASE: ${{ inputs.environment == 'staging' && vars.STAGING_EHR_BASE_PATH || inputs.environment == 'production' && vars.PRODUCTION_EHR_BASE_PATH || '' }}
       PORTAL_BASE: ${{ inputs.environment == 'staging' && vars.STAGING_PORTAL_BASE_PATH || inputs.environment == 'production' && vars.PRODUCTION_PORTAL_BASE_PATH || '' }}
     outputs:
+      node-version: ${{ steps.profile.outputs.node-version }}
       source-sha: ${{ steps.profile.outputs.source-sha }}
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
       artifact-sha256: ${{ steps.build.outputs.sha256 }}
@@ -47,13 +54,15 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc
+          node-version: ${{ inputs.node-version }}
+          node-version-file: ${{ inputs.node-version == '' && '.nvmrc' || '' }}
           cache: npm
       - name: Resolve public build inputs
         id: profile
         env:
           STAGING_PROFILE: ${{ inputs.staging-build-profile }}
         run: |
+          echo "node-version=$(node -p process.versions.node)" >> "$GITHUB_OUTPUT"
           echo "source-sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           if [[ ! -f deploy/build-profile.sh || ( "$UNIT" != api && -z "$BUILD_MODE" ) ]]; then
             echo 'No hosted build profile for this ref and unit.' >> "$GITHUB_STEP_SUMMARY"
