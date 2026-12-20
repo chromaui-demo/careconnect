@@ -28,9 +28,12 @@ playwright-report/
 .idea/
 .vscode/
 
-# Local env overrides
+# Local env overrides. The root and Expo .env files hold the environment's non-secret
+# values and are committed; personal overrides go in .env.local.
 .env
 .env.local
+!/.env
+!/apps/portal-mobile/.env
 
 # Deploy secrets — per-environment config, kept out of the repo
 # (only the example template is committed)
