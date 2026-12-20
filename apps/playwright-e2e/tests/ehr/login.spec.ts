@@ -1,4 +1,4 @@
-import { test, expect, signIn, signInWithPrefilledEmail } from '../../support/fixtures';
+import { test, expect, signIn, signInWithPrefilledAccount, signInWithPrefilledEmail } from '../../support/fixtures';
 import { DEPLOYED, PASSWORD, PREFILLED_USER, USERS } from '../../support/env';
 import { REQUIRES, deployedVersionLine, skipUnlessServing } from '../../support/version';
 import { expectTrackingBoardReady } from '../../support/pages';
@@ -28,6 +28,13 @@ test.describe('prefilled account', () => {
     await expect(page.getByLabel('Email address')).toHaveAttribute('placeholder', PREFILLED_USER.ehr);
     await expect(page.getByText(`Demo: ${PREFILLED_USER.ehr}`)).toBeVisible();
     await signInWithPrefilledEmail(page, PREFILLED_USER.ehr, PASSWORD);
+    await expect(page.getByRole('heading', { level: 1, name: 'Tracking board' })).toBeVisible();
+  });
+
+  test('staff sign in to the prefilled account without its password', { tag: '@smoke' }, async ({ page, browser }) => {
+    await skipUnlessServing(browser, REQUIRES.demoSignInApi, REQUIRES.demoSignInEhr);
+    await page.goto('/login');
+    await signInWithPrefilledAccount(page, PREFILLED_USER.ehr);
     await expect(page.getByRole('heading', { level: 1, name: 'Tracking board' })).toBeVisible();
   });
 });

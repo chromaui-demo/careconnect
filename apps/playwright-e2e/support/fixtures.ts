@@ -60,6 +60,19 @@ export async function signIn(page: Page, email: string, password: string) {
  * Signs in the way the team does: checks the email field already holds the
  * seeded account, types only the password, and submits.
  */
+/**
+ * Signs in to the prefilled demo account the way a visitor does: the email is filled in, the
+ * password field holds a value that cannot be revealed, and they only press Sign in.
+ */
+export async function signInWithPrefilledAccount(page: Page, expectedEmail: string) {
+  await expect(page.getByLabel('Email address')).toHaveValue(expectedEmail);
+  const password = page.getByLabel('Password', { exact: true });
+  await expect(password).toHaveAttribute('type', 'password');
+  await expect(password).not.toHaveValue('');
+  await expect(page.getByRole('button', { name: 'Show password' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Sign In' }).click();
+}
+
 export async function signInWithPrefilledEmail(page: Page, expectedEmail: string, password: string) {
   await expect(page.getByLabel('Email address')).toHaveValue(expectedEmail);
   await page.getByLabel('Password', { exact: true }).fill(password);

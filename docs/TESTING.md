@@ -123,10 +123,10 @@ The assertions are real: `npm run test:visual` fails on a broken assertion, and 
 | Area | Tests | `@smoke` |
 |---|---|---|
 | API (request only, no browser) | Health endpoint reports healthy; the deployed build is the one serving; unauthenticated requests are rejected | first two |
-| EHR sign-in | Staff sign in with the prefilled account by typing only the password (the field, placeholder and demo hint show the seeded account); a wrong password is rejected; signed-out visitors are sent to the login page; signing out ends the session; the deployed build is the one serving | sign-in, build |
+| EHR sign-in | Staff sign in with the prefilled account by typing only the password (the field, placeholder and demo hint show the seeded account), and without typing it, with no way to reveal the field; a wrong password is rejected; signed-out visitors are sent to the login page; signing out ends the session; the deployed build is the one serving | sign-in, build |
 | EHR navigation | What each staff role can reach: billing users can work claims; managers can view but not create claims; clinical staff have no billing section | — |
 | EHR workflows (write data) | A fixed patient's visit, booked through the API, is checked in from the tracking board; the clinician charts allergies, medications, HPI, assessment and plan, orders a lab and sends an eRx (the charted encounter is captured for Chromatic), and signs; the visit shows Completed on the board and in the chart, and can no longer be charted. Separately, a walk-in registered from the command palette is in office and found by patient search | — |
-| Portal sign-in | A patient signs in with the prefilled account by typing only the password; a wrong password is rejected; signed-out visitors are redirected; signing out ends the session; the deployed build is the one serving | sign-in, build |
+| Portal sign-in | A patient signs in with the prefilled account by typing only the password, and without typing it, with no way to reveal the field; a wrong password is rejected; signed-out visitors are redirected; signing out ends the session; the deployed build is the one serving | sign-in, build |
 | Portal navigation | A patient can open each section | — |
 | Portal workflows (write data) | As a second patient: book a visit from the home page, check the EHR shows it as prebooked, complete all four intake forms, cancel it, and check the EHR shows it cancelled; send a message and reply in the thread; request a refill; pay $1.00 toward the balance | — |
 

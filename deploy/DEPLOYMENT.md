@@ -367,6 +367,7 @@ See [`careconnect.env.example`](careconnect.env.example) for the full list.
 | `PORT` | API listen port (5000) |
 | `CARECONNECT_DATA_DIR` | SQLite directory (`/var/lib/careconnect`) |
 | `SEEDED_PASSWORD` | The demo accounts' password, generated on first install |
+| `DEMO_SIGN_IN` | Optional. `off` turns off password-free sign-in to the demo accounts the EHR and Portal login forms arrive with (`admin@se-tools.net`, `alice.smith@se-tools.net`); people then type the password |
 | `NODE_ENV` | `production` |
 
 Never commit this file. Sign-in sessions live in the API's memory, so restarting the API signs everyone out. Older env files may still hold a `JWT_SECRET`; the API no longer reads it, and you can delete the line.

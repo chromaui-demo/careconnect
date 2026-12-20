@@ -155,6 +155,24 @@ export const RevealsTypedPassword: Story = {
   },
 };
 
+/** A demo account arrives filled in; its password stays masked, with no way to reveal it. */
+export const DemoAccountPrefilled: Story = {
+  render: () => (
+    <LoginScreenDemo
+      image={LOBBY}
+      demoHint="demo.user@example.com"
+      passwordRevealable={false}
+      appVersion={APP_VERSION}
+      designSystemVersion={DESIGN_SYSTEM_VERSION}
+    />
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByLabelText('Email address')).toHaveValue('demo.user@example.com');
+    await expect(canvas.getByLabelText('Password')).toHaveAttribute('type', 'password');
+    await expect(canvas.queryByRole('button', { name: 'Show password' })).not.toBeInTheDocument();
+  },
+};
+
 export const PortalEmailIsEditable: Story = {
   ...Portal,
   play: async ({ canvas, userEvent }) => {

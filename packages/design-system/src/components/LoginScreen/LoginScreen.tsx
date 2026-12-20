@@ -39,6 +39,11 @@ export interface LoginScreenProps {
   footerNote?: string;
   emailPlaceholder?: string;
   passwordPlaceholder?: string;
+  /**
+   * Let people reveal the password field with the eye button (default). Turn it off where the form
+   * arrives with a password filled in that people should not read, such as a demo account.
+   */
+  passwordRevealable?: boolean;
   submitLabel?: string;
   className?: string;
   logo?: ReactNode;
@@ -78,6 +83,7 @@ export function LoginScreen({
   footerNote,
   emailPlaceholder = 'you@example.com',
   passwordPlaceholder = 'Enter your password',
+  passwordRevealable = true,
   submitLabel = 'Sign in',
   className,
   logo,
@@ -164,6 +170,7 @@ export function LoginScreen({
               value={password}
               onChange={(e) => onPasswordChange(e.target.value)}
               placeholder={passwordPlaceholder}
+              revealable={passwordRevealable}
               fullWidth
               required
             />

@@ -84,3 +84,12 @@ export const PasswordRevealToggle: Story = {
     await expect(input).toHaveAttribute('type', 'password');
   },
 };
+
+/** For a field that may hold a value the person should not read: no eye button, and the value stays masked. */
+export const PasswordWithoutReveal: Story = {
+  render: () => <PasswordInput label="Password" defaultValue="SampleDemoPass1!" revealable={false} />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByLabelText('Password')).toHaveAttribute('type', 'password');
+    await expect(canvas.queryByRole('button', { name: 'Show password' })).not.toBeInTheDocument();
+  },
+};
