@@ -1,0 +1,316 @@
+/*
+ * My visits in the home page's language: a one-sentence headline with the next visit, that visit
+ * on the evergreen panel, date rows for the rest, and a table only for the past.
+ */
+.portal-visits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-space-8);
+}
+
+.portal-visits__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--cc-space-4) var(--cc-space-8);
+}
+
+/* Same voice as the home greeting: 650, tight, balanced, the second clause softer. */
+.portal-visits__headline {
+  flex: 1 1 28rem;
+  min-width: 0;
+  max-width: 24em;
+  margin: 0;
+  font-size: clamp(2rem, 1.2rem + 2.4vw, 2.75rem);
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--cc-text);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.portal-visits__headline-soft {
+  font-weight: 550;
+  color: var(--cc-text-muted);
+}
+
+.portal-visits__book {
+  flex: none;
+}
+
+.portal-visits__book-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.portal-visits__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-space-4);
+}
+
+/* Today: the panel, then the rest of today's visits a clear step below its glow. */
+.portal-visits__group > .portal-next + .portal-visit-rows {
+  margin-top: var(--cc-space-2);
+}
+
+.portal-visits__title {
+  margin: 0;
+  font-size: var(--cc-text-lg);
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: var(--cc-text);
+}
+
+/* Date rows: one white surface, rows split by hairlines. */
+.portal-visit-rows {
+  container-type: inline-size;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--cc-bg-elevated);
+  border-radius: var(--cc-radius-xl);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--cc-border) 70%, transparent),
+    var(--cc-shadow-sm);
+}
+
+.portal-visit-row {
+  --row-tint: var(--cc-area-frontdesk);
+  --row-ink: var(--cc-area-frontdesk-ink);
+
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    'tile time status action'
+    'tile main status action';
+  align-items: center;
+  gap: var(--cc-space-1) var(--cc-space-6);
+  padding: var(--cc-space-5) var(--cc-space-6);
+}
+
+.portal-visit-row + .portal-visit-row {
+  border-top: 1px solid var(--cc-border);
+}
+
+.portal-visit-row--virtual {
+  --row-tint: var(--cc-area-clinical);
+  --row-ink: var(--cc-area-clinical-ink);
+}
+
+.portal-visit-row__tile {
+  grid-area: tile;
+  display: grid;
+  justify-items: center;
+  align-self: start;
+  width: 4.5rem;
+  margin: 0;
+  padding: var(--cc-space-2) 0 var(--cc-space-3);
+  color: var(--row-ink);
+  background: var(--row-tint);
+  border-radius: var(--cc-radius-lg);
+}
+
+.portal-visit-row__tile-month,
+.portal-visit-row__tile-weekday {
+  font-size: var(--cc-text-sm);
+  font-weight: 550;
+  line-height: 1.3;
+}
+
+.portal-visit-row__tile-day {
+  font-size: var(--cc-text-3xl);
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.portal-visit-row__main {
+  grid-area: main;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-space-1);
+  min-width: 0;
+}
+
+.portal-visit-row__time {
+  grid-area: time;
+  align-self: end;
+  margin: 0;
+  font-size: var(--cc-text-base);
+  font-weight: 600;
+  color: var(--cc-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.portal-visit-row__title {
+  margin: 0;
+  font-size: var(--cc-text-xl);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--cc-text);
+  overflow-wrap: anywhere;
+}
+
+.portal-visit-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cc-space-2) var(--cc-space-6);
+  margin: var(--cc-space-2) 0 0;
+  font-size: var(--cc-text-sm);
+  color: var(--cc-text-secondary);
+}
+
+.portal-visit-row__who,
+.portal-visit-row__where {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cc-space-2);
+  min-width: 0;
+}
+
+.portal-visit-row__icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--cc-text-muted);
+}
+
+.portal-visit-row__status {
+  grid-area: status;
+}
+
+.portal-visit-row__action {
+  grid-area: action;
+}
+
+/* Narrow (phones, a narrow column): status beside the time, the action under the details. */
+@container (max-width: 40rem) {
+  .portal-visit-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'tile time status'
+      'tile main main'
+      'tile action action';
+    gap: var(--cc-space-1) var(--cc-space-4);
+    padding: var(--cc-space-5);
+  }
+
+  .portal-visit-row__time {
+    align-self: center;
+  }
+
+  .portal-visit-row__action {
+    margin-top: var(--cc-space-3);
+  }
+
+  .portal-visit-row__tile {
+    width: 4rem;
+  }
+
+  .portal-visit-row__tile-day {
+    font-size: var(--cc-text-2xl);
+  }
+
+  .portal-visit-row__title {
+    font-size: var(--cc-text-lg);
+  }
+
+  .portal-visit-row__meta {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 640px) {
+  .portal-visits {
+    gap: var(--cc-space-6);
+  }
+
+  .portal-visits__head {
+    align-items: stretch;
+  }
+
+  .portal-visits__book {
+    width: 100%;
+  }
+}
+
+/*
+ * Past visits stay a table. On a phone each row folds into two lines (reason and status, then
+ * date and clinician) so nothing scrolls sideways; the header row is kept for screen readers.
+ */
+@media (max-width: 640px) {
+  .portal-visits__past thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .portal-visits__past table,
+  .portal-visits__past tbody {
+    display: block;
+    min-width: 0;
+  }
+
+  .portal-visits__past .cc-table__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'reason status'
+      'date action'
+      'provider action';
+    align-items: center;
+    gap: 0 var(--cc-space-3);
+    padding: var(--cc-space-4) var(--cc-space-5);
+  }
+
+  .portal-visits__past .cc-table__row + .cc-table__row {
+    border-top: 1px solid var(--cc-border);
+  }
+
+  .portal-visits__past .cc-table .cc-table__row > .cc-table__cell {
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .portal-visits__past-reason {
+    grid-area: reason;
+    font-weight: 600;
+  }
+
+  .portal-visits__past-date,
+  .portal-visits__past-provider {
+    font-size: var(--cc-text-sm);
+    color: var(--cc-text-secondary);
+  }
+
+  .portal-visits__past-date {
+    grid-area: date;
+    margin-top: var(--cc-space-1);
+  }
+
+  .portal-visits__past-provider {
+    grid-area: provider;
+  }
+
+  .portal-visits__past .cc-table__cell:nth-child(4) {
+    grid-area: status;
+    justify-self: end;
+  }
+
+  .portal-visits__past .cc-table__cell:nth-child(5) {
+    grid-area: action;
+    justify-self: end;
+  }
+}

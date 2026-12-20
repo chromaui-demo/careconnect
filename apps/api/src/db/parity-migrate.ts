@@ -1,5 +1,6 @@
 import { v4 as uuid } from 'uuid';
 import { execute, queryAll, queryOne } from './helpers.js';
+import { CLINIC_ADDRESS, PAYERS } from './demo-directory.js';
 
 function columnExists(table: string, column: string) {
   return queryAll(`PRAGMA table_info(${table})`).some((c) => c.name === column);
@@ -134,21 +135,50 @@ export function migrateParitySchema() {
 }
 
 function dbExec(sql: string) {
-  for (const stmt of sql.split(';').map((s) => s.trim()).filter(Boolean)) {
+  for (const stmt of sql
+    .split(';')
+    .map((s) => s.trim())
+    .filter(Boolean)) {
     execute(stmt);
   }
 }
 
+/** Fictional clinicians; the portal and Expo app match stand-in photos to these exact names. */
+export const RENDERING_PROVIDERS = [
+  { name: 'Dr. Maya Chen', npi: '1111111111', specialty: 'Family Medicine' },
+  { name: 'Dr. Samuel Okafor', npi: '2222222222', specialty: 'Cardiology' },
+  { name: 'Dr. Priya Raman', npi: '4444444444', specialty: 'Endocrinology' },
+];
+
 export function seedParityDefaults() {
   if (queryAll('SELECT id FROM billing_providers').length === 0) {
-    execute('INSERT INTO billing_providers (id, name, npi, organization) VALUES (?, ?, ?, ?)', uuid(), 'CareConnect Medical Group', '1234567890', 1);
+    execute(
+      'INSERT INTO billing_providers (id, name, npi, organization) VALUES (?, ?, ?, ?)',
+      uuid(),
+      'CareConnect Medical Group',
+      '1234567890',
+      1,
+    );
   }
   if (queryAll('SELECT id FROM rendering_providers').length === 0) {
-    execute('INSERT INTO rendering_providers (id, name, npi, specialty) VALUES (?, ?, ?, ?)', uuid(), 'Dr. Sarah Chen', '1111111111', 'Family Medicine');
-    execute('INSERT INTO rendering_providers (id, name, npi, specialty) VALUES (?, ?, ?, ?)', uuid(), 'Dr. Michael Torres', '2222222222', 'Internal Medicine');
+    for (const p of RENDERING_PROVIDERS) {
+      execute(
+        'INSERT INTO rendering_providers (id, name, npi, specialty) VALUES (?, ?, ?, ?)',
+        uuid(),
+        p.name,
+        p.npi,
+        p.specialty,
+      );
+    }
   }
   if (queryAll('SELECT id FROM service_facilities').length === 0) {
-    execute('INSERT INTO service_facilities (id, name, npi, address) VALUES (?, ?, ?, ?)', uuid(), 'Main Clinic', '3333333333', '100 Health Way');
+    execute(
+      'INSERT INTO service_facilities (id, name, npi, address) VALUES (?, ?, ?, ?)',
+      uuid(),
+      'Main Clinic',
+      '3333333333',
+      CLINIC_ADDRESS,
+    );
   }
   if (queryAll('SELECT id FROM billing_tags').length === 0) {
     execute('INSERT INTO billing_tags (id, name, color) VALUES (?, ?, ?)', uuid(), 'Hold', '#E07A5F');
@@ -156,21 +186,54 @@ export function seedParityDefaults() {
   }
   if (queryAll('SELECT id FROM billing_rules').length === 0) {
     const rules = [
-      { engine: 'claim-submission', name: 'Require payer', sort: 1, actions: [{ type: 'setField', field: 'status', value: 'ready' }] },
-      { engine: 'claim-submission', name: 'Submit when ready', sort: 2, actions: [{ type: 'setField', field: 'status', value: 'submitted' }] },
-      { engine: 'patient-ar-pre-invoice', name: 'Mark ready to invoice', sort: 1, actions: [{ type: 'applyTag', tag: 'Ready' }] },
-      { engine: 'non-insurance-payer-pre-invoice', name: 'Mark ready to invoice', sort: 1, actions: [{ type: 'applyTag', tag: 'Ready' }] },
+      {
+        engine: 'claim-submission',
+        name: 'Require payer',
+        sort: 1,
+        actions: [{ type: 'setField', field: 'status', value: 'ready' }],
+      },
+      {
+        engine: 'claim-submission',
+        name: 'Submit when ready',
+        sort: 2,
+        actions: [{ type: 'setField', field: 'status', value: 'submitted' }],
+      },
+      {
+        engine: 'patient-ar-pre-invoice',
+        name: 'Mark ready to invoice',
+        sort: 1,
+        actions: [{ type: 'applyTag', tag: 'Ready' }],
+      },
+      {
+        engine: 'non-insurance-payer-pre-invoice',
+        name: 'Mark ready to invoice',
+        sort: 1,
+        actions: [{ type: 'applyTag', tag: 'Ready' }],
+      },
     ];
     for (const r of rules) {
-      execute('INSERT INTO billing_rules (id, engine, name, sort_order, conditions_json, actions_json) VALUES (?, ?, ?, ?, ?, ?)',
-        uuid(), r.engine, r.name, r.sort, '{}', JSON.stringify(r.actions));
+      execute(
+        'INSERT INTO billing_rules (id, engine, name, sort_order, conditions_json, actions_json) VALUES (?, ?, ?, ?, ?, ?)',
+        uuid(),
+        r.engine,
+        r.name,
+        r.sort,
+        '{}',
+        JSON.stringify(r.actions),
+      );
     }
   }
   if (tableExists('patient_coverages') && queryAll('SELECT id FROM patient_coverages').length === 0) {
     const patients = queryAll('SELECT id FROM patients LIMIT 3');
     for (const p of patients) {
-      execute('INSERT INTO patient_coverages (id, patient_id, payer_name, member_id, rank) VALUES (?, ?, ?, ?, ?)',
-        uuid(), String(p.id), 'Blue Cross Blue Shield', 'MEM-' + String(p.id).slice(0, 6), 1);
+      execute(
+        'INSERT INTO patient_coverages (id, patient_id, payer_name, member_id, rank) VALUES (?, ?, ?, ?, ?)',
+        uuid(),
+        String(p.id),
+        PAYERS.lakeshore,
+        'MEM-' + String(p.id).slice(0, 6),
+        1,
+      );
     }
   }
 }

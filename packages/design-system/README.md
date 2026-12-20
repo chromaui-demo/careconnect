@@ -27,7 +27,7 @@ import { Button, ToastProvider } from '@careconnect/design-system';
 import '@careconnect/design-system/styles';
 ```
 
-The stylesheet is a separate export rather than a side effect of the JS import, so it is never pulled in twice and you control where it lands in your CSS order. It carries the design tokens (`--cc-*` custom properties), the base reset, and every component's styles — components will render unstyled without it.
+The stylesheet is a separate export rather than a side effect of the JS import, so it is never pulled in twice and you control where it lands in your CSS order. It carries the design tokens (`--cc-*` custom properties, from [`@careconnect/design-tokens`](../design-tokens)), the Figtree and Geist Mono fonts, the base reset, and every component's styles — components will render unstyled without it.
 
 ```tsx
 export function App() {

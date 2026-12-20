@@ -1,18 +1,103 @@
+/*
+ * Alert: a soft notice panel in the status tint. A small round tile in the status colour carries
+ * the pictogram (never a stripe down one side). Sentence-case title, body in the text colour.
+ */
 .cc-alert {
+  --cc-alert-tone: var(--cc-info);
+  --cc-alert-text: var(--cc-info-text);
+  --cc-alert-bg: var(--cc-info-subtle);
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--cc-space-4);
+  gap: var(--cc-space-3);
   padding: var(--cc-space-4);
-  border-radius: var(--cc-radius-md);
-  border: 1px solid transparent;
+  border-radius: var(--cc-radius-lg);
+  border: 1px solid color-mix(in srgb, var(--cc-alert-text) 14%, transparent);
+  background: var(--cc-alert-bg);
+  animation: cc-rise var(--cc-duration-base) var(--cc-ease-out) both;
 }
-/* The border is the status color at low strength, so it follows the theme. */
-.cc-alert--info { background: var(--cc-info-subtle); border-color: color-mix(in srgb, var(--cc-info-text) 30%, transparent); color: var(--cc-info-text); }
-.cc-alert--success { background: var(--cc-success-subtle); border-color: color-mix(in srgb, var(--cc-success-text) 30%, transparent); color: var(--cc-success-text); }
-.cc-alert--warning { background: var(--cc-warning-subtle); border-color: color-mix(in srgb, var(--cc-warning-text) 30%, transparent); color: var(--cc-warning-text); }
-.cc-alert--error { background: var(--cc-error-subtle); border-color: color-mix(in srgb, var(--cc-error-text) 30%, transparent); color: var(--cc-error-text); }
-.cc-alert__title { margin: 0 0 4px; font-weight: 600; font-size: var(--cc-text-sm); color: var(--cc-text); }
-.cc-alert__body { font-size: var(--cc-text-sm); color: var(--cc-text-secondary); }
-.cc-alert__actions { display: flex; align-items: center; gap: var(--cc-space-2); }
-.cc-alert__dismiss { border: none; background: transparent; font-size: 1.25rem; line-height: 1; cursor: pointer; color: inherit; padding: 0 4px; }
+.cc-alert--info {
+  --cc-alert-tone: var(--cc-info);
+  --cc-alert-text: var(--cc-info-text);
+  --cc-alert-bg: var(--cc-info-subtle);
+}
+.cc-alert--success {
+  --cc-alert-tone: var(--cc-success);
+  --cc-alert-text: var(--cc-success-text);
+  --cc-alert-bg: var(--cc-success-subtle);
+}
+.cc-alert--warning {
+  --cc-alert-tone: var(--cc-warning);
+  --cc-alert-text: var(--cc-warning-text);
+  --cc-alert-bg: var(--cc-warning-subtle);
+}
+.cc-alert--error {
+  --cc-alert-tone: var(--cc-error);
+  --cc-alert-text: var(--cc-error-text);
+  --cc-alert-bg: var(--cc-error-subtle);
+}
+.cc-alert__plate {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--cc-alert-tone) 18%, var(--cc-bg-elevated));
+  color: var(--cc-alert-text);
+}
+.cc-alert__content {
+  flex: 1;
+  min-width: 0;
+  padding-top: 5px;
+}
+.cc-alert__title {
+  margin: 0 0 2px;
+  font-family: var(--cc-font-display);
+  font-weight: 600;
+  font-size: var(--cc-text-base);
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  color: var(--cc-text);
+}
+.cc-alert__body {
+  max-width: 72ch;
+  font-size: var(--cc-text-sm);
+  line-height: 1.5;
+  color: var(--cc-text);
+}
+.cc-alert__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--cc-space-2);
+  flex: none;
+}
+.cc-alert__dismiss {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  color: var(--cc-text-secondary);
+  transition:
+    background-color var(--cc-duration-fast) var(--cc-ease-out),
+    color var(--cc-duration-fast) var(--cc-ease-out);
+}
+.cc-alert__dismiss:hover {
+  color: var(--cc-text);
+  background: color-mix(in srgb, var(--cc-alert-text) 12%, transparent);
+}
+.cc-alert__dismiss:focus-visible {
+  border-radius: 50%;
+}
+@media (max-width: 480px) {
+  .cc-alert {
+    flex-wrap: wrap;
+  }
+  .cc-alert__actions {
+    margin-left: calc(2rem + var(--cc-space-3));
+  }
+}

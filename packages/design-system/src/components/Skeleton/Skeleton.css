@@ -1,9 +1,25 @@
+/* Skeleton: the soft shape of content while it loads, with a slow sheen sweeping across. */
 .cc-skeleton {
-  background: linear-gradient(90deg, var(--cc-bg-muted) 25%, #e4eaef 50%, var(--cc-bg-muted) 75%);
-  background-size: 200% 100%;
-  animation: cc-shimmer 1.2s ease-in-out infinite;
+  background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in srgb, var(--cc-bg-elevated) 70%, transparent) 50%,
+      transparent 100%
+    )
+    var(--cc-border) no-repeat;
+  background-size: 50% 100%;
+  animation: cc-shimmer 1.6s var(--cc-ease-out) infinite;
   border-radius: var(--cc-radius-sm);
 }
-.cc-skeleton--circle { border-radius: 50%; }
-.cc-skeleton-card { display: flex; gap: var(--cc-space-3); padding: var(--cc-space-4); border: 1px solid var(--cc-border); border-radius: var(--cc-radius-md); }
-@keyframes cc-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+.cc-skeleton--circle {
+  border-radius: 50%;
+}
+.cc-skeleton-card {
+  display: flex;
+  gap: var(--cc-space-3);
+  padding: var(--cc-space-5);
+  background: var(--cc-bg-elevated);
+  border: 1px solid color-mix(in srgb, var(--cc-border) 70%, transparent);
+  border-radius: var(--cc-radius-lg);
+  box-shadow: var(--cc-shadow-sm);
+}

@@ -1,0 +1,69 @@
+/*
+ * AreaSign: a soft rounded tile in the service hue with the pictogram in that hue's ink. The tag
+ * variant adds the area's name in sentence case beside the tile.
+ */
+.cc-area-sign {
+  --cc-area: var(--cc-area-clinical);
+  --cc-area-ink: var(--cc-area-clinical-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cc-space-2);
+  vertical-align: middle;
+}
+
+.cc-area-sign--frontdesk {
+  --cc-area: var(--cc-area-frontdesk);
+  --cc-area-ink: var(--cc-area-frontdesk-ink);
+}
+.cc-area-sign--clinical {
+  --cc-area: var(--cc-area-clinical);
+  --cc-area-ink: var(--cc-area-clinical-ink);
+}
+.cc-area-sign--labs {
+  --cc-area: var(--cc-area-labs);
+  --cc-area-ink: var(--cc-area-labs-ink);
+}
+.cc-area-sign--billing {
+  --cc-area: var(--cc-area-billing);
+  --cc-area-ink: var(--cc-area-billing-ink);
+}
+.cc-area-sign--messages {
+  --cc-area: var(--cc-area-messages);
+  --cc-area-ink: var(--cc-area-messages-ink);
+}
+
+.cc-area-sign__plate {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  background: var(--cc-area);
+  color: var(--cc-area-ink);
+  border-radius: var(--cc-radius-md);
+}
+
+.cc-area-sign--sm .cc-area-sign__plate {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--cc-radius-sm);
+}
+.cc-area-sign--md .cc-area-sign__plate {
+  width: 2rem;
+  height: 2rem;
+}
+.cc-area-sign--lg .cc-area-sign__plate {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--cc-radius-lg);
+}
+
+.cc-area-sign__label {
+  font-family: var(--cc-font-body);
+  font-weight: 500;
+  font-size: var(--cc-text-sm);
+  color: var(--cc-text);
+}
+
+.cc-area-sign--lg .cc-area-sign__label {
+  font-size: var(--cc-text-base);
+  font-weight: 600;
+}

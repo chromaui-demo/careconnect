@@ -31,9 +31,17 @@ export const WrongRole: Story = {
 export const WithDemoHint: Story = { args: { demoHint: 'alice.smith@se-tools.net / (seeded password)' } };
 
 export const Interactive: Story = {
-  render: (args) => {
+  render: function Render(args) {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    return <LoginScreen {...args} email={email} password={password} onEmailChange={setEmail} onPasswordChange={setPassword} />;
+    return (
+      <LoginScreen
+        {...args}
+        email={email}
+        password={password}
+        onEmailChange={setEmail}
+        onPasswordChange={setPassword}
+      />
+    );
   },
 };

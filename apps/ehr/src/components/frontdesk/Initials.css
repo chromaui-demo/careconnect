@@ -1,0 +1,46 @@
+/* Initials avatar: an area hue's deep ink on its soft tint, or a photo. */
+.ehr-initials {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  border-radius: var(--cc-radius-full);
+  object-fit: cover;
+}
+
+.ehr-initials--sm {
+  width: 28px;
+  height: 28px;
+  font-size: 0.6875rem;
+}
+
+.ehr-initials--lg {
+  width: 64px;
+  height: 64px;
+  font-size: var(--cc-text-xl);
+}
+
+.ehr-initials--frontdesk {
+  color: var(--cc-area-frontdesk-ink);
+  background: var(--cc-area-frontdesk-subtle);
+}
+.ehr-initials--clinical {
+  color: var(--cc-area-clinical-ink);
+  background: var(--cc-area-clinical-subtle);
+}
+.ehr-initials--labs {
+  color: var(--cc-area-labs-ink);
+  background: var(--cc-area-labs-subtle);
+}
+.ehr-initials--billing {
+  color: var(--cc-area-billing-ink);
+  background: var(--cc-area-billing-subtle);
+}
+.ehr-initials--messages {
+  color: var(--cc-area-messages-ink);
+  background: var(--cc-area-messages-subtle);
+}

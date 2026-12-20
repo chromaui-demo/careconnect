@@ -1,111 +1,208 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { api, type Appointment, type Patient } from '@careconnect/api-client';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { api, type Appointment, type PatientSummary } from '@careconnect/api-client';
 import {
   Badge,
-  Breadcrumb,
   Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  PageContainer,
-  PageHeader,
-  PageLoading,
-  PatientBanner,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  Timeline,
+  DataGrid,
+  type DataGridColumn,
+  Skeleton,
   appointmentStatusBadge,
-  formatStatusLabel,
 } from '@careconnect/design-system';
+import { PatientChartLayout } from '../components/frontdesk/PatientChartLayout';
+import { LoadError, errorText } from '../components/frontdesk/LoadError';
+import {
+  formatDay,
+  formatDayTime,
+  modeLabel,
+  parseTime,
+  providerLabel,
+  statusLabel,
+} from '../components/frontdesk/format';
 
-function patientAge(dob: string) {
-  return Math.floor((Date.now() - new Date(dob).getTime()) / (365.25 * 24 * 3600 * 1000));
+function SummaryBlock({
+  id,
+  title,
+  loading,
+  empty,
+  children,
+}: {
+  id: string;
+  title: string;
+  loading: boolean;
+  empty?: string | false;
+  children?: ReactNode;
+}) {
+  return (
+    <section className="cc-summary__block" aria-labelledby={id}>
+      <h2 id={id} className="cc-summary__title">
+        {title}
+      </h2>
+      {loading ? <Skeleton height={14} width="70%" /> : empty ? <p className="cc-summary__empty">{empty}</p> : children}
+    </section>
+  );
+}
+
+function ClinicalSummary({ patientId }: { patientId: string }) {
+  const [summary, setSummary] = useState<PatientSummary | null>(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      setSummary(await api.getPatientSummary(patientId));
+    } catch (e) {
+      setError(errorText(e, 'The clinical summary could not be loaded.'));
+    } finally {
+      setLoading(false);
+    }
+  }, [patientId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (error) return <LoadError title="Clinical summary unavailable" message={error} onRetry={() => void load()} />;
+
+  const s = summary;
+  const upcoming = s?.upcomingVisit;
+  return (
+    <div className="cc-summary">
+      <SummaryBlock
+        id="sum-allergies"
+        title="Allergies"
+        loading={loading}
+        empty={!s?.allergies.length && 'None recorded'}
+      >
+        <ul className="cc-summary__list">
+          {s?.allergies.map((a) => (
+            <li key={a}>
+              <Badge variant="error">{a}</Badge>
+            </li>
+          ))}
+        </ul>
+      </SummaryBlock>
+      <SummaryBlock id="sum-problems" title="Problems" loading={loading} empty={!s?.problems.length && 'None recorded'}>
+        <ul className="cc-summary__list cc-summary__list--plain">
+          {s?.problems.map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ul>
+      </SummaryBlock>
+      <SummaryBlock
+        id="sum-meds"
+        title="Medications"
+        loading={loading}
+        empty={!s?.medications.length && 'None recorded'}
+      >
+        <ul className="cc-summary__list cc-summary__list--plain">
+          {s?.medications.slice(0, 6).map((m) => (
+            <li key={m.name}>
+              {m.name}
+              {m.dosage && <span className="cc-summary__sub"> · {m.dosage}</span>}
+            </li>
+          ))}
+          {s && s.medications.length > 6 && <li className="cc-summary__sub">and {s.medications.length - 6} more</li>}
+        </ul>
+      </SummaryBlock>
+      <SummaryBlock
+        id="sum-coverage"
+        title="Coverage"
+        loading={loading}
+        empty={!s?.coverages.length && 'Self-pay · no coverage on file'}
+      >
+        <ul className="cc-summary__list cc-summary__list--plain">
+          {s?.coverages.map((c) => (
+            <li key={`${c.payerName}-${c.rank}`}>
+              {c.payerName}
+              <span className="cc-summary__sub">
+                {' '}
+                · {c.rank === 1 ? 'Primary' : c.rank === 2 ? 'Secondary' : `Rank ${c.rank}`}
+                {c.memberId ? ` · ${c.memberId}` : ''}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </SummaryBlock>
+      <SummaryBlock id="sum-upcoming" title="Upcoming visit" loading={loading} empty={!upcoming && 'Nothing booked'}>
+        {upcoming && (
+          <p className="cc-summary__upcoming">
+            <Link to={`/visit/${upcoming.id}`}>{formatDayTime(upcoming.scheduledTime)}</Link>
+            <span className="cc-summary__sub">
+              {upcoming.reasonForVisit} · {modeLabel(upcoming.serviceMode)}
+              {upcoming.provider ? ` · ${upcoming.provider}` : ''}
+            </span>
+          </p>
+        )}
+      </SummaryBlock>
+    </div>
+  );
 }
 
 export function PatientDetailPage() {
-  const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [patient, setPatient] = useState<Patient | null>(null);
-  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const { id } = useParams<{ id: string }>();
 
-  useEffect(() => {
-    if (!id) return;
-    api.getPatient(id).then(setPatient);
-    api.getAppointments().then((all) => setAppointments(all.filter((a) => a.patientId === id)));
-  }, [id]);
-
-  if (!patient) return <PageContainer title="Patient"><PageLoading /></PageContainer>;
-
-  const timelineEvents = appointments.slice(0, 6).map((a) => ({
-    id: a.id,
-    time: new Date(a.scheduledTime).toLocaleString(),
-    title: a.reasonForVisit,
-    description: `${formatStatusLabel(a.status)} · ${a.provider}`,
-    variant: 'clinical' as const,
-  }));
+  const columns: DataGridColumn<Appointment>[] = [
+    {
+      id: 'date',
+      header: 'Date',
+      accessor: (a) => <span className="cc-board__num">{formatDay(a.scheduledTime, { year: 'numeric' })}</span>,
+      sortValue: (a) => parseTime(a.scheduledTime)?.toISOString() ?? '',
+    },
+    { id: 'reason', header: 'Reason', accessor: (a) => a.reasonForVisit },
+    {
+      id: 'type',
+      header: 'Visit type',
+      accessor: (a) => `${a.visitType ? `${a.visitType} · ` : ''}${modeLabel(a.serviceMode)}`,
+    },
+    { id: 'provider', header: 'Provider', accessor: (a) => providerLabel(a.provider) },
+    {
+      id: 'status',
+      header: 'Status',
+      accessor: (a) => (
+        <Badge variant={appointmentStatusBadge(a.status)} dot>
+          {statusLabel(a.status)}
+        </Badge>
+      ),
+      sortValue: (a) => a.status,
+    },
+  ];
 
   return (
-    <PageContainer>
-      <Breadcrumb items={[
-        { label: 'Patients', href: '/patients' },
-        { label: `${patient.firstName} ${patient.lastName}` },
-      ]} />
-      <PageHeader
-        title={`${patient.firstName} ${patient.lastName}`}
-        subtitle="Patient chart overview"
-        actions={
-          <>
-            <Button variant="secondary" onClick={() => navigate(`/patient/${id}/info`)}>Info</Button>
-            <Button variant="secondary" onClick={() => navigate(`/patient/${id}/docs`)}>Docs</Button>
-            <Button variant="secondary" onClick={() => navigate(`/patient/${id}/action-logs`)}>Logs</Button>
-            <Button variant="secondary" onClick={() => navigate('/patients')}>Back</Button>
-          </>
-        }
-      />
-      <PatientBanner
-        name={`${patient.firstName} ${patient.lastName}`}
-        mrn={patient.id.slice(0, 8).toUpperCase()}
-        dob={patient.dateOfBirth}
-        age={patientAge(patient.dateOfBirth)}
-        sex={patient.gender}
-        status="in-office"
-      />
-      <div className="cc-grid-auto cc-grid-auto--2">
-        <Card padding="lg">
-          <CardHeader><CardTitle>Contact</CardTitle></CardHeader>
-          <CardContent>
-            <p><strong>Phone:</strong> {patient.phone}</p>
-            <p><strong>Email:</strong> {patient.email}</p>
-          </CardContent>
-        </Card>
-        <Card padding="lg">
-          <CardHeader><CardTitle>Recent Activity</CardTitle></CardHeader>
-          <CardContent>
-            {timelineEvents.length > 0 ? <Timeline events={timelineEvents} /> : <p>No recent visits.</p>}
-          </CardContent>
-        </Card>
-      </div>
-      <Card padding="lg">
-        <CardHeader><CardTitle>Visit History</CardTitle></CardHeader>
-        <Table>
-          <TableHead><TableRow><TableHeader>Date</TableHeader><TableHeader>Reason</TableHeader><TableHeader>Status</TableHeader></TableRow></TableHead>
-          <TableBody>
-            {appointments.map((a) => (
-              <TableRow key={a.id} clickable onClick={() => navigate(`/encounter/${a.id}`)}>
-                <TableCell>{new Date(a.scheduledTime).toLocaleDateString()}</TableCell>
-                <TableCell>{a.reasonForVisit}</TableCell>
-                <TableCell><Badge variant={appointmentStatusBadge(a.status)}>{formatStatusLabel(a.status)}</Badge></TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </Card>
-    </PageContainer>
+    <PatientChartLayout
+      section="overview"
+      actions={
+        <Button variant="secondary" onClick={() => navigate(`/visits/add?patient=${encodeURIComponent(id ?? '')}`)}>
+          New walk-in
+        </Button>
+      }
+    >
+      {({ patient, visits, visitsError, reloadVisits }) => (
+        <div className="cc-stack cc-stack--lg">
+          <ClinicalSummary patientId={patient.id} />
+          <section className="cc-stack cc-stack--sm" aria-labelledby="visit-history">
+            <h2 id="visit-history" className="cc-frontdesk__section-title">
+              Visit history
+            </h2>
+            {visitsError ? (
+              <LoadError title="Visits could not be loaded" message={visitsError} onRetry={reloadVisits} />
+            ) : (
+              <DataGrid
+                label="Visit history"
+                columns={columns}
+                rows={visits}
+                rowKey={(a) => a.id}
+                emptyMessage="No visits yet."
+                getRowHref={(a) => `/visit/${a.id}`}
+                renderRowLink={({ href, ...props }) => <Link to={href} {...props} />}
+              />
+            )}
+          </section>
+        </div>
+      )}
+    </PatientChartLayout>
   );
 }

@@ -22,6 +22,11 @@ export default function BookVisitRoute() {
   }, []);
 
   return (
-    <BookVisitScreen draft={draft} onChange={update} onContinue={() => router.push('/book/time')} onCancel={() => router.dismissAll()} />
+    <BookVisitScreen
+      draft={draft}
+      onChange={update}
+      onContinue={() => router.push('/book/time')}
+      onCancel={() => router.dismissAll()}
+    />
   );
 }

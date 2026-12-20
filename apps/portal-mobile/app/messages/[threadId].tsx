@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { api, type MessageThreadDetail } from '@careconnect/api-client';
 import { ThreadScreen, type ThreadScreenProps } from '../../src/screens/ThreadScreen';
@@ -32,10 +32,15 @@ export default function ThreadRoute() {
     }
   };
 
+  // The page heading carries the subject; the header shows only the back chevron (root layout).
   return (
-    <>
-      <Stack.Screen options={{ title: thread?.subject ?? 'Conversation' }} />
-      <ThreadScreen thread={thread} reply={reply} onReplyChange={setReply} onSend={send} sending={sending} notice={notice} />
-    </>
+    <ThreadScreen
+      thread={thread}
+      reply={reply}
+      onReplyChange={setReply}
+      onSend={send}
+      sending={sending}
+      notice={notice}
+    />
   );
 }

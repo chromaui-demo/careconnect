@@ -18,7 +18,15 @@ export interface RadioGroupProps {
   layout?: 'vertical' | 'horizontal';
 }
 
-export function RadioGroup({ name, label, options, value, defaultValue, onChange, layout = 'vertical' }: RadioGroupProps) {
+export function RadioGroup({
+  name,
+  label,
+  options,
+  value,
+  defaultValue,
+  onChange,
+  layout = 'vertical',
+}: RadioGroupProps) {
   return (
     <fieldset className="cc-radio-group">
       {label && <legend className="cc-radio-group__legend">{label}</legend>}
@@ -30,7 +38,7 @@ export function RadioGroup({ name, label, options, value, defaultValue, onChange
               name={name}
               value={opt.value}
               checked={value !== undefined ? value === opt.value : undefined}
-              defaultChecked={defaultValue === opt.value}
+              defaultChecked={value === undefined ? defaultValue === opt.value : undefined}
               onChange={onChange}
               className="cc-radio__input"
             />

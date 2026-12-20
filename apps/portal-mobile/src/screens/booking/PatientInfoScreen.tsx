@@ -20,8 +20,12 @@ export function PatientInfoScreen({ draft, onChange, onContinue, onBack }: Patie
       edges={['left', 'right']}
       footer={
         <>
-          <Button variant="ghost" onPress={onBack}>Back</Button>
-          <Button style={styles.grow} disabled={!ready} onPress={onContinue}>Continue</Button>
+          <Button variant="ghost" onPress={onBack}>
+            Back
+          </Button>
+          <Button style={styles.grow} disabled={!ready} onPress={onContinue}>
+            Continue
+          </Button>
         </>
       }
     >
@@ -29,10 +33,20 @@ export function PatientInfoScreen({ draft, onChange, onContinue, onBack }: Patie
       <Text variant="title">Your information</Text>
       <View style={styles.row}>
         <View style={styles.grow}>
-          <TextField label="First name" value={draft.firstName} onChangeText={(firstName) => onChange({ firstName })} autoComplete="given-name" />
+          <TextField
+            label="First name"
+            value={draft.firstName}
+            onChangeText={(firstName) => onChange({ firstName })}
+            autoComplete="given-name"
+          />
         </View>
         <View style={styles.grow}>
-          <TextField label="Last name" value={draft.lastName} onChangeText={(lastName) => onChange({ lastName })} autoComplete="family-name" />
+          <TextField
+            label="Last name"
+            value={draft.lastName}
+            onChangeText={(lastName) => onChange({ lastName })}
+            autoComplete="family-name"
+          />
         </View>
       </View>
       <TextField
@@ -43,8 +57,21 @@ export function PatientInfoScreen({ draft, onChange, onContinue, onBack }: Patie
         keyboardType="numbers-and-punctuation"
         error={dobError}
       />
-      <TextField label="Phone" value={draft.phone} onChangeText={(phone) => onChange({ phone })} keyboardType="phone-pad" autoComplete="tel" />
-      <TextField label="Email" value={draft.email} onChangeText={(email) => onChange({ email })} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
+      <TextField
+        label="Phone"
+        value={draft.phone}
+        onChangeText={(phone) => onChange({ phone })}
+        keyboardType="phone-pad"
+        autoComplete="tel"
+      />
+      <TextField
+        label="Email"
+        value={draft.email}
+        onChangeText={(email) => onChange({ email })}
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoComplete="email"
+      />
       <TextField label="Reason for visit" value={draft.reason} editable={false} />
     </Screen>
   );

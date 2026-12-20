@@ -1,32 +1,62 @@
+/*
+ * Card: a soft white panel on the sage ground. Rounded 14px, a hairline border and the resting
+ * shadow; an interactive card lifts 2px on hover. Never nest one card inside another.
+ */
 .cc-card {
   background: var(--cc-bg-elevated);
-  border: 1px solid var(--cc-border);
+  border: 1px solid color-mix(in srgb, var(--cc-border) 70%, transparent);
   border-radius: var(--cc-radius-lg);
+  box-shadow: var(--cc-shadow-sm);
 }
 
 .cc-card--elevated {
   box-shadow: var(--cc-shadow-md);
-  border-color: transparent;
 }
 
-.cc-card--padding-none { padding: 0; }
-.cc-card--padding-sm { padding: var(--cc-space-3); }
-.cc-card--padding-md { padding: var(--cc-space-4); }
-.cc-card--padding-lg { padding: var(--cc-space-6); }
+.cc-card--interactive {
+  cursor: pointer;
+  transition:
+    transform var(--cc-duration-base) var(--cc-ease-out),
+    box-shadow var(--cc-duration-base) var(--cc-ease-out);
+}
+
+.cc-card--interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--cc-shadow-md);
+}
+
+.cc-card--interactive:active {
+  transform: translateY(0) scale(0.995);
+}
+
+.cc-card--padding-none {
+  padding: 0;
+}
+.cc-card--padding-sm {
+  padding: var(--cc-space-3) var(--cc-space-4);
+}
+.cc-card--padding-md {
+  padding: var(--cc-space-5) var(--cc-space-6);
+}
+.cc-card--padding-lg {
+  padding: var(--cc-space-6) var(--cc-space-8);
+}
 
 .cc-card__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: var(--cc-space-3);
-  border-bottom: 1px solid var(--cc-border);
-  margin-bottom: var(--cc-space-3);
+  gap: var(--cc-space-3);
+  margin-bottom: var(--cc-space-4);
 }
 
 .cc-card__title {
   margin: 0;
-  font-size: var(--cc-text-lg);
+  font-family: var(--cc-font-display);
+  font-size: var(--cc-text-xl);
   font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   color: var(--cc-text);
 }
 

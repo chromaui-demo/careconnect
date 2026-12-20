@@ -19,6 +19,11 @@ test('the API build just deployed is the one serving', { tag: '@smoke' }, async 
 });
 
 test('API rejects unauthenticated requests', async ({ request }) => {
-  const response = await request.get('/api/patients');
+  const response = await request.get('/api/patients', { headers: { 'X-CareConnect-Client': 'ehr' } });
   expect(response.status()).toBe(401);
+});
+
+test('API rejects requests from an unknown client', async ({ request }) => {
+  const response = await request.get('/api/patients');
+  expect(response.status()).toBe(403);
 });

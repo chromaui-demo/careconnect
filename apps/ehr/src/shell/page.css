@@ -1,0 +1,70 @@
+/* EHR page header: sentence-case title, one line of context, pill actions on the right. */
+.cc-page > .ehr-page-header,
+.ehr-page-header {
+  align-items: flex-end;
+  gap: var(--cc-space-4) var(--cc-space-6);
+  margin-bottom: var(--cc-space-6);
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.ehr-page-header .cc-page-header__heading {
+  margin-top: var(--cc-space-1);
+}
+
+.ehr-page-header .cc-page-header__title {
+  font-family: var(--cc-font-display);
+  font-size: 2.375rem;
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  text-transform: none;
+  text-wrap: balance;
+}
+
+.ehr-page-header .cc-page-header__subtitle {
+  margin-top: 6px;
+  font-size: var(--cc-text-base);
+  color: var(--cc-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ehr-page-header .cc-page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cc-space-2);
+}
+
+@media (max-width: 760px) {
+  .ehr-page-header .cc-page-header__title {
+    font-size: var(--cc-text-3xl);
+  }
+}
+
+.ehr-page-header .cc-page-header__sign {
+  display: none;
+}
+
+/* Shared entrance for key panels: a short fade-up, staggered by --ehr-enter-index. */
+@keyframes ehr-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.ehr-enter {
+  animation: ehr-enter var(--cc-duration-slow) var(--cc-ease-out) both;
+  animation-delay: calc(var(--ehr-enter-index, 0) * 50ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ehr-enter {
+    animation: none;
+  }
+}

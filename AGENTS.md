@@ -19,11 +19,12 @@ Six **release units**, each owned by one team and released independently — `ap
 | Build | `npm run build` (Nx; builds types + design system before the apps) |
 | Typecheck / tests | `npm run typecheck` (every TS workspace) · `npm test` (API + design system unit tests) · `npm run test:stories` (every design-system story as a browser test) · `npm run test:visual` (design-system `*.visual.test.tsx` flows in a browser, captured for Chromatic) · `npm run e2e:test` (Playwright end-to-end suite, needs a running stack; `smoke:test` runs its `@smoke` subset — see [apps/playwright-e2e/README.md](apps/playwright-e2e/README.md)). What each suite covers: [docs/TESTING.md](docs/TESTING.md) |
 | Playwright browsers | Automatic — the root `postinstall` ([scripts/install-playwright-browsers.mjs](scripts/install-playwright-browsers.mjs)) fetches chromium for `test:stories`, `test:visual` and `smoke:test`. By hand: `npx playwright install chromium`. Skipped when `CI` is set or `CARECONNECT_SKIP_PLAYWRIGHT_BROWSERS=1`; never fails the install. |
-| Component library / Storybook | `npm run storybook` → http://localhost:6006 |
+| Component library / Storybook | `npm run storybook` → http://localhost:6006 (design system) · `npm run storybook:ehr` → :6007 and `npm run storybook:portal` → :6008 (each app's workflow components) |
+| Design tokens | Edit `packages/design-tokens/tokens.json`, then `npm run tokens` to regenerate the web `tokens.css` and the native tokens; `npm run tokens:check` fails while they are stale |
 | Mobile app | `npm run dev --workspace=@careconnect/portal-mobile` (Expo; simulator needs Xcode / Android Studio) · `npm run storybook:ios` / `storybook:android` in that workspace for on-device Storybook · see [apps/portal-mobile/README.md](apps/portal-mobile/README.md) |
 | Storybook MCP for agents | Committed in `.mcp.json` (Claude Code) and `.codex/config.toml` (Codex): `careconnect-storybook` (published from `main` by Chromatic, docs tools) and `careconnect-storybook-local` (`npm run storybook`, adds preview and `test-run`). One Chromatic sign-in per person — [docs/STORYBOOK-MCP.md](docs/STORYBOOK-MCP.md) |
 | Chromatic MCP for agents | Build, visual-change and accessibility results through the Chromatic plugin (`chromatic@chromatic`, enabled in `.claude/settings.json`; Codex installs it by hand). Project ids: the root `chromatic.config.json` names the Storybook project; `apps/playwright-e2e/chromatic.config.json` names the Playwright project that gates production. All projects are listed in [docs/STORYBOOK-MCP.md § Which project](docs/STORYBOOK-MCP.md#which-project) |
-| Figma ↔ Storybook bridge | [docs/FIGMA.md](docs/FIGMA.md) — Figma URLs in `packages/design-system/src/figma/links.json`; after editing `tokens.css` run `npm run tokens:export --workspace=@careconnect/design-system` |
+| Figma ↔ Storybook bridge | [docs/FIGMA.md](docs/FIGMA.md) — Figma URLs in `packages/design-system/src/figma/links.json`; after `npm run tokens` run `npm run tokens:export --workspace=@careconnect/design-system` |
 | Staff login | `admin@se-tools.net` with the local development password from `apps/api/src/db/seeded-password.ts` (every seeded account; see README § Demo Accounts & Data). Deployed environments use their own `SEEDED_PASSWORD`; never write it into the repository |
 | Billing role login | `billing@se-tools.net` (full access) or `manager@se-tools.net` (view-only), same password |
 
@@ -90,7 +91,7 @@ Environment config files are gitignored — create them from `deploy/careconnect
 ## Code conventions
 
 - Minimize scope; match existing patterns in surrounding files.
-- Shared types in `@careconnect/types`; API client in `@careconnect/api-client`; UI components in `@careconnect/design-system` (web) or `@careconnect/design-system-native` (React Native). Add new components there, not in an app.
+- Shared types in `@careconnect/types`; API client in `@careconnect/api-client`; reusable UI controls in `@careconnect/design-system` (web) or `@careconnect/design-system-native` (React Native); design tokens in `@careconnect/design-tokens`. Workflow components that one app owns (the EHR's patient banner or tracking-board rows, the portal's booking steps) live in that app's `src/components/`, with stories in the app's Storybook.
 - Private monorepo — no workspace is published to a registry; "publish" means git tag + GitHub Release (+ deploy).
 - The per-app `*:dev` scripts bypass Nx: after changing `@careconnect/types` or the design system, rebuild it (`npm run build --workspace=@careconnect/types` / `npm run ds:build`) before the apps see the change. `deploy/install.sh --local` builds all three once.
 
@@ -101,7 +102,7 @@ When the Storybook MCP servers are connected (setup: [docs/STORYBOOK-MCP.md](doc
 - Before using a `@careconnect/design-system` component, look it up with `docs-list` / `docs-show`. Use only props and patterns the docs or stories show; do not invent props or re-implement an existing component in an app.
 - Before writing or editing stories, call `get-storybook-story-instructions` on `careconnect-storybook-local` and follow it.
 - Before finishing a component or story change, run `test-run` on the affected stories with `careconnect-storybook-local` and fix failures (render errors, interaction tests, accessibility). This complements `npm run test:stories`; it does not replace the checklist.
-- Style with the `--cc-*` design tokens from [packages/design-system/src/styles/tokens.css](packages/design-system/src/styles/tokens.css), not literal colors or spacing.
+- Style with the `--cc-*` design tokens from [packages/design-tokens/tokens.css](packages/design-tokens/tokens.css) (generated from `tokens.json`), not literal colors or spacing.
 - New stories that would mislead an agent (docs pages, demos built on helpers that are not exported) get `tags: ['!manifest']`.
 - If the published server is unavailable, say so and fall back to the component source and stories; do not change MCP configuration to work around it.
 

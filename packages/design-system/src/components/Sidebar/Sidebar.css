@@ -1,25 +1,150 @@
+/*
+ * Sidebar: a light column on the sage ground, as in an app shell. Items are quiet 14px labels;
+ * the current item is a white rounded tile with a soft shadow and ink text. Counts are small
+ * neutral pills, group labels are small muted sentence case, areas show a hue dot.
+ */
 .cc-sidebar {
-  width: 240px; min-height: 320px;
-  background: var(--cc-bg-elevated);
-  border: 1px solid var(--cc-border);
-  border-radius: var(--cc-radius-lg);
-  display: flex; flex-direction: column;
+  width: 244px;
+  max-width: 100%;
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  background: var(--cc-bg);
+  color: var(--cc-text);
 }
-.cc-sidebar__list { list-style: none; margin: 0; padding: var(--cc-space-2); flex: 1; }
-.cc-sidebar__item {
-  width: 100%; display: flex; align-items: center; gap: var(--cc-space-3);
+.cc-sidebar__header {
+  padding: var(--cc-space-5) var(--cc-space-6) var(--cc-space-4);
+}
+.cc-sidebar__list {
+  list-style: none;
+  margin: 0;
   padding: var(--cc-space-3) var(--cc-space-4);
-  border: none; border-radius: var(--cc-radius-md);
-  background: transparent; color: var(--cc-text-secondary);
-  font-size: var(--cc-text-sm); text-align: left; cursor: pointer;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
-.cc-sidebar__item:hover { background: var(--cc-bg-muted); color: var(--cc-text); }
-.cc-sidebar__item--active { background: var(--cc-primary-subtle); color: var(--cc-primary-text); font-weight: 600; }
-.cc-sidebar__icon { width: 1.25rem; text-align: center; }
+.cc-sidebar__header + .cc-sidebar__list {
+  padding-top: 0;
+}
+.cc-sidebar__group {
+  padding: var(--cc-space-5) var(--cc-space-3) var(--cc-space-1);
+  font-size: var(--cc-text-xs);
+  font-weight: 500;
+  color: var(--cc-text-muted);
+}
+.cc-sidebar__group:first-child {
+  padding-top: var(--cc-space-1);
+}
+.cc-sidebar__item {
+  width: 100%;
+  min-height: 2.5rem;
+  display: flex;
+  align-items: center;
+  gap: var(--cc-space-3);
+  padding: var(--cc-space-2) var(--cc-space-3);
+  border: none;
+  border-radius: var(--cc-radius-md);
+  background: transparent;
+  color: var(--cc-text-secondary);
+  font: inherit;
+  font-size: var(--cc-text-sm);
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--cc-duration-fast) var(--cc-ease-out),
+    color var(--cc-duration-fast) var(--cc-ease-out),
+    box-shadow var(--cc-duration-base) var(--cc-ease-out);
+}
+.cc-sidebar__item:hover {
+  background: color-mix(in srgb, var(--cc-bg-elevated) 60%, transparent);
+  color: var(--cc-text);
+  text-decoration: none;
+}
+.cc-sidebar__item:active {
+  transform: scale(0.99);
+}
+.cc-sidebar__item:focus-visible {
+  outline: 2px solid var(--cc-primary-text);
+  outline-offset: -2px;
+  border-radius: var(--cc-radius-md);
+}
+.cc-sidebar__item--active,
+.cc-sidebar__item--active:hover {
+  background: var(--cc-bg-elevated);
+  color: var(--cc-text);
+  font-weight: 600;
+  box-shadow:
+    0 1px 2px rgba(15, 26, 23, 0.06),
+    var(--cc-shadow-sm);
+}
+.cc-sidebar__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cc-sidebar__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  color: var(--cc-text-muted);
+}
+.cc-sidebar__item:hover .cc-sidebar__icon,
+.cc-sidebar__item--active .cc-sidebar__icon {
+  color: var(--cc-primary-text);
+}
+.cc-sidebar__icon svg {
+  width: 18px;
+  height: 18px;
+}
+.cc-sidebar__key {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--cc-area-clinical);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent);
+}
+.cc-sidebar__key--frontdesk {
+  background: var(--cc-area-frontdesk);
+}
+.cc-sidebar__key--labs {
+  background: var(--cc-area-labs);
+}
+.cc-sidebar__key--billing {
+  background: var(--cc-area-billing);
+}
+.cc-sidebar__key--messages {
+  background: var(--cc-area-messages);
+}
 .cc-sidebar__badge {
-  margin-left: auto; min-width: 20px; padding: 0 6px; height: 20px;
-  display: inline-flex; align-items: center; justify-content: center;
-  font-size: var(--cc-text-xs); font-weight: 700;
-  background: var(--cc-primary); color: white; border-radius: var(--cc-radius-full);
+  min-width: 1.5rem;
+  height: 1.25rem;
+  padding: 0 var(--cc-space-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--cc-text-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--cc-border);
+  color: var(--cc-text-secondary);
+  border-radius: var(--cc-radius-full);
 }
-.cc-sidebar__footer { padding: var(--cc-space-4); border-top: 1px solid var(--cc-border); font-size: var(--cc-text-xs); color: var(--cc-text-muted); }
+.cc-sidebar__item--active .cc-sidebar__badge {
+  background: var(--cc-bg-muted);
+  color: var(--cc-text);
+}
+.cc-sidebar__footer {
+  padding: var(--cc-space-4) var(--cc-space-6);
+  font-size: var(--cc-text-xs);
+  color: var(--cc-text-muted);
+}

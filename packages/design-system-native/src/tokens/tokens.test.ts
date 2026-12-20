@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { colors, fontSize, radius, space } from './tokens';
 
 const css = fs.readFileSync(
-  path.resolve(__dirname, '../../../design-system/src/styles/tokens.css'),
+  path.resolve(__dirname, '../../../design-tokens/tokens.css'),
   'utf8',
 );
 const cssVars = new Map(

@@ -35,7 +35,10 @@ export function FileUpload({ label, hint, accept, multiple, onFilesSelected }: F
       {label && <span className="cc-file-upload__label">{label}</span>}
       <div
         className={clsx('cc-file-upload__dropzone', dragOver && 'cc-file-upload__dropzone--active')}
-        onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragOver(true);
+        }}
         onDragLeave={() => setDragOver(false)}
         onDrop={onDrop}
         onClick={() => inputRef.current?.click()}
@@ -43,6 +46,20 @@ export function FileUpload({ label, hint, accept, multiple, onFilesSelected }: F
         tabIndex={0}
         onKeyDown={(e) => e.key === 'Enter' && inputRef.current?.click()}
       >
+        <span className="cc-file-upload__plate" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            width="24"
+            height="24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M12 16V4M7 9l5-5 5 5M4 15v5h16v-5" />
+          </svg>
+        </span>
         <p className="cc-file-upload__prompt">Drop files here or click to browse</p>
         {hint && <p className="cc-file-upload__hint">{hint}</p>}
         <input
@@ -57,12 +74,36 @@ export function FileUpload({ label, hint, accept, multiple, onFilesSelected }: F
       {files.length > 0 && (
         <ul className="cc-file-upload__list">
           {files.map((f) => (
-            <li key={`${f.name}-${f.size}`}>{f.name} ({Math.round(f.size / 1024)} KB)</li>
+            <li key={`${f.name}-${f.size}`} className="cc-file-upload__file">
+              <svg
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M6 3h8l4 4v14H6V3ZM14 3v4h4" />
+              </svg>
+              <span>
+                {f.name} ({Math.round(f.size / 1024)} KB)
+              </span>
+            </li>
           ))}
         </ul>
       )}
       {files.length > 0 && (
-        <Button size="sm" variant="ghost" onClick={() => { setFiles([]); if (inputRef.current) inputRef.current.value = ''; }}>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            setFiles([]);
+            if (inputRef.current) inputRef.current.value = '';
+          }}
+        >
           Clear
         </Button>
       )}

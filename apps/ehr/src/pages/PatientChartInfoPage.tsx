@@ -1,44 +1,60 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api, type Patient } from '@careconnect/api-client';
-import { PageContainer, PageLoading, PatientAvatar, Button, Card, CardContent } from '@careconnect/design-system';
+import { PatientChartLayout } from '../components/frontdesk/PatientChartLayout';
+import { dobWithAge, sexLabel } from '../components/frontdesk/format';
+
+const notRecorded = <span className="cc-summary__empty">Not recorded</span>;
 
 export function PatientChartInfoPage() {
-  const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
-  const [patient, setPatient] = useState<Patient | null>(null);
-
-  useEffect(() => { if (id) api.getPatient(id).then(setPatient); }, [id]);
-
-  if (!patient) return <PageContainer title="Patient"><PageLoading /></PageContainer>;
-
   return (
-    <PageContainer title={`${patient.firstName} ${patient.lastName}`} actions={<Button variant="secondary" onClick={() => navigate(`/patient/${id}`)}>Chart Home</Button>}>
-      <PatientChartNav id={id!} section="info" />
-      <Card padding="lg">
-        <PatientAvatar patient={patient} size="lg" />
-        <CardContent>
-          <p><strong>DOB:</strong> {patient.dateOfBirth}</p>
-          <p><strong>Gender:</strong> {patient.gender}</p>
-          <p><strong>Phone:</strong> {patient.phone}</p>
-          <p><strong>Email:</strong> {patient.email}</p>
-        </CardContent>
-      </Card>
-    </PageContainer>
-  );
-}
-
-export function PatientChartNav({ id, section }: { id: string; section: string }) {
-  const tabs = [
-    { key: 'info', label: 'Info', path: `/patient/${id}/info` },
-    { key: 'docs', label: 'Documents', path: `/patient/${id}/docs` },
-    { key: 'logs', label: 'Action Logs', path: `/patient/${id}/action-logs` },
-  ];
-  return (
-    <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-      {tabs.map((t) => (
-        <Link key={t.key} to={t.path} style={{ fontWeight: section === t.key ? 700 : 400 }}>{t.label}</Link>
-      ))}
-    </div>
+    <PatientChartLayout section="info">
+      {({ patient }) => (
+        <section className="cc-visit__details" aria-labelledby="demographics">
+          <h2 id="demographics" className="cc-frontdesk__section-title">
+            Demographics and contact
+          </h2>
+          <dl className="cc-dl">
+            <div>
+              <dt>MRN</dt>
+              <dd>{patient.mrn ?? notRecorded}</dd>
+            </div>
+            <div>
+              <dt>Date of birth</dt>
+              <dd>{dobWithAge(patient.dateOfBirth)}</dd>
+            </div>
+            <div>
+              <dt>Sex</dt>
+              <dd>{sexLabel(patient.gender)}</dd>
+            </div>
+            <div>
+              <dt>Phone</dt>
+              <dd>
+                {patient.phone ? (
+                  <a href={`tel:${patient.phone.replace(/[^\d+]/g, '')}`}>{patient.phone}</a>
+                ) : (
+                  notRecorded
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>Email</dt>
+              <dd>{patient.email ? <a href={`mailto:${patient.email}`}>{patient.email}</a> : notRecorded}</dd>
+            </div>
+            <div>
+              <dt>Address</dt>
+              <dd>
+                {patient.address ? (
+                  <>
+                    {patient.address.line}
+                    <br />
+                    {patient.address.city}, {patient.address.state} {patient.address.zip}
+                  </>
+                ) : (
+                  notRecorded
+                )}
+              </dd>
+            </div>
+          </dl>
+        </section>
+      )}
+    </PatientChartLayout>
   );
 }

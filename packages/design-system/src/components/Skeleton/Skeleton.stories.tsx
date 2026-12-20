@@ -9,7 +9,9 @@ type Story = StoryObj<typeof Skeleton>;
 export const QueueLoading: Story = {
   render: () => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: 360 }}>
-      <SkeletonCard /><SkeletonCard /><SkeletonCard />
+      <SkeletonCard />
+      <SkeletonCard />
+      <SkeletonCard />
     </div>
   ),
 };

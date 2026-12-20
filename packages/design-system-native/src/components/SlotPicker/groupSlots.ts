@@ -1,4 +1,3 @@
-// No react-native imports: unit-tested under plain Node.
 export interface Slot {
   id: string;
   startTime: string;

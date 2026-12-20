@@ -1,7 +1,21 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, type PaperworkStep } from '@careconnect/api-client';
-import { Button, Card, CardContent, Input, Select } from '@careconnect/design-system';
+import {
+  Alert,
+  Button,
+  Card,
+  CardContent,
+  Checkbox,
+  Input,
+  PageLoading,
+  Progress,
+  Select,
+  Textarea,
+} from '@careconnect/design-system';
+import { PortalPage } from '../components/PortalPage';
+import { LoadError } from '../components/LoadError';
+import { errorMessage } from '../lib/errors';
 
 export function PaperworkPage() {
   const { id: appointmentId, questionnaireId } = useParams<{ id: string; questionnaireId?: string }>();
@@ -10,26 +24,38 @@ export function PaperworkPage() {
   const [step, setStep] = useState<PaperworkStep | null>(null);
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     if (!appointmentId) return;
-    api.getPaperwork(appointmentId).then((p) => {
-      setProgress(p);
-      const active = questionnaireId
-        ? p.steps.find((s) => s.id === questionnaireId || s.slug === questionnaireId)
-        : p.steps.find((s) => !s.completed) ?? p.steps[0];
-      if (active) {
-        setStep(active);
-        setAnswers(active.answers ?? {});
-      }
-    });
-  }, [appointmentId, questionnaireId]);
+    setLoadError(null);
+    api
+      .getPaperwork(appointmentId)
+      .catch((e) => {
+        setLoadError(errorMessage(e));
+        return null;
+      })
+      .then((p) => {
+        if (!p) return;
+        setProgress(p);
+        const active = questionnaireId
+          ? p.steps.find((s) => s.id === questionnaireId || s.slug === questionnaireId)
+          : (p.steps.find((s) => !s.completed) ?? p.steps[0]);
+        if (active) {
+          setStep(active);
+          setAnswers(active.answers ?? {});
+        }
+      });
+  }, [appointmentId, questionnaireId, reload]);
 
   const setField = (id: string, value: unknown) => setAnswers((a) => ({ ...a, [id]: value }));
 
   const submit = async () => {
-    if (!appointmentId || !step) return;
+    if (!appointmentId || !step || saving) return;
     setSaving(true);
+    setSaveError(null);
     try {
       const updated = await api.submitPaperwork(appointmentId, step.id, answers);
       setProgress(updated);
@@ -41,51 +67,55 @@ export function PaperworkPage() {
       } else {
         navigate(`/visits/${appointmentId}`);
       }
+    } catch (e) {
+      setSaveError(errorMessage(e, 'We couldn’t save this form. Your answers are still here; try again.'));
     } finally {
       setSaving(false);
     }
   };
 
-  if (!step || !progress) return <p>Loading paperwork...</p>;
+  if (loadError) return <LoadError what="your paperwork" message={loadError} onRetry={() => setReload((n) => n + 1)} />;
+  if (!step || !progress) return <PageLoading label="Loading your paperwork…" />;
 
   const page = step.schema.pages[0];
 
   return (
-    <>
-      <div style={{ marginBottom: 16 }}>
-        <p style={{ color: 'var(--cc-text-muted)', margin: 0 }}>
-          Intake paperwork · {progress.completed} of {progress.total} complete ({progress.percent}%)
-        </p>
-        <div style={{ height: 6, background: 'var(--cc-border)', borderRadius: 3, marginTop: 8 }}>
-          <div style={{ width: `${progress.percent}%`, height: '100%', background: 'var(--cc-primary)', borderRadius: 3 }} />
-        </div>
-      </div>
-
-      <h1 style={{ fontSize: 'var(--cc-text-2xl)' }}>{step.title}</h1>
+    <PortalPage
+      breadcrumbs={[
+        { label: 'My visits', href: '/visits' },
+        { label: 'Visit', href: `/visits/${appointmentId}` },
+        { label: 'Paperwork' },
+      ]}
+      title={step.title}
+    >
+      <Progress
+        value={progress.percent}
+        label={`Intake paperwork · ${progress.completed} of ${progress.total} forms complete`}
+      />
       <Card padding="lg">
         <CardContent>
           <div className="portal-form">
             {page.fields.map((field) => {
               if (field.type === 'textarea') {
                 return (
-                  <label key={field.id} style={{ display: 'block' }}>
-                    <span style={{ fontSize: 'var(--cc-text-sm)', fontWeight: 500 }}>{field.label}</span>
-                    <textarea
-                      className="cc-input"
-                      rows={3}
-                      value={String(answers[field.id] ?? '')}
-                      onChange={(e) => setField(field.id, e.target.value)}
-                      style={{ width: '100%', marginTop: 4 }}
-                    />
-                  </label>
+                  <Textarea
+                    key={field.id}
+                    label={field.label}
+                    rows={3}
+                    value={String(answers[field.id] ?? '')}
+                    onChange={(e) => setField(field.id, e.target.value)}
+                    fullWidth
+                  />
                 );
               }
               if (field.type === 'checkbox') {
                 return (
-                  <label key={field.id} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-                    <input type="checkbox" checked={!!answers[field.id]} onChange={(e) => setField(field.id, e.target.checked)} />
-                    <span>{field.label}</span>
-                  </label>
+                  <Checkbox
+                    key={field.id}
+                    label={field.label}
+                    checked={!!answers[field.id]}
+                    onChange={(e) => setField(field.id, e.target.checked)}
+                  />
                 );
               }
               if (field.type === 'select') {
@@ -104,7 +134,15 @@ export function PaperworkPage() {
                 <Input
                   key={field.id}
                   label={field.label}
-                  type={field.type === 'tel' ? 'tel' : field.type === 'email' ? 'email' : field.type === 'date' ? 'date' : 'text'}
+                  type={
+                    field.type === 'tel'
+                      ? 'tel'
+                      : field.type === 'email'
+                        ? 'email'
+                        : field.type === 'date'
+                          ? 'date'
+                          : 'text'
+                  }
                   placeholder={field.placeholder}
                   value={String(answers[field.id] ?? '')}
                   onChange={(e) => setField(field.id, e.target.value)}
@@ -116,12 +154,19 @@ export function PaperworkPage() {
         </CardContent>
       </Card>
 
+      {saveError && (
+        <Alert variant="error" title="This form wasn’t saved" onDismiss={() => setSaveError(null)}>
+          {saveError}
+        </Alert>
+      )}
       <div className="portal-actions">
-        <Button variant="ghost" onClick={() => navigate(`/visits/${appointmentId}`)}>Back to Visit</Button>
+        <Button variant="ghost" onClick={() => navigate(`/visits/${appointmentId}`)}>
+          Back to visit
+        </Button>
         <Button variant="primary" loading={saving} onClick={submit}>
-          {progress.steps.filter((s) => !s.completed).length <= 1 ? 'Submit & Finish' : 'Save & Continue'}
+          {progress.steps.filter((s) => !s.completed).length <= 1 ? 'Submit and finish' : 'Save and continue'}
         </Button>
       </div>
-    </>
+    </PortalPage>
   );
 }

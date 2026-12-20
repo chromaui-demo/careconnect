@@ -6,7 +6,7 @@ const meta = {
   title: 'Components/MessageBubble',
   component: MessageBubble,
   args: {
-    sender: 'Dr. Raj Patel',
+    sender: 'Dr. Priya Raman',
     timestamp: 'Oct 8, 2:14 PM',
     body: 'Your A1C came back at 5.6%, which is in the normal range. No changes needed to your plan.',
   },
@@ -21,8 +21,17 @@ export const Outgoing: Story = { args: { outgoing: true, sender: 'You', body: 'G
 export const Conversation: Story = {
   render: () => (
     <View style={{ gap: 12 }}>
-      <MessageBubble outgoing sender="You" timestamp="Oct 7, 9:02 AM" body="Hi Dr. Patel — have my lab results come back yet?" />
-      <MessageBubble sender="Dr. Raj Patel" timestamp="Oct 8, 2:14 PM" body="Your A1C came back at 5.6%, which is in the normal range. No changes needed to your plan." />
+      <MessageBubble
+        outgoing
+        sender="You"
+        timestamp="Oct 7, 9:02 AM"
+        body="Hi Dr. Raman — have my lab results come back yet?"
+      />
+      <MessageBubble
+        sender="Dr. Priya Raman"
+        timestamp="Oct 8, 2:14 PM"
+        body="Your A1C came back at 5.6%, which is in the normal range. No changes needed to your plan."
+      />
       <MessageBubble outgoing sender="You" timestamp="Oct 8, 2:20 PM" body="Great news, thank you!" />
     </View>
   ),

@@ -13,7 +13,15 @@ export const Info: Story = {
 
 export const WarningWithAction: Story = {
   render: () => (
-    <Alert variant="warning" title="Insurance verification failed" action={<Button size="sm" variant="secondary">Retry</Button>}>
+    <Alert
+      variant="warning"
+      title="Insurance verification failed"
+      action={
+        <Button size="sm" variant="secondary">
+          Retry
+        </Button>
+      }
+    >
       Eligibility check timed out. Collect self-pay estimate before visit.
     </Alert>
   ),
@@ -23,9 +31,13 @@ export const AllVariants: Story = {
   render: () => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 520 }}>
       <Alert variant="info">Patient checked in at front desk.</Alert>
-      <Alert variant="success" title="Claim accepted">ERA posted for visit #4821.</Alert>
+      <Alert variant="success" title="Claim accepted">
+        ERA posted for visit #4821.
+      </Alert>
       <Alert variant="warning">Prior auth expires in 3 days.</Alert>
-      <Alert variant="error" title="Critical allergy">Documented penicillin anaphylaxis.</Alert>
+      <Alert variant="error" title="Critical allergy">
+        Documented penicillin anaphylaxis.
+      </Alert>
     </div>
   ),
 };

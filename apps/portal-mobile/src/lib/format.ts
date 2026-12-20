@@ -1,7 +1,11 @@
 // Shared date formatting so screens and their stories render identically.
 export function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString('en-US', {
-    weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
   });
 }
 

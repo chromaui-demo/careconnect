@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Exports src/styles/tokens.css as a W3C DTCG design-tokens file
+// Exports packages/design-tokens/tokens.css as a W3C DTCG design-tokens file
 // (src/figma/tokens.json) that Figma's variable import, Tokens Studio and the
 // other DTCG-aware plugins can turn into Figma Variables.
 //
@@ -17,7 +17,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const pkgDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const TOKENS_CSS = path.join(pkgDir, 'src/styles/tokens.css');
+export const TOKENS_CSS = path.join(pkgDir, '../design-tokens/tokens.css');
 export const TOKENS_JSON = path.join(pkgDir, 'src/figma/tokens.json');
 
 const ROOT_FONT_SIZE_PX = 16;
@@ -56,15 +56,16 @@ function colorHex(cssValue) {
 }
 
 function shadow(cssValue, legacy) {
-  const m = cssValue.match(/^(\S+)\s+(\S+)\s+(\S+)\s+(rgba?\(.*\))$/);
+  // offset-x offset-y blur [spread] color
+  const m = cssValue.match(/^(\S+)\s+(\S+)\s+(\S+)\s+(?:(\S+)\s+)?(rgba?\(.*\))$/);
   if (!m) throw new Error(`unsupported shadow: ${cssValue}`);
   const px = (v) => dimension(v === '0' ? '0px' : v, legacy);
   return {
     offsetX: px(m[1]),
     offsetY: px(m[2]),
     blur: px(m[3]),
-    spread: px('0px'),
-    color: colorHex(m[4]),
+    spread: px(m[4] ?? '0px'),
+    color: colorHex(m[5]),
   };
 }
 
@@ -96,6 +97,14 @@ function classify({ name, value }, legacy) {
   if (name.startsWith('shadow-')) {
     return token(['shadow'], name.slice(7), 'shadow', shadow(value, legacy));
   }
+  if (name.startsWith('ease-')) {
+    const bezier = value.match(/^cubic-bezier\(([^)]+)\)$/);
+    if (!bezier) throw new Error(`unsupported easing: ${value}`);
+    return token(['motion', 'easing'], name.slice(5), 'cubicBezier', bezier[1].split(',').map(Number));
+  }
+  if (name.startsWith('duration-')) {
+    return token(['motion', 'duration'], name.slice(9), 'duration', dimension(value, legacy));
+  }
   if (name === 'transition') {
     const [duration, easing] = value.split(/\s+/);
     return token(['motion'], name, 'duration', dimension(duration, legacy), {
@@ -111,7 +120,7 @@ function classify({ name, value }, legacy) {
 export function buildTokens(css, { legacy = false } = {}) {
   const out = {
     $description:
-      'CareConnect design tokens, generated from packages/design-system/src/styles/tokens.css by scripts/export-figma-tokens.mjs. Do not edit by hand.',
+      'CareConnect design tokens, generated from packages/design-tokens/tokens.css by scripts/export-figma-tokens.mjs. Do not edit by hand.',
   };
   for (const cssVar of parseCssVariables(css)) {
     const { group, key, token } = classify(cssVar, legacy);

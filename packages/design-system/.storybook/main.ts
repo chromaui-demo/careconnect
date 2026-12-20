@@ -1,4 +1,10 @@
 import type { StorybookConfig } from '@storybook/react-vite';
+import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Resolve from this workspace when npm nests addons beside its package.json.
+const getAbsolutePath = (packageName: string) =>
+  dirname(fileURLToPath(import.meta.resolve(`${packageName}/package.json`)));
 
 const config: StorybookConfig = {
   stories: ['../src/**/*.stories.@(ts|tsx)'],
@@ -12,12 +18,14 @@ const config: StorybookConfig = {
     '@storybook/addon-mcp',
     'storybook-addon-pseudo-states',
     '@chromatic-com/storybook',
-  ],
+  ].map(getAbsolutePath),
+  // Storybook-only: the portal's licensed stand-in photos (with their provenance sidecars), so
+  // stories such as LoginScreen can show a photo without the library shipping any.
+  staticDirs: ['../public', { from: '../../../apps/portal/src/assets/photos', to: '/photos' }],
   framework: {
-    name: '@storybook/react-vite',
+    name: getAbsolutePath('@storybook/react-vite'),
     options: {},
   },
-  staticDirs: ['../public'],
   // The components manifest feeds the Storybook MCP docs tools, locally at
   // localhost:6006/mcp and on every Chromatic build at <permalink>/mcp. Stated
   // explicitly so agent context never depends on a default; see docs/STORYBOOK-MCP.md.

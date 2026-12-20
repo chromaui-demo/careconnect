@@ -1,0 +1,635 @@
+/* EHR shell: light sidebar on the page ground, utility row, page frame and status pages. */
+
+.ehr-app {
+  min-height: 100vh;
+  background: var(--cc-bg);
+  color: var(--cc-text);
+}
+
+.ehr-shell {
+  --ehr-sidebar-width: 244px;
+  display: grid;
+  grid-template-columns: var(--ehr-sidebar-width) minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--cc-bg);
+}
+
+.ehr-main:focus {
+  outline: none;
+}
+
+/* Skip link: off-screen until focused. */
+.ehr-skip-link {
+  position: absolute;
+  top: var(--cc-space-2);
+  left: var(--cc-space-2);
+  z-index: 300;
+  padding: var(--cc-space-2) var(--cc-space-4);
+  font-size: var(--cc-text-sm);
+  font-weight: 600;
+  color: var(--cc-text-inverse);
+  background: var(--cc-primary);
+  border-radius: var(--cc-radius-full);
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.ehr-skip-link:focus {
+  transform: none;
+}
+
+/* ---------- Sidebar ---------- */
+.ehr-sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: 22px var(--cc-space-4);
+  overflow-y: auto;
+  background: var(--cc-bg);
+}
+
+.ehr-sidebar__brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 10px 22px;
+}
+
+.ehr-sidebar__domain {
+  font-size: var(--cc-text-xs);
+  color: var(--cc-text-muted);
+}
+
+.ehr-sidebar__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ehr-sidebar__group {
+  padding: var(--cc-space-4) var(--cc-space-3) 6px;
+  font-size: var(--cc-text-xs);
+  font-weight: 500;
+  color: var(--cc-text-muted);
+}
+
+.ehr-sidebar__link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cc-space-2);
+  min-height: 40px;
+  padding: 0 var(--cc-space-3);
+  font-size: var(--cc-text-sm);
+  font-weight: 500;
+  color: var(--cc-text-secondary);
+  text-decoration: none;
+  border-radius: 12px;
+  transition:
+    background var(--cc-duration-fast) var(--cc-ease-out),
+    color var(--cc-duration-fast) var(--cc-ease-out),
+    box-shadow var(--cc-duration-fast) var(--cc-ease-out);
+}
+
+.ehr-sidebar__link:hover {
+  color: var(--cc-text);
+  background: color-mix(in srgb, var(--cc-bg-elevated) 60%, transparent);
+  text-decoration: none;
+}
+
+.ehr-sidebar__link:focus-visible {
+  outline: 2px solid var(--cc-primary-text);
+  outline-offset: 2px;
+}
+
+.ehr-sidebar__link--active,
+.ehr-sidebar__link--active:hover {
+  color: var(--cc-text);
+  font-weight: 600;
+  background: var(--cc-bg-elevated);
+  box-shadow: var(--cc-shadow-sm);
+}
+
+.ehr-sidebar__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ehr-sidebar__count {
+  flex: none;
+  min-width: 26px;
+  padding: 1px var(--cc-space-2);
+  font-size: var(--cc-text-xs);
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--cc-text);
+  background: var(--cc-border);
+  border-radius: var(--cc-radius-full);
+}
+
+.ehr-sidebar__link--active .ehr-sidebar__count {
+  background: var(--cc-bg-muted);
+}
+
+/* ---------- Content column and utility row ---------- */
+.ehr-shell__content {
+  min-width: 0;
+  padding: 22px 32px 0 8px;
+}
+
+.ehr-shell__scrim {
+  display: none;
+}
+
+.ehr-topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--cc-space-3);
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+.ehr-topbar__end {
+  display: flex;
+  align-items: center;
+  gap: var(--cc-space-4);
+  margin-left: auto;
+}
+
+.ehr-topbar__menu {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  color: var(--cc-text);
+  background: var(--cc-bg-elevated);
+  border: none;
+  border-radius: var(--cc-radius-full);
+  box-shadow: var(--cc-shadow-sm);
+  cursor: pointer;
+}
+
+/* The page frame sits in the content column; the shell already gives the side padding. */
+.ehr-main > .cc-page,
+.ehr-shell__content .cc-page {
+  max-width: 1440px;
+  padding: var(--cc-space-6) 0 var(--cc-space-12);
+}
+
+/* Search pill */
+.ehr-search-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cc-space-2);
+  width: min(420px, 100%);
+  min-height: 42px;
+  padding: 0 var(--cc-space-4) 0 18px;
+  font: inherit;
+  font-size: var(--cc-text-sm);
+  color: var(--cc-text-muted);
+  text-align: left;
+  background: var(--cc-bg-elevated);
+  border: 1px solid transparent;
+  border-radius: var(--cc-radius-full);
+  box-shadow: var(--cc-shadow-sm);
+  cursor: pointer;
+  transition:
+    border-color var(--cc-duration-fast) var(--cc-ease-out),
+    box-shadow var(--cc-duration-fast) var(--cc-ease-out);
+}
+
+.ehr-search-button:hover {
+  border-color: var(--cc-border);
+  box-shadow: var(--cc-shadow-md);
+}
+
+.ehr-search-button:active {
+  transform: scale(0.99);
+}
+
+.ehr-search-button__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ehr-search-button__kbd {
+  font-family: var(--cc-font-mono);
+  font-size: var(--cc-text-xs);
+  font-weight: 500;
+  color: var(--cc-text-muted);
+}
+
+.ehr-search-button:focus-visible,
+.ehr-user-menu__button:focus-visible,
+.ehr-topbar__menu:focus-visible {
+  outline: 2px solid var(--cc-primary-text);
+  outline-offset: 2px;
+}
+
+.cc-command-palette__footer kbd {
+  padding: 1px 6px;
+  font-family: var(--cc-font-mono);
+  font-size: var(--cc-text-xs);
+  color: var(--cc-text-secondary);
+  background: var(--cc-bg-elevated);
+  border: 1px solid var(--cc-border);
+  border-radius: var(--cc-radius-sm);
+}
+
+/* Clinic clock: live dot, time, then date. */
+.ehr-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cc-space-3);
+  margin: 0;
+  color: var(--cc-text-secondary);
+  white-space: nowrap;
+}
+
+.ehr-clock__text {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--cc-space-3);
+  font-size: var(--cc-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.ehr-clock__time {
+  font-weight: 600;
+  color: var(--cc-text);
+}
+
+.ehr-clock__dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: var(--cc-radius-full);
+  background: var(--cc-text-muted);
+}
+
+.ehr-clock--live .ehr-clock__dot {
+  background: var(--cc-success);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--cc-success) 22%, transparent);
+  animation: ehr-live-pulse 2.4s var(--cc-ease-out) infinite;
+}
+
+/* The halo breathes out and settles back at its resting 4px ring. */
+@keyframes ehr-live-pulse {
+  0% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--cc-success) 22%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 7px color-mix(in srgb, var(--cc-success) 0%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--cc-success) 22%, transparent);
+  }
+}
+
+/* ---------- User menu: avatar button, light popover ---------- */
+.ehr-user-menu {
+  position: relative;
+}
+
+.ehr-user-menu__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 2px 6px 2px 2px;
+  font: inherit;
+  color: var(--cc-text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--cc-radius-full);
+  cursor: pointer;
+  transition: background var(--cc-duration-fast) var(--cc-ease-out);
+}
+
+.ehr-user-menu__button:hover,
+.ehr-user-menu__button[aria-expanded='true'] {
+  background: var(--cc-bg-elevated);
+  box-shadow: var(--cc-shadow-sm);
+}
+
+.ehr-user-menu__chevron {
+  transition: transform var(--cc-duration-fast) var(--cc-ease-out);
+}
+
+.ehr-user-menu__button[aria-expanded='true'] .ehr-user-menu__chevron {
+  transform: rotate(180deg);
+}
+
+.ehr-user-menu__panel {
+  position: absolute;
+  top: calc(100% + var(--cc-space-2));
+  right: 0;
+  z-index: 200;
+  width: 288px;
+  padding: var(--cc-space-2);
+  color: var(--cc-text);
+  background: var(--cc-bg-elevated);
+  border: 1px solid var(--cc-border);
+  border-radius: var(--cc-radius-lg);
+  box-shadow: var(--cc-shadow-lg);
+  transform-origin: top right;
+  animation: ehr-menu-in var(--cc-duration-base) var(--cc-ease-out) both;
+}
+
+@keyframes ehr-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.ehr-user-menu__identity {
+  padding: var(--cc-space-2) var(--cc-space-3) var(--cc-space-3);
+  border-bottom: 1px solid var(--cc-border);
+  margin-bottom: var(--cc-space-1);
+}
+
+.ehr-user-menu__identity-name {
+  margin: 0;
+  font-size: var(--cc-text-base);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.ehr-user-menu__identity-meta {
+  margin: 2px 0 0;
+  font-size: var(--cc-text-xs);
+  color: var(--cc-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.ehr-user-menu__switch {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 var(--cc-space-3);
+  border-radius: var(--cc-radius-md);
+}
+
+.ehr-user-menu__switch:hover,
+.ehr-user-menu__item:hover {
+  background: var(--cc-bg-muted);
+}
+
+.ehr-user-menu__item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 var(--cc-space-3);
+  font: inherit;
+  font-size: var(--cc-text-sm);
+  font-weight: 500;
+  color: var(--cc-text);
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: var(--cc-radius-md);
+  cursor: pointer;
+}
+
+.ehr-user-menu__item:focus-visible {
+  outline: 2px solid var(--cc-primary-text);
+  outline-offset: -2px;
+}
+
+/* ---------- Section sub-navigation (billing): pill segment ---------- */
+.ehr-subnav {
+  max-width: 1440px;
+  margin: var(--cc-space-5) auto 0;
+}
+
+.ehr-subnav__list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--cc-bg-muted);
+  border-radius: var(--cc-radius-full);
+}
+
+.ehr-subnav__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 var(--cc-space-4);
+  font-size: var(--cc-text-sm);
+  font-weight: 500;
+  color: var(--cc-text-secondary);
+  text-decoration: none;
+  border-radius: var(--cc-radius-full);
+  transition:
+    color var(--cc-duration-fast) var(--cc-ease-out),
+    background var(--cc-duration-fast) var(--cc-ease-out),
+    box-shadow var(--cc-duration-fast) var(--cc-ease-out);
+}
+
+.ehr-subnav__link:hover {
+  color: var(--cc-text);
+  text-decoration: none;
+}
+
+.ehr-subnav__link:focus-visible {
+  outline: 2px solid var(--cc-primary-text);
+  outline-offset: 2px;
+}
+
+.ehr-subnav__link[aria-current='page'] {
+  color: var(--cc-text);
+  font-weight: 600;
+  background: var(--cc-bg-elevated);
+  box-shadow: var(--cc-shadow-sm);
+}
+
+/* ---------- Not found and error pages ---------- */
+.ehr-status-page {
+  max-width: 640px;
+  margin: var(--cc-space-12) auto;
+  padding: var(--cc-space-8);
+  background: var(--cc-bg-elevated);
+  border-radius: var(--cc-radius-xl);
+  box-shadow: var(--cc-shadow-sm);
+}
+
+.ehr-status-page__title {
+  margin: 0 0 var(--cc-space-3);
+  font-size: var(--cc-text-3xl);
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+.ehr-status-page__text {
+  margin: 0 0 var(--cc-space-6);
+  color: var(--cc-text-secondary);
+  line-height: 1.6;
+}
+
+.ehr-status-page__path {
+  font-family: var(--cc-font-mono);
+  font-size: 0.9em;
+  color: var(--cc-text);
+  overflow-wrap: anywhere;
+}
+
+.ehr-status-page__detail {
+  margin: 0 0 var(--cc-space-6);
+  font-size: var(--cc-text-sm);
+  color: var(--cc-text-secondary);
+}
+
+.ehr-status-page__detail summary {
+  cursor: pointer;
+}
+
+.ehr-status-page__detail code {
+  display: block;
+  margin-top: var(--cc-space-2);
+  padding: var(--cc-space-3);
+  font-family: var(--cc-font-mono);
+  background: var(--cc-bg-muted);
+  border-radius: var(--cc-radius-md);
+  overflow-wrap: anywhere;
+}
+
+.ehr-status-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cc-space-4);
+}
+
+.ehr-status-page__button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--cc-space-5);
+  font-size: var(--cc-text-sm);
+  font-weight: 600;
+  color: var(--cc-text-inverse);
+  background: var(--cc-primary);
+  border-radius: var(--cc-radius-full);
+  text-decoration: none;
+  transition: background var(--cc-duration-fast) var(--cc-ease-out);
+}
+
+.ehr-status-page__button:hover {
+  background: var(--cc-primary-light);
+  text-decoration: none;
+}
+
+.ehr-status-page__link {
+  font-size: var(--cc-text-sm);
+  font-weight: 600;
+  color: var(--cc-primary-text);
+  text-underline-offset: 3px;
+}
+
+/* ---------- Responsive: drawer under 1100px ---------- */
+@media (max-width: 1100px) {
+  .ehr-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ehr-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 250;
+    width: 272px;
+    background: var(--cc-bg);
+    box-shadow: var(--cc-shadow-lg);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition:
+      transform var(--cc-duration-base) var(--cc-ease-out),
+      visibility 0s linear var(--cc-duration-base);
+  }
+
+  .ehr-shell--drawer-open .ehr-sidebar {
+    transform: none;
+    visibility: visible;
+    transition: transform var(--cc-duration-base) var(--cc-ease-out);
+  }
+
+  .ehr-shell--drawer-open .ehr-shell__scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 240;
+    padding: 0;
+    border: 0;
+    background: color-mix(in srgb, var(--cc-text) 28%, transparent);
+    animation: ehr-fade-in var(--cc-duration-base) var(--cc-ease-out) both;
+  }
+
+  .ehr-topbar__menu {
+    display: inline-flex;
+  }
+
+  .ehr-shell__content {
+    padding: var(--cc-space-4) var(--cc-space-5) 0;
+  }
+}
+
+@keyframes ehr-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 760px) {
+  .ehr-clock__date,
+  .ehr-search-button__kbd {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .ehr-clock {
+    display: none;
+  }
+
+  .ehr-shell__content {
+    padding: var(--cc-space-3) var(--cc-space-3) 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ehr-clock--live .ehr-clock__dot,
+  .ehr-user-menu__panel,
+  .ehr-shell__scrim {
+    animation: none;
+  }
+
+  .ehr-sidebar {
+    transition: none;
+  }
+}

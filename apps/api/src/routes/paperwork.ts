@@ -17,7 +17,10 @@ paperworkRouter.get('/:appointmentId/:questionnaireId', authRequired, (req, res)
   if (!assertAppointmentAccess(req, res, appointmentId)) return;
   const progress = getPaperworkProgress(String(req.params.appointmentId));
   const step = progress.steps.find((s) => s.id === req.params.questionnaireId || s.slug === req.params.questionnaireId);
-  if (!step) { res.status(404).json({ error: 'Questionnaire not found' }); return; }
+  if (!step) {
+    res.status(404).json({ error: 'Questionnaire not found' });
+    return;
+  }
   res.json(step);
 });
 
@@ -29,10 +32,19 @@ paperworkRouter.put('/:appointmentId/:questionnaireId', authRequired, (req, res)
     `SELECT pr.id FROM paperwork_responses pr
      JOIN questionnaires q ON q.id = pr.questionnaire_id
      WHERE pr.appointment_id = ? AND (pr.questionnaire_id = ? OR q.slug = ?)`,
-    appointmentId, qid, qid,
+    appointmentId,
+    qid,
+    qid,
   );
-  if (!row) { res.status(404).json({ error: 'Not found' }); return; }
-  execute('UPDATE paperwork_responses SET answers_json = ? WHERE id = ?', JSON.stringify(req.body.answers ?? {}), String(row.id));
+  if (!row) {
+    res.status(404).json({ error: 'Not found' });
+    return;
+  }
+  execute(
+    'UPDATE paperwork_responses SET answers_json = ? WHERE id = ?',
+    JSON.stringify(req.body.answers ?? {}),
+    String(row.id),
+  );
   res.json(getPaperworkProgress(appointmentId));
 });
 
@@ -44,14 +56,20 @@ paperworkRouter.post('/:appointmentId/:questionnaireId/submit', authRequired, (r
     `SELECT pr.id, q.slug FROM paperwork_responses pr
      JOIN questionnaires q ON q.id = pr.questionnaire_id
      WHERE pr.appointment_id = ? AND (pr.questionnaire_id = ? OR q.slug = ?)`,
-    appointmentId, qid, qid,
+    appointmentId,
+    qid,
+    qid,
   );
-  if (!row) { res.status(404).json({ error: 'Not found' }); return; }
+  if (!row) {
+    res.status(404).json({ error: 'Not found' });
+    return;
+  }
 
   const answers = req.body.answers ?? {};
   execute(
-    'UPDATE paperwork_responses SET answers_json = ?, completed = 1, submitted_at = datetime(\'now\') WHERE id = ?',
-    JSON.stringify(answers), String(row.id),
+    "UPDATE paperwork_responses SET answers_json = ?, completed = 1, submitted_at = datetime('now') WHERE id = ?",
+    JSON.stringify(answers),
+    String(row.id),
   );
   harvestPaperworkAnswers(appointmentId, String(row.slug), answers);
   res.json(getPaperworkProgress(appointmentId));

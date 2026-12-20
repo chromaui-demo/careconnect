@@ -43,6 +43,4 @@ export const revenueTrendData = [
   { month: 'Jun', charges: 98000, collections: 86000 },
 ];
 
-export const sparklineData = [
-  { v: 12 }, { v: 15 }, { v: 11 }, { v: 18 }, { v: 14 }, { v: 16 }, { v: 13 },
-];
+export const sparklineData = [{ v: 12 }, { v: 15 }, { v: 11 }, { v: 18 }, { v: 14 }, { v: 16 }, { v: 13 }];

@@ -2,14 +2,7 @@ import type { Request, Response } from 'express';
 import { queryOne } from '../db/helpers.js';
 import type { AuthUser, UserRole } from '../middleware/auth.js';
 
-const STAFF_ROLES: UserRole[] = [
-  'Administrator',
-  'Manager',
-  'Staff',
-  'Provider',
-  'Clinician',
-  'CustomerSupport',
-];
+const STAFF_ROLES: UserRole[] = ['Administrator', 'Manager', 'Staff', 'Provider', 'Clinician', 'CustomerSupport'];
 
 export function isStaffRole(role: UserRole): boolean {
   return STAFF_ROLES.includes(role);
@@ -59,7 +52,11 @@ export function assertAppointmentAccess(req: Request, res: Response, appointment
     res.status(404).json({ error: 'Not found' });
     return false;
   }
-  if (!req.user || isStaffRole(req.user.role)) return true;
+  if (!req.user) {
+    res.status(401).json({ error: 'Sign in required' });
+    return false;
+  }
+  if (isStaffRole(req.user.role)) return true;
 
   const patientId = getLinkedPatientId(req.user);
   if (!patientId || String(row.patient_id) !== patientId) {

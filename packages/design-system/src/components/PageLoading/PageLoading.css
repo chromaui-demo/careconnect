@@ -1,0 +1,9 @@
+.cc-page-loading {
+  flex-direction: column;
+  gap: var(--cc-space-3);
+}
+.cc-page-loading__label {
+  font-size: var(--cc-text-sm);
+  font-weight: 500;
+  color: var(--cc-text-secondary);
+}

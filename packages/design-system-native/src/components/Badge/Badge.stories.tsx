@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-native';
 import { View } from 'react-native';
+import { MotionProvider } from '../../motion/MotionProvider';
 import { Badge } from './Badge';
 import { formatStatusLabel } from './status';
 
@@ -19,7 +20,9 @@ export const AppointmentStatuses: Story = {
   render: () => (
     <View style={{ gap: 8 }}>
       {(['prebooked', 'in-office', 'completed', 'cancelled'] as const).map((s) => (
-        <Badge key={s} variant={s} dot>{formatStatusLabel(s)}</Badge>
+        <Badge key={s} variant={s} dot>
+          {formatStatusLabel(s)}
+        </Badge>
       ))}
     </View>
   ),
@@ -29,8 +32,21 @@ export const Semantic: Story = {
   render: () => (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {(['default', 'success', 'warning', 'error', 'info'] as const).map((v) => (
-        <Badge key={v} variant={v}>{v}</Badge>
+        <Badge key={v} variant={v}>
+          {formatStatusLabel(v)}
+        </Badge>
       ))}
     </View>
+  ),
+};
+
+/** In office pulses its live dot. With motion off (OS Reduce Motion, or MotionProvider animate={false}) the dot is still. */
+export const InOfficeStill: Story = {
+  render: () => (
+    <MotionProvider animate={false}>
+      <Badge variant="in-office" dot>
+        In office
+      </Badge>
+    </MotionProvider>
   ),
 };

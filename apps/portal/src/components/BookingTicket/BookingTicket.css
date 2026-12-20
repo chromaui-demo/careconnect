@@ -1,0 +1,195 @@
+/* Booking confirmation: a calm white panel, the success mark in mint, the time large. */
+.portal-ticket {
+  container-type: inline-size;
+  width: 100%;
+  max-width: 44rem;
+  margin: 0 auto;
+  overflow: hidden;
+  background: var(--cc-bg-elevated);
+  border-radius: var(--cc-radius-2xl);
+  box-shadow: var(--cc-shadow-lg);
+  animation: portal-ticket-in var(--cc-duration-slow) var(--cc-ease-out) both;
+}
+
+@keyframes portal-ticket-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.portal-ticket__band {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--cc-space-3);
+  padding: var(--cc-space-6) var(--cc-space-8) 0;
+}
+
+.portal-ticket__ok {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--cc-area-frontdesk-ink);
+  background: var(--cc-area-frontdesk);
+  border-radius: var(--cc-radius-full);
+  animation: portal-ticket-ok var(--cc-duration-slow) var(--cc-ease-spring) 120ms both;
+}
+
+@keyframes portal-ticket-ok {
+  from {
+    transform: scale(0.85);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.portal-ticket__ok-icon {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.25;
+}
+
+.portal-ticket__status {
+  font-size: var(--cc-text-lg);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.portal-ticket__countdown {
+  margin-left: auto;
+  padding: 0.3125rem 0.75rem;
+  font-size: var(--cc-text-sm);
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  color: var(--cc-area-frontdesk-ink);
+  background: var(--cc-area-frontdesk-subtle);
+  border-radius: var(--cc-radius-full);
+}
+
+.portal-ticket__main {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--cc-space-6);
+  padding: var(--cc-space-6) var(--cc-space-8);
+}
+
+.portal-ticket__when {
+  margin: 0;
+}
+
+.portal-ticket__when time {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-space-2);
+}
+
+.portal-ticket__day {
+  font-size: var(--cc-text-lg);
+  font-weight: 550;
+  color: var(--cc-text-secondary);
+}
+
+.portal-ticket__time {
+  font-size: clamp(2.75rem, 12cqi, 4rem);
+  font-weight: 620;
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+
+.portal-ticket__period {
+  margin-left: var(--cc-space-2);
+  font-size: var(--cc-text-xl);
+  font-weight: 550;
+  letter-spacing: 0;
+  color: var(--cc-text-secondary);
+}
+
+.portal-ticket__zone {
+  font-size: var(--cc-text-base);
+}
+
+.portal-ticket__who {
+  display: flex;
+  align-items: center;
+  gap: var(--cc-space-3);
+  min-width: 0;
+}
+
+.portal-ticket__who-text {
+  display: grid;
+  justify-items: start;
+  gap: var(--cc-space-1);
+  min-width: 0;
+}
+
+.portal-ticket__provider {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.portal-ticket__stub {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--cc-space-4) var(--cc-space-6);
+  margin: 0;
+  padding: var(--cc-space-5) var(--cc-space-8) var(--cc-space-6);
+  background: var(--cc-bg-muted);
+}
+
+.portal-ticket__stub dt {
+  margin-bottom: 0.25rem;
+  font-size: var(--cc-text-sm);
+  font-weight: 500;
+  color: var(--cc-text-secondary);
+}
+
+.portal-ticket__stub dd {
+  margin: 0;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.portal-ticket__place {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--cc-space-1);
+}
+
+.portal-ticket__pin {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  color: var(--cc-primary-text);
+}
+
+.portal-ticket__ref {
+  font-family: var(--cc-font-mono);
+  font-size: var(--cc-text-sm);
+  color: var(--cc-text-muted);
+}
+
+@container (max-width: 30rem) {
+  .portal-ticket__band,
+  .portal-ticket__main {
+    padding-inline: var(--cc-space-5);
+  }
+
+  .portal-ticket__stub {
+    padding-inline: var(--cc-space-5);
+  }
+
+  .portal-ticket__countdown {
+    margin-left: 0;
+  }
+}

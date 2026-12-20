@@ -16,4 +16,6 @@ export const Password: Story = { args: { label: 'Password', secureTextEntry: tru
 export const WithHint: Story = { args: { label: 'Phone', hint: 'We text you a reminder the day before.' } };
 export const WithError: Story = { args: { value: 'alice@', error: 'Enter a valid email address' } };
 export const ReadOnly: Story = { args: { label: 'Reason for visit', value: 'Annual physical', editable: false } };
-export const Multiline: Story = { args: { label: 'Reply', multiline: true, placeholder: 'Write a message to your care team' } };
+export const Multiline: Story = {
+  args: { label: 'Reply', multiline: true, placeholder: 'Write a message to your care team' },
+};

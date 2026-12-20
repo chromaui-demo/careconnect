@@ -5,13 +5,21 @@ import './Card.css';
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   padding?: 'none' | 'sm' | 'md' | 'lg';
   elevated?: boolean;
+  /** Lifts the card on hover. Use when the whole card is a click target (pair with a link or button inside). */
+  interactive?: boolean;
   children: ReactNode;
 }
 
-export function Card({ padding = 'md', elevated, className, children, ...props }: CardProps) {
+export function Card({ padding = 'md', elevated, interactive, className, children, ...props }: CardProps) {
   return (
     <div
-      className={clsx('cc-card', `cc-card--padding-${padding}`, elevated && 'cc-card--elevated', className)}
+      className={clsx(
+        'cc-card',
+        `cc-card--padding-${padding}`,
+        elevated && 'cc-card--elevated',
+        interactive && 'cc-card--interactive',
+        className,
+      )}
       {...props}
     >
       {children}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { LoginScreen, PageLoading, DESIGN_SYSTEM_VERSION } from '@careconnect/design-system';
+import lobbyPhoto from '../assets/photos/clinic-lobby.jpg';
 import { useAuth } from '../context/AuthContext';
 import { version as portalVersion } from '../../package.json';
 
@@ -34,19 +35,15 @@ export function LoginPage() {
 
   return (
     <LoginScreen
+      className="portal-login"
       productName="CareConnect"
-      productLabel="PATIENT PORTAL"
-      headline="Your health."
-      headlineHighlight="Your way."
-      description="View test results, request appointments, message your care team, and manage your health all in one place."
-      stats={[
-        { value: '1,240+', label: 'Patients' },
-        { value: '48', label: 'Providers' },
-        { value: '10', label: 'Departments' },
-      ]}
-      complianceNote="HIPAA Compliant · SOC 2 Type II · HL7 FHIR R4"
-      formTitle="CareConnect"
-      formSubtitle="Patient Portal"
+      productLabel="Patient portal"
+      headline="Your visits, results and care team,"
+      headlineHighlight="in one place."
+      description="Book a visit, see test results, message your care team, refill medications and pay bills."
+      image={{ src: lobbyPhoto, alt: 'A bright, quiet clinic lounge with sofas, plants and tall windows' }}
+      formTitle="Sign in"
+      formSubtitle="Use the email address you gave the clinic."
       email={email}
       onEmailChange={setEmail}
       password={password}

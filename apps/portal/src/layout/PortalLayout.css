@@ -1,240 +1,698 @@
+/*
+ * Patient portal shell and shared page patterns: a calm, light frame on the sage ground, soft
+ * rounded white surfaces, sentence-case type, one obvious next action per screen.
+ */
+
 .portal-layout {
+  --portal-width: 1280px;
+
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   background: var(--cc-bg);
+  font-size: var(--cc-text-base);
 }
 
-.portal-header {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--cc-space-3);
-  padding: var(--cc-space-4) var(--cc-space-6);
-  background: var(--cc-bg-elevated);
-  border-bottom: 1px solid var(--cc-border);
+/* The header lines up with the content column below it. */
+.portal-layout .cc-navbar__inner {
+  max-width: calc(var(--portal-width) + 2 * var(--cc-space-6));
 }
 
-.portal-header__brand {
-  display: flex;
-  align-items: center;
-  text-decoration: none;
-  color: inherit;
-}
-
-.portal-nav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--cc-space-1);
-  flex: 1;
-  justify-content: center;
-}
-
-.portal-nav__link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--cc-space-1);
-  padding: var(--cc-space-2) var(--cc-space-3);
-  font-size: var(--cc-text-sm);
-  color: var(--cc-text-secondary);
-  text-decoration: none;
-  border-radius: var(--cc-radius-md);
-  transition: background var(--cc-transition), color var(--cc-transition);
-}
-
-.portal-nav__link:hover {
-  color: var(--cc-text);
-  background: var(--cc-bg-muted);
-}
-
-.portal-nav__link--active {
-  color: var(--cc-primary);
-  background: var(--cc-primary-subtle);
+.portal-skip {
+  position: absolute;
+  left: var(--cc-space-4);
+  top: -100px;
+  z-index: 200;
+  padding: var(--cc-space-2) var(--cc-space-4);
   font-weight: 600;
+  color: var(--cc-text-inverse);
+  background: var(--cc-primary);
+  border-radius: var(--cc-radius-full);
 }
 
-.portal-nav__badge {
-  font-size: 10px;
-  min-width: 18px;
-  padding: 0 4px;
+.portal-skip:focus {
+  top: var(--cc-space-3);
 }
 
-.portal-header__user {
-  margin-left: auto;
+/* Unread count on the Messages item: a small coral pill. */
+.portal-nav__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  margin-left: var(--cc-space-2);
+  padding: 0 0.375rem;
+  font-size: var(--cc-text-xs);
+  font-weight: 650;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--cc-sign);
+  background: var(--cc-accent-light);
+  border-radius: var(--cc-radius-full);
+}
+
+/* The patient's own controls, at the right of the header. */
+.portal-account {
   display: flex;
   align-items: center;
   gap: var(--cc-space-2);
 }
 
-.portal-header__name {
+.portal-account__who {
+  display: flex;
+  align-items: center;
+  gap: var(--cc-space-2);
+  padding-right: var(--cc-space-1);
+}
+
+.portal-account__name {
   font-size: var(--cc-text-sm);
+  font-weight: 550;
+  color: var(--cc-text);
+  white-space: nowrap;
+}
+
+.portal-header-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cc-space-2);
+  min-height: 40px;
+  padding: 0 var(--cc-space-3);
+  font: inherit;
+  font-size: var(--cc-text-sm);
+  font-weight: 550;
   color: var(--cc-text-secondary);
+  background: transparent;
+  border: 0;
+  border-radius: var(--cc-radius-full);
+  cursor: pointer;
+  transition:
+    background var(--cc-transition),
+    color var(--cc-transition),
+    transform var(--cc-duration-fast) var(--cc-ease-out);
 }
 
-.portal-header__domain {
-  font-size: var(--cc-text-xs);
-  color: var(--cc-text-muted);
-  padding: 2px var(--cc-space-2);
+.portal-header-button:hover {
+  color: var(--cc-text);
   background: var(--cc-bg-muted);
-  border-radius: var(--cc-radius-sm);
 }
 
+.portal-header-button:active {
+  transform: scale(0.96);
+}
+
+.portal-header-button:focus-visible {
+  outline: 2px solid var(--cc-primary-text);
+  outline-offset: 2px;
+}
+
+.portal-header-button--icon {
+  width: 40px;
+  padding: 0;
+  color: var(--cc-text);
+  background: var(--cc-bg-elevated);
+  box-shadow: var(--cc-shadow-sm);
+}
+
+.portal-header-button__icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+/* Sign out is a quiet text button; its icon only shows when the label is hidden. */
+.portal-header-button__icon--narrow {
+  display: none;
+}
+
+/* Content column */
 .portal-main {
   flex: 1;
-  max-width: 840px;
   width: 100%;
+  max-width: calc(var(--portal-width) + 2 * var(--cc-space-6));
   margin: 0 auto;
-  padding: var(--cc-space-8) var(--cc-space-6);
+  padding: var(--cc-space-10) var(--cc-space-6) var(--cc-space-16);
+}
+
+.portal-main:focus {
+  outline: none;
+}
+
+/* The layout already sets the content width and gutter; pages add none of their own. */
+.portal-main > .cc-page {
+  max-width: none;
+  padding: 0;
+}
+
+/* Patient pages read at a calmer measure than staff screens. */
+.portal-main .cc-page-header__subtitle {
+  max-width: 60ch;
+  font-size: var(--cc-text-lg);
 }
 
 .portal-footer {
-  padding: var(--cc-space-4) var(--cc-space-6);
-  text-align: center;
+  margin-top: var(--cc-space-8);
+  padding: 0 var(--cc-space-6);
+}
+
+.portal-footer__inner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--cc-space-3) var(--cc-space-6);
+  max-width: var(--portal-width);
+  margin: 0 auto;
+  padding: var(--cc-space-6) 0;
   border-top: 1px solid var(--cc-border);
-  background: var(--cc-bg-elevated);
 }
 
 .portal-footer p {
   margin: 0;
-  font-size: var(--cc-text-xs);
-  color: var(--cc-text-muted);
-}
-
-.portal-hero {
-  text-align: center;
-  margin-bottom: var(--cc-space-10);
-}
-
-.portal-hero h1 {
-  font-size: var(--cc-text-3xl);
-  font-weight: 700;
-  color: var(--cc-text);
-  margin: 0 0 var(--cc-space-3);
-  letter-spacing: -0.02em;
-}
-
-.portal-hero p {
-  font-size: var(--cc-text-lg);
+  font-size: var(--cc-text-sm);
   color: var(--cc-text-secondary);
-  margin: 0;
-  max-width: 480px;
-  margin-inline: auto;
 }
 
+.portal-footer .portal-footer__emergency {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cc-space-2);
+  font-weight: 550;
+  color: var(--cc-text);
+}
+
+.portal-footer__dot {
+  width: 8px;
+  height: 8px;
+  background: var(--cc-accent-light);
+  border-radius: var(--cc-radius-full);
+}
+
+.portal-footer .portal-footer__meta {
+  margin-left: auto;
+}
+
+/* Choices that navigate (service, who is this for): rounded cards that lift on hover. */
 .portal-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
   gap: var(--cc-space-4);
 }
 
 .portal-card-option {
-  padding: var(--cc-space-6);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--cc-space-2);
+  min-height: 7.5rem;
+  padding: var(--cc-space-5) var(--cc-space-12) var(--cc-space-5) var(--cc-space-5);
+  font: inherit;
+  text-align: left;
+  color: var(--cc-text);
   background: var(--cc-bg-elevated);
-  border: 2px solid var(--cc-border);
+  border: 1px solid var(--cc-border);
   border-radius: var(--cc-radius-lg);
+  box-shadow: var(--cc-shadow-sm);
   cursor: pointer;
-  transition: border-color var(--cc-transition), box-shadow var(--cc-transition);
-  text-align: center;
+  animation: portal-rise var(--cc-duration-slow) var(--cc-ease-out) both;
+  transition:
+    border-color var(--cc-transition),
+    box-shadow var(--cc-transition),
+    transform var(--cc-transition);
+}
+
+.portal-card-option:nth-child(2) {
+  animation-delay: 50ms;
+}
+.portal-card-option:nth-child(3) {
+  animation-delay: 100ms;
+}
+.portal-card-option:nth-child(n + 4) {
+  animation-delay: 150ms;
 }
 
 .portal-card-option:hover {
-  border-color: var(--cc-primary);
+  border-color: var(--cc-border-strong);
   box-shadow: var(--cc-shadow-md);
+  transform: translateY(-2px);
 }
 
-.portal-card-option--selected {
-  border-color: var(--cc-primary);
-  background: var(--cc-primary-subtle);
+.portal-card-option:active {
+  transform: translateY(0) scale(0.99);
 }
 
-.portal-card-option h3 {
-  margin: var(--cc-space-3) 0 var(--cc-space-1);
-  font-size: var(--cc-text-lg);
+.portal-card-option:focus-visible {
+  outline: 2px solid var(--cc-primary-text);
+  outline-offset: 2px;
+}
+
+.portal-card-option__title {
+  font-size: var(--cc-text-xl);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
 }
 
 .portal-card-option p {
   margin: 0;
-  font-size: var(--cc-text-sm);
+  font-size: var(--cc-text-base);
   color: var(--cc-text-secondary);
 }
 
-.portal-step-indicator {
-  display: flex;
-  gap: var(--cc-space-2);
-  margin-bottom: var(--cc-space-6);
+.portal-card-option__arrow {
+  position: absolute;
+  top: var(--cc-space-5);
+  right: var(--cc-space-4);
+  width: 22px;
+  height: 22px;
+  color: var(--cc-text-muted);
+  transition: transform var(--cc-duration-base) var(--cc-ease-out);
 }
 
-.portal-step {
-  flex: 1;
-  height: 4px;
-  border-radius: var(--cc-radius-full);
-  background: var(--cc-border);
-}
-
-.portal-step--active {
-  background: var(--cc-primary);
-}
-
-.portal-step--completed {
-  background: var(--cc-success);
-}
-
-.time-slot-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: var(--cc-space-3);
-}
-
-.time-slot {
-  padding: var(--cc-space-3);
-  text-align: center;
-  background: var(--cc-bg-elevated);
-  border: 1px solid var(--cc-border);
-  border-radius: var(--cc-radius-md);
-  cursor: pointer;
-  transition: all var(--cc-transition);
-  font-family: var(--cc-font-body);
-  font-size: var(--cc-text-sm);
-}
-
-.time-slot:hover:not(:disabled) {
-  border-color: var(--cc-primary);
-  background: var(--cc-primary-subtle);
-}
-
-.time-slot--selected {
-  border-color: var(--cc-primary);
-  background: var(--cc-primary);
-  color: white;
-}
-
-.time-slot:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+.portal-card-option:hover .portal-card-option__arrow {
+  color: var(--cc-text);
+  transform: translateX(3px);
 }
 
 .portal-form {
   display: flex;
   flex-direction: column;
-  gap: var(--cc-space-4);
+  gap: var(--cc-space-5);
 }
 
 .portal-actions {
   display: flex;
   justify-content: space-between;
-  margin-top: var(--cc-space-6);
+  align-items: center;
+  gap: var(--cc-space-3);
+  margin-top: var(--cc-space-4);
+  padding-top: var(--cc-space-6);
+  border-top: 1px solid var(--cc-border);
 }
 
-.confirmation-icon {
-  width: 64px;
-  height: 64px;
-  margin: 0 auto var(--cc-space-4);
-  background: var(--cc-success);
-  border-radius: 50%;
+.portal-actions--start {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.portal-actions--center {
+  justify-content: center;
+  flex-wrap: wrap;
+  border-top: 0;
+}
+
+.portal-muted {
+  margin: 0;
+  color: var(--cc-text-secondary);
+}
+
+.portal-icon {
+  width: 24px;
+  height: 24px;
+  color: var(--cc-primary-text);
+}
+
+.portal-section-title {
+  margin: var(--cc-space-6) 0 0;
+  font-size: var(--cc-text-xl);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--cc-text);
+}
+
+/* Money and counts line up by the decimal. */
+.portal-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The chosen time, echoed under the slot board: a mint row once a time is picked. */
+.portal-selection {
+  margin: 0;
+  font-size: var(--cc-text-base);
+  color: var(--cc-text-secondary);
+}
+
+.portal-selection--set {
   display: flex;
   align-items: center;
-  justify-content: center;
-  color: white;
-  font-size: 32px;
+  gap: var(--cc-space-3);
+  padding: var(--cc-space-3) var(--cc-space-4);
+  font-size: var(--cc-text-lg);
+  font-weight: 550;
+  color: var(--cc-area-frontdesk-ink);
+  background: var(--cc-area-frontdesk);
+  border-radius: var(--cc-radius-lg);
+  animation: portal-selection-in var(--cc-duration-base) var(--cc-ease-out);
+}
+
+.portal-selection--set .portal-icon {
+  width: 22px;
+  height: 22px;
+  color: currentColor;
+}
+
+@keyframes portal-selection-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* Booking confirmation */
+.portal-confirmation {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-space-8);
+}
+
+.portal-confirmation__head {
+  text-align: center;
+}
+
+.portal-confirmation__title {
+  margin: 0 0 var(--cc-space-2);
+  font-size: var(--cc-text-4xl);
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.portal-confirmation__lede {
+  max-width: 48ch;
+  text-wrap: balance;
+  margin: 0 auto;
+  font-size: var(--cc-text-lg);
+  color: var(--cc-text-secondary);
+}
+
+.portal-confirmation__skeleton {
+  width: 100%;
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+/* Paperwork reminder on a visit: a soft amber panel. */
+.cc-card.portal-notice {
+  color: var(--cc-text);
+  background: var(--cc-area-labs-subtle);
+  border: 1px solid var(--cc-area-labs);
+  border-radius: var(--cc-radius-xl);
+}
+
+.portal-checklist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.portal-checklist li {
+  display: flex;
+  align-items: center;
+  gap: var(--cc-space-3);
+  min-height: 56px;
+  font-size: var(--cc-text-base);
+  border-bottom: 1px solid var(--cc-border);
+}
+
+.portal-checklist li:last-child {
+  border-bottom: 0;
+}
+
+.portal-checklist__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  font-size: var(--cc-text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--cc-text-secondary);
+  background: var(--cc-bg-muted);
+  border-radius: var(--cc-radius-full);
+  transition:
+    background var(--cc-transition),
+    color var(--cc-transition);
+}
+
+.portal-checklist__state--done {
+  color: var(--cc-area-frontdesk-ink);
+  background: var(--cc-area-frontdesk);
+}
+
+.portal-checklist__action {
+  margin-left: auto;
+}
+
+/* Primary cell of a clickable table row: the keyboard and screen-reader path to the detail page. */
+.portal-row-link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.portal-row-link:hover,
+.portal-row-link:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Inline badge after a row link (unread count, abnormal flag). */
+.portal-row-link + .cc-badge {
+  margin-left: var(--cc-space-2);
+}
+
+.portal-cell-muted {
+  color: var(--cc-text-secondary);
+  font-size: var(--cc-text-sm);
+}
+
+/* Message thread: the care team's messages are lilac bubbles on the left beside their avatar,
+   the patient's own are evergreen bubbles on the right. */
+.portal-thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-space-5);
+  margin: 0;
+  padding: var(--cc-space-6);
+  list-style: none;
+  background: var(--cc-bg-elevated);
+  border: 1px solid var(--cc-border);
+  border-radius: var(--cc-radius-xl);
+  box-shadow: var(--cc-shadow-sm);
+}
+
+.portal-message {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: var(--cc-space-3);
+  align-self: flex-start;
+  max-width: min(88%, 62ch);
+  animation: portal-rise var(--cc-duration-base) var(--cc-ease-out) both;
+}
+
+.portal-message--mine {
+  grid-template-columns: minmax(0, 1fr);
+  align-self: flex-end;
+  justify-items: end;
+}
+
+.portal-message__bubble {
+  padding: var(--cc-space-3) var(--cc-space-4);
+  color: var(--cc-text);
+  background: var(--cc-area-messages);
+  border-radius: var(--cc-radius-xl) var(--cc-radius-xl) var(--cc-radius-xl) var(--cc-radius-sm);
+}
+
+.portal-message--mine .portal-message__bubble {
+  color: var(--cc-text-inverse);
+  background: var(--cc-primary);
+  border-radius: var(--cc-radius-xl) var(--cc-radius-xl) var(--cc-radius-sm) var(--cc-radius-xl);
+}
+
+.portal-message__meta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--cc-space-1) var(--cc-space-2);
+  margin: 0 0 var(--cc-space-1);
+}
+
+.portal-message__who {
+  font-size: var(--cc-text-sm);
+  font-weight: 650;
+}
+
+.portal-message__time {
+  font-size: var(--cc-text-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--cc-area-messages-ink);
+}
+
+.portal-message--mine .portal-message__time {
+  color: inherit;
+  opacity: 0.85;
+}
+
+.portal-message__body {
+  margin: 0;
+  font-size: var(--cc-text-base);
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.portal-reply {
+  margin-top: var(--cc-space-4);
+}
+
+/* Virtual visit */
+.portal-waiting__status {
+  margin: 0 0 var(--cc-space-5);
+  text-align: center;
+  font-size: var(--cc-text-xl);
+  font-weight: 600;
+}
+
+.portal-video {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--cc-space-3);
+}
+
+.portal-video__tile {
+  margin: 0;
+  display: grid;
+  gap: var(--cc-space-2);
+}
+
+.portal-video__tile video {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--cc-radius-xl);
+  background: var(--cc-sign);
+  object-fit: cover;
+}
+
+.portal-video__tile figcaption {
+  font-size: var(--cc-text-sm);
+  font-weight: 550;
+  color: var(--cc-text-secondary);
+}
+
+.portal-person {
+  display: flex;
+  align-items: center;
+  gap: var(--cc-space-2);
+}
+
+/* Links inside the "before you confirm" alert inherit the alert's text colour. */
+.portal-missing {
+  margin: var(--cc-space-2) 0 0;
+  padding-left: var(--cc-space-5);
+}
+
+.portal-missing a {
+  color: inherit;
+  font-weight: 600;
+  text-underline-offset: 2px;
+}
+
+/* Touch: every control is at least 44px tall. */
+@media (pointer: coarse) {
+  .portal-layout .cc-button,
+  .portal-layout .cc-input,
+  .portal-layout .cc-select,
+  .portal-layout .cc-date-picker__input,
+  .portal-header-button {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 1240px) {
+  .portal-account__name {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .portal-main {
+    padding: var(--cc-space-6) var(--cc-space-4) var(--cc-space-12);
+  }
+
+  .portal-main .cc-page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .portal-account__who {
+    display: none;
+  }
+
+  /* Primary action first and full width, in reach of the thumb. */
+  .portal-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  /* Start-aligned rows list the main action first; keep that order when stacked. */
+  .portal-actions--start {
+    flex-direction: column;
+  }
+
+  .portal-actions > .cc-button {
+    width: 100%;
+  }
+
+  .portal-card-option {
+    min-height: 0;
+    padding: var(--cc-space-4) var(--cc-space-12) var(--cc-space-4) var(--cc-space-4);
+  }
+
+  .portal-confirmation__title {
+    font-size: var(--cc-text-3xl);
+  }
+
+  .portal-thread {
+    padding: var(--cc-space-4);
+  }
+
+  .portal-footer {
+    padding: 0 var(--cc-space-4);
+  }
+
+  .portal-footer__inner {
+    padding: var(--cc-space-5) 0;
+  }
+
+  .portal-footer .portal-footer__meta {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .portal-header-button__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .portal-header-button__icon--narrow {
+    display: block;
+  }
+
+  .portal-header-button--quiet {
+    width: 40px;
+    padding: 0;
+  }
 }

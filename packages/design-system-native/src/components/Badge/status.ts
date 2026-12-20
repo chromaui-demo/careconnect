@@ -1,5 +1,5 @@
-// Kept free of react-native imports so the helpers unit-test under plain Node.
-export type BadgeVariant = 'default' | 'success' | 'warning' | 'error' | 'info' | 'prebooked' | 'in-office' | 'completed' | 'cancelled';
+export type BadgeVariant =
+  'default' | 'success' | 'warning' | 'error' | 'info' | 'prebooked' | 'in-office' | 'completed' | 'cancelled';
 
 /** Maps an appointment status to its badge variant (same as the web design system). */
 export function appointmentStatusBadge(status: string): BadgeVariant {
@@ -12,10 +12,12 @@ export function appointmentStatusBadge(status: string): BadgeVariant {
   return map[status] ?? 'default';
 }
 
-/** `in-office` → `In Office`. */
+/** `in-office` → `In office` (sentence case, like every label in CareConnect). */
 export function formatStatusLabel(status: string): string {
-  return status
-    .split('-')
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(' ');
+  const words = status
+    .split(/[-_\s]+/)
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }

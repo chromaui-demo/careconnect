@@ -1,23 +1,364 @@
+/*
+ * ScheduleCalendar: FullCalendar in the Fresh vocabulary. A white rounded panel; visits are soft
+ * tints of their area's hue with the deep ink for text; headers and the time gutter are quiet
+ * sentence-case labels; today is an ink pill; the "now" line is coral with a round marker.
+ */
 .cc-schedule-calendar {
   --fc-border-color: var(--cc-border);
-  --fc-button-bg-color: var(--cc-primary);
-  --fc-button-border-color: var(--cc-primary);
-  --fc-button-hover-bg-color: var(--cc-primary-dark);
-  --fc-button-hover-border-color: var(--cc-primary-dark);
-  --fc-button-active-bg-color: var(--cc-primary-dark);
-  --fc-today-bg-color: var(--cc-primary-subtle);
+  --fc-page-bg-color: var(--cc-bg-elevated);
+  --fc-neutral-bg-color: var(--cc-bg-muted);
+  --fc-neutral-text-color: var(--cc-text-secondary);
+  --fc-list-event-hover-bg-color: var(--cc-bg-muted);
+  --fc-today-bg-color: color-mix(in srgb, var(--cc-area-frontdesk-subtle) 70%, transparent);
+  --fc-now-indicator-color: var(--cc-accent-light);
   --fc-event-border-color: transparent;
+  --fc-event-text-color: var(--cc-text);
+  --fc-small-font-size: var(--cc-text-xs);
   font-family: var(--cc-font-body);
   font-size: var(--cc-text-sm);
-  border: 1px solid var(--cc-border);
+  color: var(--cc-text);
+  border: 1px solid color-mix(in srgb, var(--cc-border) 70%, transparent);
   border-radius: var(--cc-radius-lg);
   overflow: hidden;
-  padding: var(--cc-space-2);
+  padding: var(--cc-space-5);
+  background: var(--cc-bg-elevated);
+  box-shadow: var(--cc-shadow-sm);
+}
+
+/* Toolbar */
+.cc-schedule-calendar .fc .fc-toolbar.fc-header-toolbar {
+  margin-bottom: var(--cc-space-4);
+  gap: var(--cc-space-3);
+  flex-wrap: wrap;
+}
+
+.cc-schedule-calendar .fc-toolbar-title {
+  font-family: var(--cc-font-display);
+  font-size: var(--cc-text-xl);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--cc-text);
+}
+
+.cc-schedule-calendar .fc .fc-button {
+  height: 2.25rem;
+  padding: 0 var(--cc-space-4);
+  font-family: var(--cc-font-body);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: none;
+  color: var(--cc-text);
+  background: var(--cc-bg-elevated);
+  border: 0;
+  border-radius: var(--cc-radius-full);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cc-border-strong) 45%, var(--cc-border));
+  transition:
+    background-color var(--cc-duration-fast) var(--cc-ease-out),
+    color var(--cc-duration-fast) var(--cc-ease-out),
+    transform var(--cc-duration-fast) var(--cc-ease-out);
+}
+
+.cc-schedule-calendar .fc .fc-button:hover:not(:disabled) {
+  background: var(--cc-bg-muted);
+  color: var(--cc-text);
+}
+
+.cc-schedule-calendar .fc .fc-button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.cc-schedule-calendar .fc .fc-button:focus,
+.cc-schedule-calendar .fc .fc-button:focus-visible {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cc-border-strong) 45%, var(--cc-border));
+}
+
+.cc-schedule-calendar .fc .fc-button:focus-visible {
+  outline: 2px solid var(--cc-primary-text);
+  outline-offset: 2px;
+}
+
+.cc-schedule-calendar .fc .fc-button:disabled {
+  opacity: 1;
+  color: var(--cc-text-muted);
+  background: var(--cc-bg-muted);
+  box-shadow: none;
+}
+
+.cc-schedule-calendar .fc .fc-prev-button,
+.cc-schedule-calendar .fc .fc-next-button {
+  width: 2.25rem;
+  padding: 0;
+}
+
+/* Button groups: prev/next sit apart as round buttons; the view switcher is a segmented pill. */
+.cc-schedule-calendar .fc .fc-toolbar-chunk:first-child .fc-button-group {
+  gap: var(--cc-space-1);
+  margin-right: var(--cc-space-2);
+}
+
+.cc-schedule-calendar .fc .fc-toolbar-chunk:first-child .fc-button-group > .fc-button {
+  border-radius: var(--cc-radius-full);
+  margin-left: 0;
+}
+
+.cc-schedule-calendar .fc .fc-toolbar-chunk:last-child .fc-button-group {
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--cc-radius-full);
+  background: var(--cc-bg);
+}
+
+.cc-schedule-calendar .fc .fc-toolbar-chunk:last-child .fc-button {
+  height: 2rem;
+  border-radius: var(--cc-radius-full);
+  margin-left: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--cc-text-secondary);
+}
+
+.cc-schedule-calendar .fc .fc-toolbar-chunk:last-child .fc-button:hover:not(:disabled) {
+  background: var(--cc-bg-muted);
+  color: var(--cc-text);
+}
+
+.cc-schedule-calendar .fc .fc-button-primary:not(:disabled).fc-button-active,
+.cc-schedule-calendar .fc .fc-button-primary:not(:disabled).fc-button-active:hover,
+.cc-schedule-calendar .fc .fc-toolbar-chunk:last-child .fc-button.fc-button-active,
+.cc-schedule-calendar .fc .fc-toolbar-chunk:last-child .fc-button.fc-button-active:hover {
+  background: var(--cc-text);
+  color: var(--cc-bg-elevated);
+  box-shadow: none;
+}
+
+.cc-schedule-calendar .fc .fc-icon {
+  font-size: 1.1em;
+}
+
+/* Headers and gutter */
+.cc-schedule-calendar .fc-theme-standard .fc-scrollgrid {
+  border-color: var(--cc-border);
+  border-radius: var(--cc-radius-md);
+  overflow: hidden;
+}
+
+.cc-schedule-calendar .fc .fc-col-header-cell {
   background: var(--cc-bg-elevated);
 }
 
-.cc-schedule-calendar .fc-toolbar-title { font-size: var(--cc-text-lg); font-weight: 600; }
-.cc-schedule-calendar .fc-col-header-cell-cushion { color: var(--cc-text-secondary); font-weight: 600; }
+.cc-schedule-calendar .fc-col-header-cell-cushion {
+  display: inline-block;
+  padding: var(--cc-space-2) var(--cc-space-1);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--cc-text-secondary);
+  text-decoration: none;
+}
+
+.cc-schedule-calendar .fc .fc-col-header-cell.fc-day-today .fc-col-header-cell-cushion {
+  margin: 5px 0;
+  padding: 3px var(--cc-space-3);
+  border-radius: var(--cc-radius-full);
+  background: var(--cc-text);
+  color: var(--cc-bg-elevated);
+  font-weight: 600;
+}
+
+.cc-schedule-calendar .fc .fc-timegrid-slot-label-cushion,
+.cc-schedule-calendar .fc .fc-timegrid-axis-cushion {
+  font-size: var(--cc-text-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--cc-text-muted);
+}
+
+.cc-schedule-calendar .fc .fc-timegrid-slot {
+  height: 2.25rem;
+}
+
+.cc-schedule-calendar .fc .fc-timegrid-slot-minor {
+  border-top-style: dotted;
+}
+
+.cc-schedule-calendar .fc-daygrid-day-number {
+  font-size: var(--cc-text-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--cc-text);
+  text-decoration: none;
+}
+
+.cc-schedule-calendar .fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
+  margin: 4px;
+  min-width: 1.75rem;
+  padding: 2px 6px;
+  text-align: center;
+  border-radius: var(--cc-radius-full);
+  background: var(--cc-text);
+  color: var(--cc-bg-elevated);
+  font-weight: 600;
+}
+
 /* FullCalendar fades other-month days with opacity, which drops their numbers
    below 4.5:1; mute them with the token instead. */
-.cc-schedule-calendar .fc-day-other .fc-daygrid-day-top { opacity: 1; color: var(--cc-text-muted); }
+.cc-schedule-calendar .fc-day-other .fc-daygrid-day-top {
+  opacity: 1;
+}
+.cc-schedule-calendar .fc-day-other .fc-daygrid-day-number {
+  color: var(--cc-text-muted);
+}
+
+/* Now line: a 2px coral rule with a round marker at its start. */
+.cc-schedule-calendar .fc .fc-timegrid-now-indicator-line {
+  border-width: 2px 0 0;
+  border-color: var(--cc-accent-light);
+}
+.cc-schedule-calendar .fc .fc-timegrid-now-indicator-line::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: -6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--cc-accent-light);
+  box-shadow: 0 0 0 2px var(--cc-bg-elevated);
+}
+.cc-schedule-calendar .fc .fc-timegrid-now-indicator-arrow {
+  display: none;
+}
+
+/* Events: a soft hue tint with deep ink text. */
+.cc-schedule-calendar .fc .cc-sched-event {
+  --cc-sched-fill: var(--cc-area-clinical);
+  --cc-sched-ink: var(--cc-area-clinical-ink);
+  border: 0;
+  border-radius: var(--cc-radius-sm);
+  background: var(--cc-sched-fill);
+  color: var(--cc-sched-ink);
+  box-shadow: none;
+  cursor: pointer;
+  transition:
+    box-shadow var(--cc-duration-base) var(--cc-ease-out),
+    transform var(--cc-duration-base) var(--cc-ease-out);
+}
+
+.cc-schedule-calendar .fc .cc-sched-event:hover {
+  box-shadow: var(--cc-shadow-md);
+  transform: translateY(-1px);
+}
+
+.cc-schedule-calendar .fc .cc-sched-event:focus-visible {
+  outline: 2px solid var(--cc-primary-text);
+  outline-offset: 1px;
+}
+
+.cc-schedule-calendar .fc .cc-sched-event--frontdesk {
+  --cc-sched-fill: var(--cc-area-frontdesk);
+  --cc-sched-ink: var(--cc-area-frontdesk-ink);
+}
+.cc-schedule-calendar .fc .cc-sched-event--labs {
+  --cc-sched-fill: var(--cc-area-labs);
+  --cc-sched-ink: var(--cc-area-labs-ink);
+}
+.cc-schedule-calendar .fc .cc-sched-event--billing {
+  --cc-sched-fill: var(--cc-area-billing);
+  --cc-sched-ink: var(--cc-area-billing-ink);
+}
+.cc-schedule-calendar .fc .cc-sched-event--messages {
+  --cc-sched-fill: var(--cc-area-messages);
+  --cc-sched-ink: var(--cc-area-messages-ink);
+}
+.cc-schedule-calendar .fc .cc-sched-event--custom {
+  color: var(--cc-text-inverse);
+}
+.cc-schedule-calendar .fc .cc-sched-event--custom .cc-sched-event__inner,
+.cc-schedule-calendar .fc .cc-sched-event--custom .cc-sched-event__detail {
+  color: inherit;
+}
+
+.cc-schedule-calendar .fc-timegrid-event-harness-inset .fc-timegrid-event {
+  box-shadow: 0 0 0 1.5px var(--cc-bg-elevated);
+}
+
+.cc-schedule-calendar .fc-timegrid-event .fc-event-main {
+  padding: 4px 7px;
+}
+
+.cc-sched-event__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--cc-sched-ink, var(--cc-text));
+  line-height: 1.25;
+}
+
+.cc-sched-event__time {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.cc-sched-event__title {
+  font-size: var(--cc-text-xs);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.cc-sched-event__detail {
+  flex-basis: 100%;
+  font-size: var(--cc-text-xs);
+  color: inherit;
+  opacity: 0.85;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Month view: the visit as a small tinted chip. */
+.cc-schedule-calendar .fc-daygrid-event.cc-sched-event {
+  padding: 1px 6px;
+  margin-top: 2px;
+}
+.cc-schedule-calendar .fc-daygrid-dot-event .fc-daygrid-event-dot {
+  display: none;
+}
+.cc-schedule-calendar .fc-daygrid-event .cc-sched-event__inner {
+  flex-wrap: nowrap;
+}
+.cc-schedule-calendar .fc-daygrid-event .cc-sched-event__detail {
+  display: none;
+}
+
+.cc-schedule-calendar .fc .fc-scroller::-webkit-scrollbar {
+  width: 8px;
+}
+
+/* Short visits (FullCalendar marks them) keep to one line: time and name only. */
+.cc-schedule-calendar .fc .cc-sched-event .fc-event-main {
+  overflow: hidden;
+}
+.cc-schedule-calendar .fc-timegrid-event-short .fc-event-main {
+  padding: 1px 7px;
+}
+.cc-schedule-calendar .fc-timegrid-event-short .cc-sched-event__inner {
+  flex-wrap: nowrap;
+}
+.cc-schedule-calendar .fc-timegrid-event-short .cc-sched-event__time {
+  flex: none;
+  white-space: nowrap;
+}
+.cc-schedule-calendar .fc-timegrid-event-short .cc-sched-event__title {
+  min-width: 0;
+}
+.cc-schedule-calendar .fc-timegrid-event-short .cc-sched-event__detail {
+  display: none;
+}

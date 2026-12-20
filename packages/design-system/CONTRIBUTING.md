@@ -149,7 +149,7 @@ Doctor and the upload step. Vitest has its own Chromatic project, token
 and baseline.
 TurboSnap uses Vite's module graph (`turboSnap: true` on the plugin), so a PR
 re-snapshots only the tests whose imports changed; a change under
-`src/styles/` or to the setup file forces a full run.
+`src/styles/`, to the design tokens or to the setup file forces a full run.
 
 ### Secrets
 
@@ -171,9 +171,12 @@ means when you change this package:
   so the Storybook **Design** tab shows the Figma frame. New stories follow the
   same pattern; the Figma URLs live in one place,
   [`src/figma/links.json`](src/figma/links.json), keyed by story title.
-- `src/styles/tokens.css` is exported to [`src/figma/tokens.json`](src/figma/tokens.json)
-  (W3C DTCG) for Figma's variable import. After editing tokens run
-  `npm run tokens:export` — `npm test` fails while the JSON is stale.
+- The tokens come from [`packages/design-tokens`](../design-tokens):
+  `tokens.json` is the source, and `npm run tokens` at the repo root generates
+  `tokens.css` for the web and the native token module from it. The CSS is
+  then exported to [`src/figma/tokens.json`](src/figma/tokens.json) (W3C DTCG)
+  for Figma's variable import: after a token change run `npm run tokens`, then
+  `npm run tokens:export` here. `npm test` fails while either output is stale.
 - The `Foundations/Tokens` stories render that JSON, so token changes show up
   as Chromatic diffs.
 
@@ -190,11 +193,17 @@ the contract for apps consuming the library at runtime, not for building it.
 
 ## Component conventions
 
+The library holds reusable controls. Workflow components that only one app
+uses (the EHR's patient banner, timeline, vital signs and appointment rows, the
+portal's appointment summary card) live in that app's `src/components/`, with their stories in
+the app's own Storybook.
+
 - One directory per component under `src/components/`, holding the component,
   its `.css`, its `.stories.tsx`, and any `.test.tsx` / `.visual.test.tsx`.
 - Export it from [`src/index.ts`](src/index.ts) — that barrel is the package's
   only public surface.
-- Style with the `--cc-*` design tokens from `src/styles/` rather than literal
+- Style with the `--cc-*` design tokens from
+  [`@careconnect/design-tokens`](../design-tokens/tokens.css) rather than literal
   colors or sizes, so themes and the Chromatic baselines stay coherent. For
   colored text use the `-text` tokens (`--cc-error-text`, not `--cc-error`) and
   for tinted backgrounds the `-subtle` ones: they keep WCAG AA contrast in both

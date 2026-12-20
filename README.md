@@ -36,7 +36,7 @@ To find the current version of any piece, check [GitHub Releases](https://github
 
 ## Architecture
 
-CareConnect is an npm workspaces monorepo. A single Express REST API serves every frontend and persists to SQLite. The staff EHR (which includes a role-gated Billing section) and the Patient Portal both authenticate with JWTs.
+CareConnect is an npm workspaces monorepo. A single Express REST API serves every frontend and persists to SQLite. The staff EHR (which includes a role-gated Billing section) and the Patient Portal each sign in to their own server-side session, held in an HttpOnly cookie (`cc_ehr`, `cc_portal`); the mobile app gets a bearer token for a patient session. Every request names its client in the `X-CareConnect-Client` header. Sessions live in the API's memory, so restarting the API signs everyone out.
 
 ```
 ┌───────────────────────────────────────────────┐
@@ -69,8 +69,9 @@ In production, nginx serves the frontend builds and proxies `/api/` to the API, 
 | `@careconnect/types` | Shared TypeScript types and intake questionnaire schemas |
 | `@careconnect/api-client` | Fetch wrapper and WebRTC helper used by the frontends |
 | `@careconnect/mock-data` | Legacy static data; the API has replaced it in most flows |
-| `@careconnect/design-system` | UI components, design tokens, and Storybook (see [Design System](#design-system)) |
+| `@careconnect/design-system` | UI components and Storybook (see [Design System](#design-system)) |
 | `@careconnect/design-system-native` | React Native components on the same tokens (see [Mobile app](#mobile-app)) |
+| `@careconnect/design-tokens` | The design tokens both design systems use: `tokens.json` generates the web CSS and the native module (`npm run tokens`) |
 
 ---
 
@@ -93,8 +94,9 @@ In production the frontends are served on ports 80, 443, or 8080 depending on th
 | Email | Name | Role |
 |---|---|---|
 | `admin@se-tools.net` | Admin User | Administrator |
-| `dr.chen@se-tools.net` | Sarah Chen | Provider |
-| `dr.torres@se-tools.net` | Michael Torres | Provider |
+| `dr.chen@se-tools.net` | Maya Chen (family medicine) | Provider |
+| `dr.torres@se-tools.net` | Samuel Okafor (cardiology; the login predates the rename) | Provider |
+| `dr.raman@se-tools.net` | Priya Raman (endocrinology) | Provider |
 | `staff@se-tools.net` | Lisa Wong | Staff |
 | `billing@se-tools.net` | Rita Alvarez | Billing |
 | `manager@se-tools.net` | James Patel | Manager |
@@ -118,7 +120,7 @@ Patients see only their own visits, paperwork, and telemed sessions. The same ac
 - **Services:** Urgent Care, Virtual Visit, Follow-up, Annual Physical
 - **Appointments:** roughly a dozen patients across the prebooked, in-office, completed, and cancelled statuses
 - **Questionnaires:** contact information, medical history, insurance, consent
-- **Insurance payers:** Blue Cross Blue Shield, Aetna
+- **Insurance payers:** fictional plans such as Lakeshore Health Plan and Prairie Mutual Health
 - **Billing, fax, and lab inbox samples:** added by migrations when the API starts
 
 ### Database location
@@ -177,7 +179,7 @@ npm install
 npm run build --workspace=@careconnect/types   # required by the API
 npm run ds:build                                # required by EHR and Portal, which import the library's dist/
 
-# Terminal 1: the API needs a JWT secret and database path in its environment
+# Terminal 1: the API needs its database path in its environment
 set -a && source deploy/runtime/careconnect-api.env && set +a
 npm run api:dev
 
@@ -186,7 +188,9 @@ npm run ehr:dev       # http://localhost:4000
 npm run portal:dev    # http://localhost:4001
 ```
 
-The `deploy/runtime/careconnect-api.env` file is written by `deploy/install.sh --local`. If you skipped the installer, run it once, or create the file yourself with `NODE_ENV`, `PORT`, `CARECONNECT_DATA_DIR`, and `JWT_SECRET`.
+The `deploy/runtime/careconnect-api.env` file is written by `deploy/install.sh --local`. If you skipped the installer, run it once, or create the file yourself with `NODE_ENV`, `PORT` and `CARECONNECT_DATA_DIR`. (Older env files also hold a `JWT_SECRET`; the API no longer reads it.)
+
+Or start everything at once: `npm run dev` builds the shared packages, then runs the API on `:5000` (override with `PORT`), the EHR on `:4000` and the Portal on `:4001`, and stops all three together.
 
 The per-app `*:dev` scripts call each workspace directly and bypass Nx, so they do not rebuild `@careconnect/types` or the design system for you. After changing a component, run `npm run ds:build` (or keep `npm run storybook` open and iterate there); after changing shared types, run `npm run build --workspace=@careconnect/types`.
 
@@ -237,6 +241,7 @@ careconnect/
 ├── packages/
 │   ├── design-system/    # UI component library + Storybook
 │   ├── design-system-native/ # React Native components on the same tokens
+│   ├── design-tokens/    # tokens.json → web tokens.css + native tokens (npm run tokens)
 │   ├── types/            # Shared types + questionnaire schemas
 │   ├── api-client/       # API client + WebRTC helper
 │   └── mock-data/        # Legacy static demo data
@@ -263,13 +268,15 @@ careconnect/
 
 ## Design System
 
-The design system lives at [`packages/design-system`](packages/design-system) as the private workspace package `@careconnect/design-system`. It ships roughly forty components, spanning form controls, layout, navigation, data display (Table, DataGrid, charts), and clinical widgets such as PatientBanner, VitalSigns, and ScheduleCalendar. The export barrel in [`packages/design-system/src/index.ts`](packages/design-system/src/index.ts) is the authoritative list; Storybook documents each one with healthcare-specific examples.
+The design system lives at [`packages/design-system`](packages/design-system) as the private workspace package `@careconnect/design-system`. It ships the reusable controls: form controls, layout, navigation, data display (Table, DataGrid, charts) and scheduling (ScheduleCalendar). Workflow components that one app owns, such as the EHR's PatientBanner and VitalSigns, live in that app and are documented in its own Storybook (`npm run storybook:ehr`, `npm run storybook:portal`). The export barrel in [`packages/design-system/src/index.ts`](packages/design-system/src/index.ts) is the authoritative list; Storybook documents each one with healthcare-specific examples.
 
 | Token | Value |
 |---|---|
-| Primary | Teal `#0D7377` |
-| Accent | Coral `#E07A5F` |
-| Typeface | Instrument Sans |
+| Primary | Deep green `#0E4D3C` |
+| Accent | Rust `#C2461F` |
+| Typeface | Figtree (Geist Mono for identifiers) |
+
+The tokens live in [`packages/design-tokens/tokens.json`](packages/design-tokens/tokens.json); edit them there and run `npm run tokens`.
 
 ```bash
 npm run storybook        # browse the components at http://localhost:6006
@@ -291,7 +298,7 @@ Because npm links the workspace locally, `npm run build` builds the library befo
 
 ## Mobile app
 
-[`apps/portal-mobile`](apps/portal-mobile) is the patient portal as an [Expo](https://expo.dev) (React Native) app for iOS and Android. It talks to the same API through `@careconnect/api-client` and is built from [`@careconnect/design-system-native`](packages/design-system-native), whose tokens mirror the web design system's `tokens.css` (a unit test fails if they drift). The first version covers sign-in, home, visits (list, detail, check-in, cancel), secure messages (inbox, thread, reply), and the full booking flow from visit details to confirmation.
+[`apps/portal-mobile`](apps/portal-mobile) is the patient portal as an [Expo](https://expo.dev) (React Native) app for iOS and Android. It talks to the same API through `@careconnect/api-client` and is built from [`@careconnect/design-system-native`](packages/design-system-native), which shares the web design system's tokens through `@careconnect/design-tokens` (a unit test fails if they drift). The first version covers sign-in, home, visits (list, detail, check-in, cancel), secure messages (inbox, thread, reply), and the full booking flow from visit details to confirmation.
 
 ```bash
 npm run api:dev                                            # API on :5000

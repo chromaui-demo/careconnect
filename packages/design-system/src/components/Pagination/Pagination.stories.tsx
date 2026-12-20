@@ -9,7 +9,7 @@ export default meta;
 type Story = StoryObj<typeof Pagination>;
 
 export const ClaimsList: Story = {
-  render: () => {
+  render: function Render() {
     const [page, setPage] = useState(2);
     return <Pagination page={page} totalPages={8} onPageChange={setPage} />;
   },
@@ -25,7 +25,7 @@ export const Active: Story = {
 
 // Interaction test: Next reaches the last page.
 export const NextToLastPage: Story = {
-  render: () => {
+  render: function Render() {
     const [page, setPage] = useState(7);
     return <Pagination page={page} totalPages={8} onPageChange={setPage} />;
   },

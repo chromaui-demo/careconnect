@@ -1,7 +1,29 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, type Appointment, type PaperworkProgress } from '@careconnect/api-client';
-import { Badge, Button, Card, CardContent, appointmentStatusBadge, formatStatusLabel } from '@careconnect/design-system';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  appointmentStatusBadge,
+  formatStatusLabel,
+  PageLoading,
+} from '@careconnect/design-system';
+import { LoadError } from '../components/LoadError';
+import { PortalPage } from '../components/PortalPage';
+import { visitPlace } from '../lib/visit';
+import { errorMessage } from '../lib/errors';
+
+const when = new Intl.DateTimeFormat('en-US', {
+  weekday: 'long',
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+});
 
 export function VisitDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -9,27 +31,43 @@ export function VisitDetailPage() {
   const [appt, setAppt] = useState<Appointment | null>(null);
   const [paperwork, setPaperwork] = useState<PaperworkProgress | null>(null);
   const [loading, setLoading] = useState('');
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     if (!id) return;
-    api.getAppointment(id).then(setAppt);
-    api.getPaperwork(id).then(setPaperwork).catch(() => {});
+    setLoadError(null);
+    api
+      .getAppointment(id)
+      .then(setAppt)
+      .catch((e) => setLoadError(errorMessage(e)));
+    // Paperwork is optional: a visit without forms simply shows none.
+    api
+      .getPaperwork(id)
+      .then(setPaperwork)
+      .catch(() => setPaperwork(null));
   }, [id]);
+
+  useEffect(load, [load]);
 
   const run = async (action: string, fn: () => Promise<unknown>) => {
     setLoading(action);
+    setActionError(null);
     try {
       await fn();
       if (id) {
         setAppt(await api.getAppointment(id));
-        setPaperwork(await api.getPaperwork(id));
+        setPaperwork(await api.getPaperwork(id).catch(() => null));
       }
+    } catch (e) {
+      setActionError(errorMessage(e));
     } finally {
       setLoading('');
     }
   };
 
-  if (!appt) return <p>Loading visit...</p>;
+  if (loadError) return <LoadError what="this visit" message={loadError} onRetry={load} />;
+  if (!appt) return <PageLoading label="Loading your visit…" />;
 
   const isVirtual = appt.serviceMode === 'virtual';
   const canCheckIn = appt.status === 'prebooked' && !isVirtual;
@@ -37,73 +75,92 @@ export function VisitDetailPage() {
   const canCancel = appt.status === 'prebooked';
   const canReschedule = appt.status === 'prebooked';
 
+  const paperworkDue = !!paperwork && !paperwork.complete && appt.status === 'prebooked';
+
   return (
-    <>
-      <Button variant="ghost" onClick={() => navigate('/visits')} style={{ marginBottom: 16 }}>← My Visits</Button>
-      <h1 style={{ fontSize: 'var(--cc-text-2xl)' }}>{appt.reasonForVisit}</h1>
-      <p style={{ color: 'var(--cc-text-secondary)' }}>
-        {new Date(appt.scheduledTime).toLocaleString()} · {appt.provider} · {appt.location}
-      </p>
-      <div style={{ marginBottom: 24 }}>
+    <PortalPage
+      breadcrumbs={[{ label: 'My visits', href: '/visits' }, { label: 'Visit' }]}
+      title={appt.reasonForVisit}
+      subtitle={`${when.format(new Date(appt.scheduledTime))} · ${appt.provider} · ${visitPlace(appt)}`}
+    >
+      <div>
         <Badge variant={appointmentStatusBadge(appt.status)} dot>
           {formatStatusLabel(appt.status)}
         </Badge>
       </div>
 
-      {paperwork && !paperwork.complete && appt.status === 'prebooked' && (
-        <Card padding="lg" elevated style={{ marginBottom: 16, borderLeft: '4px solid var(--cc-warning)' }}>
-          <CardContent>
-            <strong>Intake paperwork incomplete ({paperwork.percent}%)</strong>
-            <p style={{ margin: '8px 0 16px', color: 'var(--cc-text-secondary)' }}>
-              Complete all forms before your visit for faster check-in.
-            </p>
-            <Button variant="accent" onClick={() => navigate(`/visits/${id}/paperwork`)}>
-              Complete Paperwork
-            </Button>
+      {actionError && (
+        <Alert variant="error" title="That didn’t go through" onDismiss={() => setActionError(null)}>
+          {actionError}
+        </Alert>
+      )}
+
+      {paperworkDue && (
+        <Card padding="lg" className="portal-notice">
+          <CardContent className="cc-stack cc-stack--sm">
+            <strong>Intake paperwork {paperwork?.percent ?? 0}% complete</strong>
+            <p className="portal-muted">Complete all forms before your visit for faster check-in.</p>
+            <div>
+              <Button variant="accent" onClick={() => navigate(`/visits/${id}/paperwork`)}>
+                Complete paperwork
+              </Button>
+            </div>
           </CardContent>
         </Card>
       )}
 
-      {paperwork?.complete && (
-        <Card padding="md" style={{ marginBottom: 16 }}>
-          <CardContent>✓ All intake paperwork complete</CardContent>
-        </Card>
-      )}
-
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+      <div className="portal-actions portal-actions--start">
         {canCheckIn && (
-          <Button variant="primary" loading={loading === 'checkin'} onClick={() => run('checkin', () => api.checkIn(id!))}>
-            Check In
+          <Button
+            variant="primary"
+            loading={loading === 'checkin'}
+            onClick={() => run('checkin', () => api.checkIn(id!))}
+          >
+            Check in
           </Button>
         )}
         {canTelemed && (
           <Button variant="accent" onClick={() => navigate(`/visits/${id}/telemed/waiting`)}>
-            Join Virtual Visit
+            Join virtual visit
           </Button>
         )}
         {canReschedule && (
-          <Button variant="secondary" onClick={() => navigate(`/visits/${id}/reschedule`)}>Reschedule</Button>
-        )}
-        {canCancel && (
-          <Button variant="ghost" loading={loading === 'cancel'} onClick={() => run('cancel', () => api.cancelAppointment(id!))}>
-            Cancel Visit
+          <Button variant="secondary" onClick={() => navigate(`/visits/${id}/reschedule`)}>
+            Reschedule
           </Button>
         )}
-        {paperwork && (
-          <Button variant="secondary" onClick={() => navigate(`/visits/${id}/paperwork`)}>View Paperwork</Button>
+        {paperwork && !paperworkDue && (
+          <Button variant="secondary" onClick={() => navigate(`/visits/${id}/paperwork`)}>
+            View paperwork
+          </Button>
+        )}
+        {canCancel && (
+          <Button variant="ghost" onClick={() => navigate(`/visits/${id}/cancel`)}>
+            Cancel visit
+          </Button>
         )}
       </div>
 
       {paperwork && (
-        <Card padding="lg" style={{ marginTop: 24 }}>
+        <Card padding="lg">
           <CardContent>
-            <h3>Paperwork Steps</h3>
-            <ul style={{ lineHeight: 2 }}>
+            <h2 className="portal-section-title">Paperwork</h2>
+            <ul className="portal-checklist">
               {paperwork.steps.map((s) => (
                 <li key={s.id}>
-                  {s.completed ? '✓' : '○'} {s.title}
+                  <span>{s.title}</span>
+                  <span className={`portal-checklist__state${s.completed ? ' portal-checklist__state--done' : ''}`}>
+                    {s.completed ? 'Done' : 'To do'}
+                  </span>
                   {!s.completed && (
-                    <Button size="sm" variant="ghost" onClick={() => navigate(`/visits/${id}/paperwork/${s.slug}`)}>Start</Button>
+                    <Button
+                      className="portal-checklist__action"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => navigate(`/visits/${id}/paperwork/${s.slug}`)}
+                    >
+                      Start
+                    </Button>
                   )}
                 </li>
               ))}
@@ -111,6 +168,6 @@ export function VisitDetailPage() {
           </CardContent>
         </Card>
       )}
-    </>
+    </PortalPage>
   );
 }

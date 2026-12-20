@@ -1,20 +1,139 @@
+/*
+ * Modal: a soft rounded panel (20px) over an ink scrim at 40%. It scales in from 0.98 while the
+ * scrim fades. Sentence-case title, a quiet description, actions in a light footer.
+ */
 .cc-modal-backdrop {
-  position: fixed; inset: 0; z-index: 1000;
-  display: flex; align-items: center; justify-content: center;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: var(--cc-space-4);
-  background: rgba(26, 35, 50, 0.45);
+  background: color-mix(in srgb, var(--cc-sign) 40%, transparent);
+  animation: cc-modal-scrim var(--cc-duration-base) var(--cc-ease-out) both;
 }
 .cc-modal {
-  width: 100%; max-height: 90vh; overflow: auto;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 90vh;
+  overflow: auto;
   background: var(--cc-bg-elevated);
-  border-radius: var(--cc-radius-lg);
+  border: 1px solid color-mix(in srgb, var(--cc-border) 70%, transparent);
+  border-radius: var(--cc-radius-xl);
   box-shadow: var(--cc-shadow-lg);
+  animation: cc-pop-in var(--cc-duration-base) var(--cc-ease-out) both;
 }
-.cc-modal--sm { max-width: 400px; }
-.cc-modal--md { max-width: 520px; }
-.cc-modal--lg { max-width: 720px; }
-.cc-modal__header { display: flex; align-items: center; justify-content: space-between; padding: var(--cc-space-5); border-bottom: 1px solid var(--cc-border); }
-.cc-modal__title { margin: 0; font-size: var(--cc-text-lg); }
-.cc-modal__close { border: none; background: transparent; font-size: 1.5rem; cursor: pointer; color: var(--cc-text-muted); line-height: 1; }
-.cc-modal__body { padding: var(--cc-space-5); color: var(--cc-text-secondary); font-size: var(--cc-text-sm); }
-.cc-modal__footer { display: flex; justify-content: flex-end; gap: var(--cc-space-3); padding: var(--cc-space-4) var(--cc-space-5); border-top: 1px solid var(--cc-border); }
+.cc-modal--sm {
+  max-width: 420px;
+}
+.cc-modal--md {
+  max-width: 560px;
+}
+.cc-modal--lg {
+  max-width: 760px;
+}
+.cc-modal__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--cc-space-4);
+  margin: 0 var(--cc-space-6);
+  padding: var(--cc-space-6) 0 0;
+}
+.cc-modal__heading {
+  min-width: 0;
+  padding-top: 4px;
+}
+.cc-modal__title {
+  margin: 0;
+  font-family: var(--cc-font-display);
+  font-size: var(--cc-text-2xl);
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--cc-text);
+}
+.cc-modal__description {
+  margin: var(--cc-space-1) 0 0;
+  font-size: var(--cc-text-sm);
+  color: var(--cc-text-secondary);
+}
+.cc-modal__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-right: calc(-1 * var(--cc-space-2));
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  color: var(--cc-text-secondary);
+  transition:
+    background-color var(--cc-duration-fast) var(--cc-ease-out),
+    color var(--cc-duration-fast) var(--cc-ease-out);
+}
+.cc-modal__close:focus-visible {
+  border-radius: 50%;
+}
+.cc-modal__close:hover {
+  color: var(--cc-text);
+  background: var(--cc-bg-muted);
+}
+.cc-modal__body {
+  padding: var(--cc-space-4) var(--cc-space-6) var(--cc-space-6);
+  color: var(--cc-text);
+  font-size: var(--cc-text-base);
+  line-height: 1.5;
+}
+.cc-modal__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--cc-space-2);
+  margin-top: auto;
+  padding: var(--cc-space-4) var(--cc-space-6);
+  background: color-mix(in srgb, var(--cc-bg) 60%, var(--cc-bg-elevated));
+  border-top: 1px solid var(--cc-border);
+}
+.cc-modal:focus {
+  outline: none;
+}
+.cc-modal__footer--discard {
+  align-items: center;
+  background: var(--cc-accent-subtle);
+  animation: cc-fade-in var(--cc-duration-base) var(--cc-ease-out) both;
+}
+.cc-modal__discard-text {
+  margin: 0 auto 0 0;
+  font-size: var(--cc-text-sm);
+  font-weight: 600;
+  color: var(--cc-text);
+}
+
+@keyframes cc-modal-scrim {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .cc-modal__header {
+    margin: 0 var(--cc-space-4);
+  }
+  .cc-modal__body {
+    padding-inline: var(--cc-space-4);
+  }
+  .cc-modal__footer {
+    flex-wrap: wrap;
+    padding-inline: var(--cc-space-4);
+  }
+}
+
+[data-theme='dark'] .cc-modal-backdrop {
+  background: color-mix(in srgb, var(--cc-sign) 65%, transparent);
+}

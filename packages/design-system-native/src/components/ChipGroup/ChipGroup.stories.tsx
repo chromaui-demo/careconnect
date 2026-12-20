@@ -17,7 +17,7 @@ export const NoneSelected: Story = {};
 export const Selected: Story = { args: { value: 'Fever' } };
 
 export const Interactive: Story = {
-  render: (args) => {
+  render: function Render(args) {
     const [value, setValue] = useState<string | null>(null);
     return <ChipGroup {...args} value={value} onChange={setValue} />;
   },

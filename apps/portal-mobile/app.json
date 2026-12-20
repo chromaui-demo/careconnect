@@ -10,7 +10,7 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#F8FAFB"
+      "backgroundColor": "#F4F5F0"
     },
     "ios": {
       "bundleIdentifier": "com.careconnect.portal",
@@ -19,14 +19,14 @@
     "android": {
       "package": "com.careconnect.portal",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4F4",
+        "backgroundColor": "#0E4D3C",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
     },
-    "plugins": ["expo-router", "expo-secure-store"],
+    "plugins": ["expo-router", "expo-secure-store", "expo-font", "expo-splash-screen"],
     "experiments": {
       "typedRoutes": false
     }

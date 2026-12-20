@@ -5,9 +5,16 @@ import { expect } from 'storybook/test';
 import { LoginScreen } from './LoginScreen';
 import { figmaDesign } from '../../figma/links';
 import { allModes } from '../../../.storybook/modes';
+// A licensed stand-in photo from the portal app, served to Storybook only (see staticDirs in
+// .storybook/main.ts; provenance in clinic-lobby.jpg.json beside it). The design system ships no
+// photos of its own; apps pass theirs through the `image` prop.
+const LOBBY = {
+  src: 'photos/clinic-lobby.jpg',
+  alt: 'A bright, quiet clinic lounge with sofas, plants and tall windows',
+};
 
 // Fixed versions, not the live package.json ones: a release bumps those, and
-// every snapshot of the version line would change with no change to the UI.
+// the sample version stays independent of workspace releases.
 const APP_VERSION = '1.4.0';
 const DESIGN_SYSTEM_VERSION = '2.1.0';
 
@@ -42,18 +49,12 @@ function LoginScreenDemo({
   return (
     <LoginScreen
       productName="CareConnect"
-      productLabel="PATIENT PORTAL"
-      headline="Your health."
-      headlineHighlight="Your way."
-      description="View test results, request appointments, message your care team, and manage your health all in one place."
-      stats={[
-        { value: '1,240+', label: 'Patients' },
-        { value: '48', label: 'Providers' },
-        { value: '10', label: 'Departments' },
-      ]}
-      complianceNote="HIPAA Compliant · SOC 2 Type II · HL7 FHIR R4"
-      formTitle="CareConnect"
-      formSubtitle="Patient Portal"
+      productLabel="Patient portal"
+      headline="Your care team,"
+      headlineHighlight="one sign-in away."
+      description="See test results, book visits, message your care team and pay bills in one place."
+      formTitle="Welcome back"
+      formSubtitle="Sign in to your patient portal."
       email={email}
       onEmailChange={setEmail}
       password={password}
@@ -61,14 +62,14 @@ function LoginScreenDemo({
       error={error}
       loading={loading}
       demoHint="demo.user@example.com / SampleDemoPass1!"
-      footerNote="Demo environment — For demonstration purposes"
+      footerNote="Demo environment. Sample data only."
       onSubmit={(e) => {
         e.preventDefault();
         setLoading(true);
         setError('');
         window.setTimeout(() => {
           setLoading(false);
-          if (!email || !password) setError('Invalid username or password');
+          if (!email || !password) setError('Enter your email address and password.');
         }, 600);
       }}
       {...props}
@@ -79,9 +80,8 @@ function LoginScreenDemo({
 export const Portal: Story = {
   render: () => (
     <LoginScreenDemo
-      productLabel="PATIENT PORTAL"
+      image={LOBBY}
       email="demo.user@example.com"
-      formSubtitle="Patient Portal"
       demoHint="demo.user@example.com / SampleDemoPass1!"
       appVersion={APP_VERSION}
       designSystemVersion={DESIGN_SYSTEM_VERSION}
@@ -92,16 +92,14 @@ export const Portal: Story = {
 export const EHR: Story = {
   render: () => (
     <LoginScreenDemo
-      productLabel="CLINICAL EHR"
-      headline="Better care."
-      headlineHighlight="Every shift."
-      description="Document encounters, manage orders, review labs, and coordinate care across your department."
-      stats={[
-        { value: '320+', label: 'Active visits' },
-        { value: '48', label: 'Providers' },
-        { value: '6', label: 'Locations' },
-      ]}
-      formSubtitle="Staff Sign In"
+      productLabel="Clinical EHR"
+      headline="Today's clinic,"
+      headlineHighlight="at a glance."
+      description="Tracking board, charts, orders, labs and billing for clinic staff."
+      image={LOBBY}
+      primaryHeading="form"
+      formTitle="Sign in to CareConnect EHR"
+      formSubtitle="Use your clinic staff account."
       email="demo.user@example.com"
       demoHint="demo.user@example.com / SampleDemoPass1!"
       appVersion={APP_VERSION}
@@ -113,17 +111,12 @@ export const EHR: Story = {
 export const Billing: Story = {
   render: () => (
     <LoginScreenDemo
-      productLabel="REVENUE CYCLE"
-      headline="Claims clarity."
-      headlineHighlight="Faster cash."
-      description="Work queues, ERA matching, claim edits, and AR — unified for your billing team."
-      stats={[
-        { value: '2.4k', label: 'Open claims' },
-        { value: '98%', label: 'Clean rate' },
-        { value: '12', label: 'Payers' },
-      ]}
-      formTitle="CareConnect"
-      formSubtitle="Billing Sign In"
+      productLabel="Revenue cycle"
+      headline="Billing work queues"
+      headlineHighlight=""
+      description="Work queues, ERA matching, claim edits and AR for your billing team."
+      formTitle="Sign in to billing"
+      formSubtitle="Use your billing team account."
       email="demo.user@example.com"
       demoHint="demo.user@example.com / SampleDemoPass1!"
     />
@@ -131,22 +124,21 @@ export const Billing: Story = {
 };
 
 export const WithError: Story = {
-  render: () => <LoginScreenDemo error="Invalid username or password" />,
+  render: () => <LoginScreenDemo error="That email and password don't match. Check both and try again." />,
 };
 
 export const Loading: Story = {
   render: () => <LoginScreenDemo loading />,
 };
 
-// Interaction tests: run by `npm run test:stories` locally and by Chromatic on every build.
 export const EmptySubmitShowsError: Story = {
   render: () => <LoginScreenDemo />,
   play: async ({ canvas, userEvent }) => {
     await userEvent.clear(canvas.getByLabelText('Email address'));
     await userEvent.clear(canvas.getByLabelText('Password'));
-    await userEvent.click(canvas.getByRole('button', { name: /Sign In/ }));
+    await userEvent.click(canvas.getByRole('button', { name: /Sign in/ }));
     await expect(await canvas.findByRole('alert', {}, { timeout: 3000 })).toHaveTextContent(
-      'Invalid username or password',
+      'Enter your email address and password.',
     );
   },
 };
@@ -171,4 +163,14 @@ export const PortalEmailIsEditable: Story = {
     await userEvent.type(email, 'billing@example.com');
     await expect(email).toHaveValue('billing@example.com');
   },
+};
+
+/** Without an `image` the panel carries the headline alone; nothing is drawn in place of a photo. */
+export const WithoutPhoto: Story = {
+  render: () => <LoginScreenDemo />,
+};
+
+export const Narrow: Story = {
+  ...Portal,
+  globals: { viewport: { value: 'mobile', isRotated: false } },
 };

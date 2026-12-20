@@ -1,0 +1,122 @@
+/* Visit history: a quiet vertical line with small hue tiles; time and area in a light meta row. */
+.cc-timeline {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cc-timeline__item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: var(--cc-space-3);
+  padding-bottom: var(--cc-space-5);
+}
+
+.cc-timeline__item:last-child {
+  padding-bottom: 0;
+}
+
+/* The connecting line runs from under one tile to the next. */
+.cc-timeline__item:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 32px;
+  bottom: 4px;
+  left: 13.5px;
+  width: 1px;
+  background: var(--cc-border);
+}
+
+.cc-timeline__marker {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--cc-radius-md);
+  color: var(--cc-text-secondary);
+  background: var(--cc-bg-muted);
+}
+
+.cc-timeline__marker svg {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cc-timeline__item--frontdesk .cc-timeline__marker {
+  color: var(--cc-area-frontdesk-ink);
+  background: var(--cc-area-frontdesk-subtle);
+}
+.cc-timeline__item--clinical .cc-timeline__marker {
+  color: var(--cc-area-clinical-ink);
+  background: var(--cc-area-clinical-subtle);
+}
+.cc-timeline__item--labs .cc-timeline__marker {
+  color: var(--cc-area-labs-ink);
+  background: var(--cc-area-labs-subtle);
+}
+.cc-timeline__item--billing .cc-timeline__marker {
+  color: var(--cc-area-billing-ink);
+  background: var(--cc-area-billing-subtle);
+}
+.cc-timeline__item--messages .cc-timeline__marker {
+  color: var(--cc-area-messages-ink);
+  background: var(--cc-area-messages-subtle);
+}
+
+.cc-timeline__system-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--cc-radius-full);
+  background: var(--cc-text-muted);
+}
+
+.cc-timeline__content {
+  min-width: 0;
+  padding-top: 3px;
+}
+
+.cc-timeline__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--cc-space-2);
+  font-size: var(--cc-text-xs);
+  color: var(--cc-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cc-timeline__meta time {
+  color: var(--cc-text-secondary);
+  font-weight: 500;
+}
+
+.cc-timeline__area::before {
+  content: '·';
+  margin-right: var(--cc-space-2);
+}
+
+.cc-timeline__badge {
+  padding: 1px 8px;
+  font-size: var(--cc-text-xs);
+  font-weight: 600;
+  color: var(--cc-primary-text);
+  background: var(--cc-primary-subtle);
+  border-radius: var(--cc-radius-full);
+}
+
+.cc-timeline__title {
+  margin: 2px 0 0;
+  font-size: var(--cc-text-sm);
+  font-weight: 600;
+  color: var(--cc-text);
+}
+
+.cc-timeline__description {
+  margin: 2px 0 0;
+  font-size: var(--cc-text-sm);
+  color: var(--cc-text-secondary);
+  max-width: 65ch;
+}

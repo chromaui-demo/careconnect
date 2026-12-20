@@ -1,49 +1,86 @@
+/*
+ * Badge: a soft status pill on a tint, with an optional dot. Sentence case, 12px semibold.
+ * "In office" is the one live state: its dot pulses. Status changes cross-fade the tint.
+ */
 .cc-badge {
+  --cc-badge-bg: var(--cc-bg-muted);
+  --cc-badge-fg: var(--cc-text-secondary);
+  --cc-badge-dot: currentColor;
   display: inline-flex;
   align-items: center;
-  gap: var(--cc-space-1);
-  padding: 2px var(--cc-space-2);
+  gap: 0.375rem;
+  min-height: 1.5rem;
+  padding: 0 0.6875rem;
+  font-family: var(--cc-font-body);
   font-size: var(--cc-text-xs);
   font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
   border-radius: var(--cc-radius-full);
-  letter-spacing: 0.02em;
-  text-transform: capitalize;
+  background: var(--cc-badge-bg);
+  color: var(--cc-badge-fg);
+  transition:
+    background-color var(--cc-duration-base) var(--cc-ease-out),
+    color var(--cc-duration-base) var(--cc-ease-out);
 }
 
 .cc-badge__dot {
-  width: 6px;
-  height: 6px;
+  position: relative;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  flex: none;
   border-radius: 50%;
-  background: currentColor;
+  background: var(--cc-badge-dot);
 }
 
 .cc-badge--default {
-  background: var(--cc-bg-muted);
-  color: var(--cc-text-secondary);
+  --cc-badge-bg: var(--cc-bg-muted);
+  --cc-badge-fg: var(--cc-text-secondary);
 }
 
 .cc-badge--success,
 .cc-badge--completed {
-  background: var(--cc-success-subtle);
-  color: var(--cc-success-text);
+  --cc-badge-bg: var(--cc-area-frontdesk);
+  --cc-badge-fg: var(--cc-area-frontdesk-ink);
+  --cc-badge-dot: var(--cc-success);
 }
 
-.cc-badge--warning,
-.cc-badge--prebooked {
-  background: var(--cc-warning-subtle);
-  color: var(--cc-warning-text);
+.cc-badge--warning {
+  --cc-badge-bg: var(--cc-area-labs);
+  --cc-badge-fg: var(--cc-area-labs-ink);
+  --cc-badge-dot: var(--cc-warning);
 }
 
 .cc-badge--error,
 .cc-badge--cancelled {
-  background: var(--cc-error-subtle);
-  color: var(--cc-error-text);
+  --cc-badge-bg: var(--cc-error-subtle);
+  --cc-badge-fg: var(--cc-error-text);
 }
 
-.cc-badge--info,
+.cc-badge--info {
+  --cc-badge-bg: var(--cc-area-clinical);
+  --cc-badge-fg: var(--cc-area-clinical-ink);
+}
+
+/* Prebooked is a quiet neutral pill: the visit exists, nothing to do yet. */
+.cc-badge--prebooked {
+  --cc-badge-bg: var(--cc-bg-muted);
+  --cc-badge-fg: var(--cc-text-secondary);
+  --cc-badge-dot: var(--cc-border-strong);
+}
+
+/* In office is the clinical sky tint with a live, pulsing dot. */
 .cc-badge--in-office {
-  background: var(--cc-primary-subtle);
-  color: var(--cc-primary-text);
+  --cc-badge-bg: var(--cc-area-clinical);
+  --cc-badge-fg: var(--cc-area-clinical-ink);
+  --cc-badge-dot: var(--cc-info);
 }
 
-.cc-badge--prebooked { background: #EDE9FE; color: #6D28D9; }
+.cc-badge--in-office .cc-badge__dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--cc-badge-dot);
+  animation: cc-pulse-ring 1.8s var(--cc-ease-out) infinite;
+}

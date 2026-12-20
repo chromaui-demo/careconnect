@@ -1,5 +1,5 @@
 import { test, expect, signIn, signInWithPrefilledEmail } from '../../support/fixtures';
-import { DEPLOYED, PASSWORD, PREFILLED_USER, USERS, authFile } from '../../support/env';
+import { DEPLOYED, PASSWORD, PREFILLED_USER, USERS } from '../../support/env';
 import { REQUIRES, deployedVersionLine, skipUnlessServing } from '../../support/version';
 import { expectTrackingBoardReady } from '../../support/pages';
 
@@ -12,7 +12,9 @@ test('staff can sign in to the EHR', { tag: '@smoke' }, async ({ page }) => {
   await expect(page).toHaveURL(/\/visits$/);
   // A positive check that the signed-in chrome rendered: the URL alone would
   // also match a route that crashed to a blank page.
-  await expect(page.getByRole('button', { name: 'Tracking Board' })).toBeVisible();
+  await expect(
+    page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: /^Tracking board/ }),
+  ).toBeVisible();
   await expectTrackingBoardReady(page);
 });
 
@@ -26,7 +28,7 @@ test.describe('prefilled account', () => {
     await expect(page.getByLabel('Email address')).toHaveAttribute('placeholder', PREFILLED_USER.ehr);
     await expect(page.getByText(`Demo: ${PREFILLED_USER.ehr}`)).toBeVisible();
     await signInWithPrefilledEmail(page, PREFILLED_USER.ehr, PASSWORD);
-    await expect(page.getByRole('heading', { name: 'Tracking Board' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Tracking board' })).toBeVisible();
   });
 });
 
@@ -54,15 +56,17 @@ test.describe('ending on the login page', () => {
     await expect(page.getByText(deployedVersionLine())).toBeVisible();
   });
 
-  test.describe('signed in', () => {
-    test.use({ storageState: authFile('admin') });
-
-    test('signing out ends the session', async ({ page }) => {
-      await page.goto('/visits');
-      await page.getByRole('button', { name: 'Logout' }).click();
-      await expect(page).toHaveURL(/\/login$/);
-      await page.goto('/visits');
-      await expect(page).toHaveURL(/\/login$/);
-    });
+  // Signs in afresh rather than reusing the saved admin session: signing out
+  // revokes the session on the server, which would sign out every other test
+  // that shares it.
+  test('signing out ends the session', async ({ page }) => {
+    await page.goto('/login');
+    await signIn(page, USERS.admin, PASSWORD);
+    await expectTrackingBoardReady(page);
+    await page.getByRole('button', { name: /account menu$/ }).click();
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    await page.goto('/visits');
+    await expect(page).toHaveURL(/\/login$/);
   });
 });

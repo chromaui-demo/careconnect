@@ -1,5 +1,6 @@
 export * from './questionnaires.js';
 export * from './auth.js';
+export * from './clinical.js';
 
 export type AppointmentStatus = 'prebooked' | 'in-office' | 'completed' | 'cancelled';
 
@@ -9,6 +10,8 @@ export type Gender = 'male' | 'female' | 'other' | 'unknown';
 
 export interface Patient {
   id: string;
+  /** Medical record number, e.g. "CC-000123". */
+  mrn?: string;
   firstName: string;
   lastName: string;
   dateOfBirth: string;
@@ -46,6 +49,9 @@ export interface VitalSigns {
   oxygenSaturation?: number;
   weight?: number;
   height?: number;
+  painScore?: number;
+  recordedAt?: string;
+  recordedByName?: string;
 }
 
 export interface Encounter {
@@ -88,6 +94,10 @@ export interface PortalMedication {
   status: string;
   orderedAt: string;
   source: 'erx' | 'encounter';
+  /** Date the current supply runs out (YYYY-MM-DD); absent when unknown or not a recurring prescription. */
+  runsOutAt?: string;
+  /** The clinician who wrote the prescription ("Dr. Maya Chen"), when known. */
+  prescriber?: string;
 }
 
 export interface PortalLabResult {
@@ -95,12 +105,16 @@ export interface PortalLabResult {
   testName: string;
   orderStatus: string;
   orderedAt: string;
-  resultId: string;
+  /** Absent while the test is ordered but not back yet (only listed with `includePending`). */
+  resultId?: string;
   resultValue?: string;
   resultUnit?: string;
   abnormal: boolean;
   resultedAt?: string;
   providerName: string;
+  /** Lower and upper limits of the reference range, in the result's unit, when the lab sent them. */
+  referenceLow?: number;
+  referenceHigh?: number;
 }
 
 export interface PortalLabResultDetail {
@@ -116,6 +130,8 @@ export interface PortalLabResultDetail {
     abnormal: boolean;
     resultedAt?: string;
     referenceRange?: string;
+    referenceLow?: number;
+    referenceHigh?: number;
   }>;
 }
 

@@ -7,7 +7,9 @@
     "dev": "vite --port 4000",
     "build": "npx tsc && vite build",
     "typecheck": "tsc --noEmit",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "storybook": "storybook dev -p 6007 --host 127.0.0.1",
+    "build-storybook": "storybook build -o storybook-static"
   },
   "dependencies": {
     "@careconnect/api-client": "*",
@@ -15,14 +17,20 @@
     "@careconnect/design-system": "*",
     "react": "19.2.3",
     "react-dom": "19.2.3",
-    "react-router-dom": "^6.30.6",
-    "zustand": "^5.0.3"
+    "react-router-dom": "^7.18.8",
+    "zustand": "^5.0.3",
+    "clsx": "^2.1.1"
   },
   "devDependencies": {
-    "@types/react": "^19.2.18",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^4.7.0",
     "typescript": "^5.9.3",
-    "vite": "^6.4.3"
+    "vite": "^6.4.3",
+    "storybook": "11.0.7",
+    "@storybook/react-vite": "11.0.7",
+    "@storybook/addon-docs": "11.0.7",
+    "@storybook/addon-a11y": "11.0.7",
+    "@storybook/addon-themes": "11.0.7"
   }
 }

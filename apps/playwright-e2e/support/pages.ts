@@ -14,6 +14,6 @@ import { expect } from '@chromatic-com/playwright';
  * The board does not poll, so the network goes quiet once they have.
  */
 export async function expectTrackingBoardReady(page: Page) {
-  await expect(page.getByRole('heading', { level: 1, name: 'Tracking Board' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Tracking board' })).toBeVisible();
   await page.waitForLoadState('networkidle');
 }

@@ -1,0 +1,465 @@
+/*
+ * The home hero: an evergreen panel with the next visit set large on the left and the clinician's
+ * portrait on the right. One hero per screen, so it alone takes radius-2xl and the large shadow.
+ */
+.portal-next {
+  --next-fg: var(--cc-text-inverse);
+  --next-soft: rgb(255 255 255 / 0.76);
+  --next-line: rgb(255 255 255 / 0.36);
+
+  container-type: inline-size;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(13rem, 32%);
+  min-height: 24rem;
+  overflow: hidden;
+  color: var(--next-fg);
+  background: var(--cc-primary);
+  border-radius: var(--cc-radius-2xl);
+  box-shadow: 0 28px 56px -28px rgb(14 77 60 / 0.6);
+}
+
+[data-theme='dark'] .portal-next {
+  background: var(--cc-primary-dark);
+  box-shadow: var(--cc-shadow-lg);
+}
+
+.portal-next__body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--cc-space-8) var(--cc-space-8) var(--cc-space-8) 2.25rem;
+}
+
+/* Countdown chip: a translucent pill with a live dot. */
+.portal-next__chip {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0.4375rem 0.875rem 0.4375rem 0.75rem;
+  font-size: var(--cc-text-sm);
+  font-weight: 550;
+  line-height: 1.2;
+  letter-spacing: 0;
+  color: var(--next-fg);
+  background: rgb(255 255 255 / 0.14);
+  border-radius: var(--cc-radius-full);
+}
+
+.portal-next__dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  margin-right: 0.25rem;
+  background: var(--cc-area-frontdesk);
+  border-radius: var(--cc-radius-full);
+  box-shadow: 0 0 0 4px rgb(211 240 222 / 0.22);
+  animation: portal-next-pulse 2.4s var(--cc-ease-out) infinite;
+}
+
+/* Mint marks on the evergreen panel use the light mint ink in the dark theme. */
+[data-theme='dark'] .portal-next__dot,
+[data-theme='dark'] .portal-next__progress span {
+  background: var(--cc-area-frontdesk-ink);
+}
+
+.portal-next__dot--idle {
+  background: var(--next-soft);
+  box-shadow: none;
+  animation: none;
+}
+
+/* The ring breathes out and back; its last frame is the resting ring, so a paused frame is calm. */
+@keyframes portal-next-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 4px rgb(211 240 222 / 0.22);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgb(211 240 222 / 0.06);
+  }
+}
+
+/* A new countdown label slides in when the clock moves it on. */
+.portal-next__countdown {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+  animation: portal-next-tick var(--cc-duration-base) var(--cc-ease-out) both;
+}
+
+@keyframes portal-next-tick {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.portal-next__when {
+  margin: var(--cc-space-8) 0 0;
+}
+
+.portal-next__when time {
+  display: block;
+}
+
+.portal-next__date {
+  display: block;
+  font-size: clamp(2.75rem, 9cqi, 4rem);
+  font-weight: 620;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.portal-next__time {
+  display: block;
+  margin-top: var(--cc-space-3);
+  font-size: var(--cc-text-xl);
+  font-weight: 450;
+  line-height: 1.35;
+  color: var(--next-soft);
+  text-wrap: pretty;
+}
+
+.portal-next__zone {
+  font-size: 0.8em;
+}
+
+.portal-next__reason {
+  color: var(--next-fg);
+}
+
+.portal-next__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cc-space-4) var(--cc-space-8);
+  margin: auto 0 0;
+  padding-top: var(--cc-space-8);
+}
+
+.portal-next__facts div {
+  min-width: 0;
+}
+
+.portal-next__facts dt {
+  margin-bottom: 0.25rem;
+  font-size: var(--cc-text-xs);
+  font-weight: 500;
+  color: var(--next-soft);
+}
+
+.portal-next__facts dd {
+  margin: 0;
+  font-size: var(--cc-text-base);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.portal-next__link {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-decoration-color: var(--next-line);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.portal-next__link:hover {
+  text-decoration-color: currentColor;
+}
+
+.portal-next__link:focus-visible {
+  outline: 2px solid var(--next-fg);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Paperwork progress: a slim rounded track that fills from the left. */
+.portal-next__progress {
+  display: block;
+  width: 7.5rem;
+  height: 4px;
+  margin-top: var(--cc-space-2);
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.2);
+  border-radius: var(--cc-radius-full);
+}
+
+.portal-next__progress span {
+  display: block;
+  height: 100%;
+  background: var(--cc-area-frontdesk);
+  border-radius: inherit;
+  transform-origin: left;
+  animation: portal-next-fill var(--cc-duration-slow) var(--cc-ease-out) 200ms both;
+}
+
+@keyframes portal-next-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.portal-next__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cc-space-3);
+  margin-top: var(--cc-space-6);
+}
+
+/* Actions on the evergreen panel: a mint pill and an outlined pill. */
+.portal-next__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cc-space-2);
+  min-height: 48px;
+  padding: 0 var(--cc-space-6);
+  font: inherit;
+  font-size: var(--cc-text-base);
+  font-weight: 600;
+  color: var(--cc-primary);
+  background: var(--cc-area-frontdesk);
+  border: 0;
+  border-radius: var(--cc-radius-full);
+  cursor: pointer;
+  transition:
+    background var(--cc-transition),
+    box-shadow var(--cc-transition),
+    transform var(--cc-duration-fast) var(--cc-ease-out);
+}
+
+[data-theme='dark'] .portal-next__button {
+  color: var(--cc-primary-subtle);
+  background: var(--cc-area-frontdesk-ink);
+}
+
+.portal-next__button:hover {
+  background: var(--cc-text-inverse);
+  box-shadow: 0 8px 18px -10px rgb(0 0 0 / 0.5);
+}
+
+.portal-next__button:active {
+  transform: scale(0.98);
+}
+
+.portal-next__button:focus-visible {
+  outline: 2px solid var(--next-fg);
+  outline-offset: 3px;
+}
+
+.portal-next__button--outline,
+[data-theme='dark'] .portal-next__button--outline {
+  color: var(--next-fg);
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--next-line);
+}
+
+.portal-next__button--outline:hover,
+[data-theme='dark'] .portal-next__button--outline:hover {
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: inset 0 0 0 1.5px var(--next-fg);
+}
+
+.portal-next__button-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+/* Portrait side */
+.portal-next__photo {
+  position: relative;
+  min-height: 100%;
+  overflow: hidden;
+  background: var(--cc-primary-light);
+}
+
+.portal-next__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  transition: transform var(--cc-duration-slow) var(--cc-ease-out);
+}
+
+.portal-next:hover .portal-next__img {
+  transform: scale(1.02);
+}
+
+.portal-next__img--lobby {
+  object-position: 40% center;
+}
+
+.portal-next__photo--initials {
+  display: grid;
+  place-items: center;
+}
+
+.portal-next__initials {
+  display: grid;
+  place-items: center;
+  width: 7rem;
+  height: 7rem;
+  font-size: var(--cc-text-4xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--cc-primary);
+  background: var(--cc-area-frontdesk);
+  border-radius: var(--cc-radius-full);
+}
+
+[data-theme='dark'] .portal-next__initials {
+  color: var(--cc-primary-subtle);
+  background: var(--cc-area-frontdesk-ink);
+}
+
+.portal-next__photo--blank {
+  background: rgb(255 255 255 / 0.08);
+}
+
+/* Empty: no visit booked */
+.portal-next__none {
+  margin: 0;
+  font-size: clamp(2.25rem, 7cqi, 3.25rem);
+  font-weight: 620;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.portal-next__hint {
+  max-width: 34ch;
+  margin: var(--cc-space-3) 0 0;
+  font-size: var(--cc-text-lg);
+  line-height: 1.45;
+  color: var(--next-soft);
+}
+
+.portal-next--empty .portal-next__actions {
+  margin-top: auto;
+  padding-top: var(--cc-space-8);
+}
+
+/* Loading */
+.portal-next__skeleton {
+  display: grid;
+  gap: var(--cc-space-4);
+  margin-top: var(--cc-space-8);
+}
+
+.portal-next__skeleton .cc-skeleton {
+  background: rgb(255 255 255 / 0.14);
+}
+
+/* Narrow panel (phones, or a narrow column): the portrait becomes a band across the top. */
+@container (max-width: 34rem) {
+  .portal-next__body {
+    padding: var(--cc-space-6);
+  }
+
+  .portal-next__when {
+    margin-top: var(--cc-space-6);
+  }
+
+  .portal-next__facts {
+    padding-top: var(--cc-space-6);
+  }
+
+  .portal-next__actions .portal-next__button {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 720px) {
+  .portal-next {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    border-radius: var(--cc-radius-xl);
+  }
+
+  .portal-next__photo {
+    order: -1;
+    min-height: 0;
+    height: 13.5rem;
+  }
+
+  .portal-next__photo--initials {
+    height: 9rem;
+  }
+
+  .portal-next__initials {
+    width: 5rem;
+    height: 5rem;
+    font-size: var(--cc-text-2xl);
+  }
+
+  .portal-next__img {
+    object-position: center 22%;
+  }
+
+  .portal-next--loading .portal-next__photo {
+    display: none;
+  }
+}
+
+/*
+ * Compact: the same panel, shorter, for a page that lists more visits under it (My visits). It is
+ * still the one hero on its page, so it keeps the radius and the glow.
+ */
+.portal-next--compact {
+  grid-template-columns: minmax(0, 1fr) minmax(11rem, 30%);
+  min-height: 19rem;
+}
+
+.portal-next--compact .portal-next__body {
+  padding: var(--cc-space-6) var(--cc-space-8) var(--cc-space-6) var(--cc-space-8);
+}
+
+.portal-next--compact .portal-next__when {
+  margin-top: var(--cc-space-6);
+}
+
+.portal-next--compact .portal-next__date {
+  font-size: clamp(2.25rem, 7cqi, 3.25rem);
+}
+
+.portal-next--compact .portal-next__time {
+  font-size: var(--cc-text-lg);
+}
+
+.portal-next--compact .portal-next__facts {
+  padding-top: var(--cc-space-6);
+}
+
+.portal-next--compact .portal-next__actions {
+  margin-top: var(--cc-space-5);
+}
+
+@media (max-width: 720px) {
+  .portal-next--compact {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .portal-next--compact .portal-next__body {
+    padding: var(--cc-space-6);
+  }
+
+  .portal-next--compact .portal-next__photo {
+    height: 11rem;
+  }
+}

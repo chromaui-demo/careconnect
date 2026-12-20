@@ -1,0 +1,198 @@
+/*
+ * Visit summary card. The card is a size container, so its layout answers to its own width, not
+ * the viewport (the same card sits in a 40rem story frame, a phone and a wide page).
+ */
+.cc-appointment-summary {
+  --summary-tint: var(--cc-area-frontdesk);
+  --summary-ink: var(--cc-area-frontdesk-ink);
+
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--cc-text);
+  border-radius: var(--cc-radius-xl);
+  container-type: inline-size;
+}
+
+.cc-appointment-summary--virtual {
+  --summary-tint: var(--cc-area-clinical);
+  --summary-ink: var(--cc-area-clinical-ink);
+}
+
+/* Wide: date tile, details, action in a row. */
+.cc-appointment-summary__body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--cc-space-5) var(--cc-space-6);
+  padding: var(--cc-space-6);
+}
+
+.cc-appointment-summary__tile {
+  display: grid;
+  justify-items: center;
+  align-self: start;
+  width: 5rem;
+  margin: 0;
+  padding: var(--cc-space-3) 0;
+  color: var(--summary-ink);
+  background: var(--summary-tint);
+  border-radius: var(--cc-radius-lg);
+}
+
+.cc-appointment-summary__tile-weekday,
+.cc-appointment-summary__tile-month {
+  font-size: var(--cc-text-sm);
+  font-weight: 550;
+}
+
+.cc-appointment-summary__tile-day {
+  font-size: var(--cc-text-3xl);
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.cc-appointment-summary__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-space-1);
+  min-width: 0;
+}
+
+.cc-appointment-summary__label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--cc-space-2) var(--cc-space-3);
+  margin: 0 0 var(--cc-space-1);
+  font-size: var(--cc-text-sm);
+  font-weight: 550;
+  color: var(--cc-text-secondary);
+}
+
+.cc-appointment-summary__when {
+  margin: 0;
+}
+
+.cc-appointment-summary__when time {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--cc-space-1) var(--cc-space-3);
+}
+
+.cc-appointment-summary__time {
+  font-size: var(--cc-text-2xl);
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cc-appointment-summary__date {
+  font-size: var(--cc-text-sm);
+  color: var(--cc-text-secondary);
+}
+
+.cc-appointment-summary__title {
+  margin: var(--cc-space-1) 0 0;
+  font-size: var(--cc-text-lg);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.cc-appointment-summary__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--cc-space-3) var(--cc-space-5);
+  margin: var(--cc-space-3) 0 0;
+}
+
+.cc-appointment-summary__facts dt {
+  font-size: var(--cc-text-xs);
+  font-weight: 500;
+  color: var(--cc-text-secondary);
+}
+
+.cc-appointment-summary__facts dd {
+  margin: 0;
+  font-size: var(--cc-text-sm);
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.cc-appointment-summary__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.cc-appointment-summary__actions > .cc-button {
+  white-space: nowrap;
+}
+
+.cc-appointment-summary__arrow {
+  width: 18px;
+  height: 18px;
+  margin-left: var(--cc-space-1);
+  transition: transform var(--cc-duration-base) var(--cc-ease-out);
+}
+
+.cc-appointment-summary__actions > .cc-button:hover .cc-appointment-summary__arrow {
+  transform: translateX(3px);
+}
+
+/* Medium: tile beside the details; the action gets its own row with clear separation (CC-112). */
+@container (max-width: 46rem) {
+  .cc-appointment-summary__body {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding-bottom: 0;
+  }
+
+  .cc-appointment-summary__actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    margin: 0 calc(-1 * var(--cc-space-6));
+    padding: var(--cc-space-4) var(--cc-space-6);
+    border-top: 1px solid var(--cc-border);
+  }
+}
+
+/* Narrow: a smaller tile, the facts stacked, the action full width in reach of the thumb. */
+@container (max-width: 30rem) {
+  .cc-appointment-summary__body {
+    gap: var(--cc-space-4);
+    padding: var(--cc-space-5) var(--cc-space-5) 0;
+  }
+
+  .cc-appointment-summary__tile {
+    width: 3.75rem;
+    padding: var(--cc-space-2) 0;
+  }
+
+  .cc-appointment-summary__tile-day {
+    font-size: var(--cc-text-2xl);
+  }
+
+  .cc-appointment-summary__tile-weekday,
+  .cc-appointment-summary__tile-month {
+    font-size: var(--cc-text-xs);
+  }
+
+  .cc-appointment-summary__facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cc-appointment-summary__actions {
+    margin: 0 calc(-1 * var(--cc-space-5));
+    padding: var(--cc-space-4) var(--cc-space-5);
+  }
+
+  .cc-appointment-summary__actions > .cc-button {
+    width: 100%;
+  }
+}

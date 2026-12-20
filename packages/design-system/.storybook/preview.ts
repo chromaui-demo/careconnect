@@ -3,6 +3,7 @@ import { withThemeByDataAttribute } from '@storybook/addon-themes';
 
 // Design tokens + reset. global.css @imports tokens.css, so this single import
 // gives every story the same baseline consumers get from the `/styles` export.
+import '../src/styles/fonts.css';
 import '../src/styles/global.css';
 
 const preview: Preview = {

@@ -10,7 +10,7 @@ type Story = StoryObj<typeof DatePicker>;
 export const SingleDate: Story = { args: { label: 'Appointment date', defaultValue: '2026-08-21' } };
 
 export const DateRange: Story = {
-  render: () => {
+  render: function Render() {
     const [range, setRange] = useState({ from: '2026-08-18', to: '2026-08-21' });
     return <DateRangePicker label="Tracking board range" value={range} onChange={setRange} />;
   },

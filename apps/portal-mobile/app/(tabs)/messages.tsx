@@ -22,7 +22,11 @@ export default function MessagesRoute() {
     }
   }, []);
 
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
 
   return (
     <MessagesScreen
@@ -30,7 +34,10 @@ export default function MessagesRoute() {
       loading={loading}
       error={error}
       refreshing={refreshing}
-      onRefresh={() => { setRefreshing(true); load(); }}
+      onRefresh={() => {
+        setRefreshing(true);
+        load();
+      }}
       onOpenThread={(id) => router.push(`/messages/${id}`)}
     />
   );

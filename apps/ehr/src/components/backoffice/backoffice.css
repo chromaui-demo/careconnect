@@ -1,0 +1,550 @@
+/*
+ * Shared layout for the back-office pages: billing, labs, reports, fax,
+ * telemed and admin. Worklists come first; charts sit below them.
+ */
+
+.bo-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-space-6);
+  min-width: 0;
+}
+
+.bo-section {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-space-3);
+  min-width: 0;
+}
+
+.bo-section__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--cc-space-2) var(--cc-space-4);
+}
+
+.bo-section__title {
+  margin: 0;
+  font-family: var(--cc-font-display);
+  font-size: var(--cc-text-xl);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--cc-text);
+  text-wrap: balance;
+}
+
+.bo-section__meta {
+  margin: 0;
+  font-size: var(--cc-text-sm);
+  color: var(--cc-text-secondary);
+}
+
+/* Filter rows: controls align on their input baseline and wrap instead of overflowing. */
+.bo-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--cc-space-3);
+}
+
+.bo-toolbar > * {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.bo-toolbar .cc-input-wrapper {
+  margin: 0;
+}
+
+.bo-toolbar__grow {
+  flex: 1 1 240px;
+}
+
+.bo-toolbar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cc-space-2);
+  margin-left: auto;
+}
+
+/* Saved views: a row of toggle buttons with counts. */
+.bo-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cc-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bo-view {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cc-space-2);
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--cc-radius-full);
+  background: var(--cc-bg-elevated);
+  color: var(--cc-text-secondary);
+  font: inherit;
+  font-size: var(--cc-text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--cc-border);
+  transition:
+    background var(--cc-duration-base) var(--cc-ease-out),
+    color var(--cc-duration-base) var(--cc-ease-out),
+    transform var(--cc-duration-fast) var(--cc-ease-out);
+}
+
+.bo-view:hover {
+  color: var(--cc-text);
+  background: var(--cc-bg-muted);
+}
+
+.bo-view:active {
+  transform: scale(0.97);
+}
+
+.bo-view:focus-visible {
+  outline: 2px solid var(--cc-primary-text);
+  outline-offset: 2px;
+}
+
+.bo-view[aria-pressed='true'] {
+  background: var(--cc-text);
+  color: var(--cc-bg-elevated);
+  box-shadow: none;
+}
+
+.bo-view__count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: inherit;
+}
+
+.bo-view[aria-pressed='true'] .bo-view__count {
+  color: inherit;
+}
+
+/* Links that look like the system's links, not the browser default. */
+.bo-link {
+  color: var(--cc-primary-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+  border-radius: var(--cc-radius-sm);
+}
+
+.bo-link:hover {
+  text-decoration-color: currentColor;
+}
+
+.bo-link:focus-visible {
+  outline: 2px solid var(--cc-primary-text);
+  outline-offset: 2px;
+}
+
+.bo-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+  text-align: right;
+  white-space: nowrap;
+}
+
+th.bo-num {
+  text-align: right;
+}
+
+.bo-nowrap {
+  white-space: nowrap;
+}
+
+.bo-muted {
+  color: var(--cc-text-secondary);
+}
+
+.bo-small {
+  font-size: var(--cc-text-sm);
+}
+
+.bo-mono {
+  font-family: var(--cc-font-mono);
+  font-size: 0.8125rem;
+  letter-spacing: 0;
+}
+
+.bo-cell-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bo-cell-stack > :last-child {
+  font-size: var(--cc-text-xs);
+  color: var(--cc-text-secondary);
+}
+
+.bo-loading {
+  display: flex;
+  align-items: center;
+  gap: var(--cc-space-3);
+  padding: var(--cc-space-6) var(--cc-space-4);
+  color: var(--cc-text-secondary);
+}
+
+.bo-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--cc-space-2);
+}
+
+/* Key facts under a page title: label above value, wraps on narrow screens. */
+.bo-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: var(--cc-space-3) var(--cc-space-6);
+  margin: 0;
+  padding: var(--cc-space-4) var(--cc-space-5);
+  border-radius: var(--cc-radius-lg);
+  background: var(--cc-bg-elevated);
+  box-shadow: var(--cc-shadow-sm);
+}
+
+.bo-facts div {
+  min-width: 0;
+}
+
+.bo-facts dt {
+  font-size: var(--cc-text-sm);
+  font-weight: 500;
+  color: var(--cc-text-secondary);
+}
+
+.bo-facts dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  color: var(--cc-text);
+  overflow-wrap: anywhere;
+}
+
+.bo-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: var(--cc-space-4);
+}
+
+.bo-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--cc-space-4);
+}
+
+.bo-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--cc-space-3) var(--cc-space-4);
+  align-items: start;
+}
+
+.bo-form--narrow {
+  max-width: 560px;
+  grid-template-columns: 1fr;
+}
+
+.bo-form__full {
+  grid-column: 1 / -1;
+}
+
+.bo-panel {
+  padding: var(--cc-space-6);
+  border-radius: var(--cc-radius-lg);
+  background: var(--cc-bg-elevated);
+  box-shadow: var(--cc-shadow-sm);
+}
+
+.bo-panel > :first-child {
+  margin-top: 0;
+}
+
+/* Pre-submission checklist */
+.bo-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bo-checklist li {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  gap: var(--cc-space-2);
+  align-items: start;
+}
+
+.bo-checklist__icon {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+}
+
+.bo-checklist__icon--pass {
+  color: var(--cc-success-text);
+}
+
+.bo-checklist__icon--fail {
+  color: var(--cc-error-text);
+}
+
+.bo-checklist__detail {
+  display: block;
+  font-size: var(--cc-text-sm);
+  color: var(--cc-text-secondary);
+}
+
+/* Side-by-side identifier comparison */
+.bo-compare {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--cc-text-sm);
+}
+
+.bo-compare th,
+.bo-compare td {
+  padding: var(--cc-space-2) var(--cc-space-3);
+  border-bottom: 1px solid var(--cc-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.bo-compare thead th {
+  font-size: var(--cc-text-xs);
+  color: var(--cc-text-secondary);
+  font-weight: 600;
+}
+
+.bo-compare tbody th {
+  font-weight: 600;
+  color: var(--cc-text-secondary);
+  white-space: nowrap;
+}
+
+.bo-compare__match {
+  color: var(--cc-success-text);
+  font-weight: 600;
+}
+
+.bo-compare__mismatch {
+  color: var(--cc-error-text);
+  font-weight: 600;
+}
+
+.bo-candidates {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.bo-candidate {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--cc-space-3);
+  align-items: start;
+  padding: var(--cc-space-3) var(--cc-space-4);
+  border: 1px solid var(--cc-border);
+  border-radius: var(--cc-radius-lg);
+  cursor: pointer;
+  transition:
+    border-color var(--cc-duration-fast) var(--cc-ease-out),
+    background var(--cc-duration-fast) var(--cc-ease-out);
+}
+
+.bo-candidate:has(input:checked) {
+  border-color: var(--cc-primary);
+  background: var(--cc-primary-subtle);
+}
+
+.bo-candidate input {
+  margin-top: 3px;
+  accent-color: var(--cc-primary);
+}
+
+.bo-candidate__meta {
+  font-size: var(--cc-text-sm);
+  color: var(--cc-text-secondary);
+}
+
+.bo-pre {
+  max-height: 420px;
+  margin: 0;
+  padding: var(--cc-space-4);
+  overflow: auto;
+  border-radius: var(--cc-radius-lg);
+  background: var(--cc-bg-muted);
+  font-family: var(--cc-font-mono);
+  font-size: var(--cc-text-xs);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bo-note {
+  padding: var(--cc-space-3) var(--cc-space-4);
+  border-radius: var(--cc-radius-lg);
+  background: var(--cc-bg);
+}
+
+.bo-note p {
+  margin: 0 0 var(--cc-space-1);
+  white-space: pre-wrap;
+}
+
+.bo-note footer {
+  font-size: var(--cc-text-xs);
+  color: var(--cc-text-secondary);
+}
+
+.bo-results {
+  margin: 0;
+  padding-left: var(--cc-space-5);
+}
+
+.bo-results li + li {
+  margin-top: var(--cc-space-2);
+}
+
+.bo-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: var(--cc-space-2);
+  border: 1px solid var(--cc-border-strong);
+  border-radius: var(--cc-radius-sm);
+  vertical-align: -2px;
+}
+
+.bo-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-space-3);
+}
+
+/* Admin: section navigation beside content, stacked under 900px. */
+.bo-admin {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: var(--cc-space-6);
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .bo-admin {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Telemed */
+.bo-call {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: var(--cc-space-3);
+}
+
+.bo-tile {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--cc-radius-xl);
+  background: var(--cc-sign);
+  aspect-ratio: 16 / 9;
+}
+
+.bo-tile video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.bo-tile figcaption {
+  position: absolute;
+  left: var(--cc-space-3);
+  bottom: var(--cc-space-3);
+  padding: 4px 12px;
+  border-radius: var(--cc-radius-full);
+  background: color-mix(in srgb, var(--cc-sign) 80%, transparent);
+  color: var(--cc-sign-text);
+  font-size: var(--cc-text-sm);
+  font-weight: 500;
+}
+
+.bo-tile__off {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--cc-sign-muted);
+  font-size: var(--cc-text-sm);
+}
+
+.bo-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--cc-space-2);
+  padding: var(--cc-space-3);
+  border-radius: var(--cc-radius-xl);
+  background: var(--cc-bg-elevated);
+  box-shadow: var(--cc-shadow-sm);
+}
+
+/* Charts: secondary to the worklist above them. */
+.bo-chart {
+  position: relative;
+  min-width: 0;
+}
+
+.bo-chart__body {
+  width: 100%;
+}
+
+.bo-list-plain {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bo-flush {
+  margin: 0;
+}
+
+.bo-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.bo-view--link {
+  text-decoration: none;
+}
+
+.bo-view--link[aria-current='page'] {
+  background: var(--cc-text);
+  color: var(--cc-bg-elevated);
+  box-shadow: none;
+}
+
+.bo-error {
+  margin: 0;
+  color: var(--cc-error-text);
+  font-size: var(--cc-font-size-sm, 0.875rem);
+}

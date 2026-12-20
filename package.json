@@ -12,7 +12,7 @@
   },
   "scripts": {
     "postinstall": "node scripts/install-playwright-browsers.mjs",
-    "dev": "nx run-many -t dev --parallel=4",
+    "dev": "node scripts/dev.mjs",
     "build": "nx run-many -t build",
     "typecheck": "nx run-many -t typecheck",
     "test": "nx run-many -t test --exclude=@careconnect/playwright-e2e",
@@ -21,7 +21,14 @@
     "portal:dev": "npm run dev --workspace=@careconnect/portal",
     "ds:dev": "npm run dev --workspace=@careconnect/design-system",
     "ds:build": "npm run build --workspace=@careconnect/design-system",
+    "tokens": "npm run generate -w @careconnect/design-tokens",
+    "tokens:check": "npm run check -w @careconnect/design-tokens",
+    "db:reset": "npm run build -w @careconnect/types && npm run db:reset -w @careconnect/api",
+    "db:seed": "npm run build -w @careconnect/types && npm run db:seed -w @careconnect/api",
     "storybook": "npm run storybook --workspace=@careconnect/design-system",
+    "storybook:ehr": "nx run @careconnect/ehr:storybook",
+    "storybook:portal": "nx run @careconnect/portal:storybook",
+    "storybook:mobile": "npm run storybook --workspace=@careconnect/portal-mobile",
     "build-storybook": "nx run @careconnect/design-system:build-storybook",
     "test:stories": "nx run-many -t test:stories -p @careconnect/design-system",
     "test:visual": "nx run-many -t test:visual -p @careconnect/design-system",
@@ -35,11 +42,16 @@
     "release:publish": "bash scripts/release-publish.sh"
   },
   "devDependencies": {
-    "@changesets/cli": "^3.0.1",
-    "typescript": "^6.0.3",
-    "nx": "24.1.1"
+    "@changesets/cli": "^3.2.0",
+    "nx": "24.1.1",
+    "storybook": "11.0.7",
+    "typescript": "^6.0.3"
   },
   "overrides": {
-    "storybook": "^10.6.2"
+    "storybook": "11.0.7",
+    "qs": "6.17.2",
+    "decode-uri-component": "0.5.1",
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
   }
 }

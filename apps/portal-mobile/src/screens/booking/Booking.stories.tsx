@@ -36,11 +36,25 @@ export const Step1Empty: Story = {
 };
 export const Step1InPerson: Story = {
   name: '1 · Visit details — in person',
-  render: () => <BookVisitScreen draft={{ ...filled, location: 'Urgent Care West', visitType: 'new' }} onChange={noop} onContinue={noop} onCancel={noop} />,
+  render: () => (
+    <BookVisitScreen
+      draft={{ ...filled, location: 'Urgent Care West', visitType: 'new' }}
+      onChange={noop}
+      onContinue={noop}
+      onCancel={noop}
+    />
+  ),
 };
 export const Step1Virtual: Story = {
   name: '1 · Visit details — virtual',
-  render: () => <BookVisitScreen draft={{ ...filled, mode: 'virtual', reason: 'Skin rash' }} onChange={noop} onContinue={noop} onCancel={noop} />,
+  render: () => (
+    <BookVisitScreen
+      draft={{ ...filled, mode: 'virtual', reason: 'Skin rash' }}
+      onChange={noop}
+      onContinue={noop}
+      onCancel={noop}
+    />
+  ),
 };
 
 export const Step2NoSelection: Story = {
@@ -66,7 +80,14 @@ export const Step3Prefilled: Story = {
 };
 export const Step3InvalidDob: Story = {
   name: '3 · Your information — invalid date of birth',
-  render: () => <PatientInfoScreen draft={{ ...filled, dateOfBirth: '04/12/1988' }} onChange={noop} onContinue={noop} onBack={noop} />,
+  render: () => (
+    <PatientInfoScreen
+      draft={{ ...filled, dateOfBirth: '04/12/1988' }}
+      onChange={noop}
+      onContinue={noop}
+      onBack={noop}
+    />
+  ),
 };
 
 export const Step4Review: Story = {
@@ -83,10 +104,24 @@ export const Step4Submitting: Story = {
 };
 export const Step4Failed: Story = {
   name: '4 · Review — slot taken',
-  render: () => <ReviewScreen draft={filled} error="That time was just booked by someone else. Pick another time." onConfirm={noop} onBack={noop} />,
+  render: () => (
+    <ReviewScreen
+      draft={filled}
+      error="That time was just booked by someone else. Pick another time."
+      onConfirm={noop}
+      onBack={noop}
+    />
+  ),
 };
 
 export const Confirmed: Story = {
   name: '5 · Confirmed',
-  render: () => <ConfirmationScreen scheduledTime={slots[2].startTime} provider={slots[2].provider} onViewVisit={noop} onDone={noop} />,
+  render: () => (
+    <ConfirmationScreen
+      scheduledTime={slots[2].startTime}
+      provider={slots[2].provider}
+      onViewVisit={noop}
+      onDone={noop}
+    />
+  ),
 };

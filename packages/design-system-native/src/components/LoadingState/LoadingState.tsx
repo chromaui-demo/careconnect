@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { colors, fontSize, space } from '../../tokens/tokens';
+import { StyleSheet, View } from 'react-native';
+import { ScaledText as Text } from '../../text/FontScale';
+import { colors, fontSize, signLabel, space } from '../../tokens/tokens';
 import { Spinner } from '../Spinner/Spinner';
 
 export interface LoadingStateProps {
@@ -20,5 +21,5 @@ export function LoadingState({ label = 'Loading…', fill = true }: LoadingState
 const styles = StyleSheet.create({
   wrapper: { alignItems: 'center', justifyContent: 'center', gap: space[3], padding: space[6] },
   fill: { flex: 1, backgroundColor: colors.bg },
-  label: { fontSize: fontSize.sm, color: colors.textSecondary },
+  label: { ...signLabel(fontSize.sm + 1), color: colors.textSecondary },
 });

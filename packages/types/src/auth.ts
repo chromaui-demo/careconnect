@@ -1,12 +1,5 @@
 export type UserRole =
-  | 'Administrator'
-  | 'Manager'
-  | 'Staff'
-  | 'Provider'
-  | 'Clinician'
-  | 'CustomerSupport'
-  | 'Billing'
-  | 'Patient';
+  'Administrator' | 'Manager' | 'Staff' | 'Provider' | 'Clinician' | 'CustomerSupport' | 'Billing' | 'Patient';
 
 export interface AuthUser {
   id: string;

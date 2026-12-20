@@ -21,8 +21,10 @@ export const Default: Story = {
   render: () => (
     <Card style={{ maxWidth: 400 }}>
       <CardHeader>
-        <CardTitle>Vital Signs</CardTitle>
-        <Badge variant="in-office" dot>In Office</Badge>
+        <CardTitle>Vital signs</CardTitle>
+        <Badge variant="in-office" dot>
+          In office
+        </Badge>
       </CardHeader>
       <CardContent>
         <p style={{ margin: 0 }}>Temperature: 98.6°F · BP: 120/80 · HR: 72 bpm</p>
@@ -33,4 +35,22 @@ export const Default: Story = {
 
 export const Elevated: Story = {
   args: { elevated: true, padding: 'lg', children: 'Elevated card with shadow' },
+};
+
+export const Interactive: Story = {
+  render: () => (
+    <Card interactive style={{ maxWidth: 400 }}>
+      <CardHeader>
+        <CardTitle>Annual wellness visit</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <p style={{ margin: 0 }}>Tue, Oct 20 · 9:30 AM with Dr. Maya Chen</p>
+      </CardContent>
+    </Card>
+  ),
+};
+
+export const InteractiveHover: Story = {
+  ...Interactive,
+  parameters: { pseudo: { hover: true } },
 };

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Badge } from '../Badge';
+import { Badge, formatStatusLabel } from '../Badge';
 import { Button } from '../Button';
 import { EmptyState, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './Table';
 import { figmaDesign } from '../../figma/links';
@@ -16,8 +16,14 @@ type Story = StoryObj<typeof Table>;
 
 const patients = [
   { name: 'Alice Smith', time: '9:00 AM', reason: 'Fever', status: 'in-office' as const, provider: 'Dr. Chen' },
-  { name: 'Bob Johnson', time: '9:30 AM', reason: 'Cough', status: 'prebooked' as const, provider: 'Dr. Torres' },
-  { name: 'Charlie Williams', time: '10:00 AM', reason: 'Back pain', status: 'completed' as const, provider: 'Dr. Park' },
+  { name: 'Bob Johnson', time: '9:30 AM', reason: 'Cough', status: 'prebooked' as const, provider: 'Dr. Okafor' },
+  {
+    name: 'Charlie Williams',
+    time: '10:00 AM',
+    reason: 'Back pain',
+    status: 'completed' as const,
+    provider: 'Dr. Raman',
+  },
 ];
 
 export const AppointmentQueue: Story = {
@@ -36,12 +42,22 @@ export const AppointmentQueue: Story = {
       <TableBody>
         {patients.map((p) => (
           <TableRow key={p.name} clickable>
-            <TableCell><strong>{p.name}</strong></TableCell>
-            <TableCell>{p.time}</TableCell>
+            <TableCell>
+              <strong>{p.name}</strong>
+            </TableCell>
+            <TableCell className="cc-table__cell--figure">{p.time}</TableCell>
             <TableCell>{p.reason}</TableCell>
             <TableCell>{p.provider}</TableCell>
-            <TableCell><Badge variant={p.status} dot>{p.status.replace('-', ' ')}</Badge></TableCell>
-            <TableCell><Button size="sm" variant="ghost">View</Button></TableCell>
+            <TableCell>
+              <Badge variant={p.status} dot>
+                {formatStatusLabel(p.status)}
+              </Badge>
+            </TableCell>
+            <TableCell>
+              <Button size="sm" variant="ghost">
+                View
+              </Button>
+            </TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -54,7 +70,7 @@ export const Empty: Story = {
     <EmptyState
       title="No appointments found"
       description="Try adjusting your filters or create a new appointment."
-      action={<Button variant="primary">Add Patient</Button>}
+      action={<Button variant="primary">Add patient</Button>}
     />
   ),
 };
@@ -72,9 +88,15 @@ export const Hover: Story = {
       <TableBody>
         {patients.map((p) => (
           <TableRow key={p.name} clickable>
-            <TableCell><strong>{p.name}</strong></TableCell>
+            <TableCell>
+              <strong>{p.name}</strong>
+            </TableCell>
             <TableCell>{p.time}</TableCell>
-            <TableCell><Badge variant={p.status} dot>{p.status.replace('-', ' ')}</Badge></TableCell>
+            <TableCell>
+              <Badge variant={p.status} dot>
+                {formatStatusLabel(p.status)}
+              </Badge>
+            </TableCell>
           </TableRow>
         ))}
       </TableBody>

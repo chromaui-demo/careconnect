@@ -13,8 +13,8 @@ describe('appointment status helpers', () => {
     expect(appointmentStatusBadge('no-show')).toBe('default');
   });
 
-  it('title-cases hyphenated statuses', () => {
-    expect(formatStatusLabel('in-office')).toBe('In Office');
+  it('writes hyphenated statuses in sentence case', () => {
+    expect(formatStatusLabel('in-office')).toBe('In office');
     expect(formatStatusLabel('prebooked')).toBe('Prebooked');
   });
 });

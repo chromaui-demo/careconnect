@@ -16,8 +16,12 @@ export function BookVisitScreen({ draft, onChange, onContinue, onCancel }: BookV
       edges={['left', 'right']}
       footer={
         <>
-          <Button variant="ghost" onPress={onCancel}>Cancel</Button>
-          <Button style={styles.grow} disabled={!draft.reason} onPress={onContinue}>Continue</Button>
+          <Button variant="ghost" onPress={onCancel}>
+            Cancel
+          </Button>
+          <Button style={styles.grow} disabled={!draft.reason} onPress={onContinue}>
+            Continue
+          </Button>
         </>
       }
     >
@@ -26,15 +30,41 @@ export function BookVisitScreen({ draft, onChange, onContinue, onCancel }: BookV
       <Text tone="secondary">Tell us about your visit so we can match you with the right provider.</Text>
 
       <View style={styles.group} accessibilityRole="radiogroup" accessibilityLabel="Visit mode">
-        <Text variant="caption" weight="600">How would you like to be seen?</Text>
-        <OptionCard role="radio" icon="🏥" title="In person" description="Visit a clinic location" selected={draft.mode === 'in-person'} onPress={() => onChange({ mode: 'in-person' })} />
-        <OptionCard role="radio" icon="💻" title="Virtual" description="Video visit from home" selected={draft.mode === 'virtual'} onPress={() => onChange({ mode: 'virtual' })} />
+        <Text variant="label" tone="secondary">
+          How would you like to be seen?
+        </Text>
+        <OptionCard
+          role="radio"
+          icon="clinic"
+          title="In person"
+          description="Visit a clinic location"
+          selected={draft.mode === 'in-person'}
+          onPress={() => onChange({ mode: 'in-person' })}
+        />
+        <OptionCard
+          role="radio"
+          icon="video"
+          title="Virtual"
+          description="Video visit from home"
+          selected={draft.mode === 'virtual'}
+          onPress={() => onChange({ mode: 'virtual' })}
+        />
       </View>
 
-      <ChipGroup label="Reason for visit" options={REASONS} value={draft.reason || null} onChange={(reason) => onChange({ reason })} />
+      <ChipGroup
+        label="Reason for visit"
+        options={REASONS}
+        value={draft.reason || null}
+        onChange={(reason) => onChange({ reason })}
+      />
 
       {draft.mode === 'in-person' ? (
-        <ChipGroup label="Preferred location" options={LOCATIONS} value={draft.location} onChange={(location) => onChange({ location })} />
+        <ChipGroup
+          label="Preferred location"
+          options={LOCATIONS}
+          value={draft.location}
+          onChange={(location) => onChange({ location })}
+        />
       ) : null}
 
       <ChipGroup

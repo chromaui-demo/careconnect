@@ -1,70 +1,319 @@
+/*
+ * DataGrid: the staff screens' working surface, inside a white rounded panel. Column heads are
+ * light sentence-case labels (13px, secondary) over a hairline; rows are 56px with hairline
+ * separators, a soft hover tint and a mint selected tint. Long text wraps inside its cell;
+ * shrink columns (actions) never wrap, so they stay reachable (CC-103).
+ */
 .cc-data-grid {
-  border: 1px solid var(--cc-border);
+  --cc-grid-row-hover: color-mix(in srgb, var(--cc-bg-muted) 55%, var(--cc-bg-elevated));
+  --cc-grid-row-selected: var(--cc-area-frontdesk-subtle);
+  border: 1px solid color-mix(in srgb, var(--cc-border) 70%, transparent);
   border-radius: var(--cc-radius-lg);
   background: var(--cc-bg-elevated);
   overflow: hidden;
+  box-shadow: var(--cc-shadow-sm);
 }
 
 .cc-data-grid__toolbar {
   display: flex;
   align-items: center;
   gap: var(--cc-space-4);
-  padding: var(--cc-space-4);
-  border-bottom: 1px solid var(--cc-border);
+  padding: var(--cc-space-4) var(--cc-space-4) var(--cc-space-2);
+}
+
+.cc-data-grid__toolbar .cc-input-wrapper {
+  flex: 1;
+  max-width: 28rem;
 }
 
 .cc-data-grid__count {
   flex-shrink: 0;
-  font-size: var(--cc-text-xs);
-  color: var(--cc-text-muted);
+  margin-left: auto;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--cc-text-secondary);
   white-space: nowrap;
 }
 
-.cc-data-grid__scroll { overflow-x: auto; }
+.cc-data-grid__scroll {
+  /* Contain absolutely positioned descendants (visually hidden text) so they cannot widen the page. */
+  position: relative;
+  overflow-x: auto;
+}
+
+.cc-data-grid--pinned .cc-data-grid__scroll {
+  overflow-y: auto;
+}
 
 .cc-data-grid__table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: var(--cc-text-sm);
 }
 
 .cc-data-grid__header {
+  height: 2.5rem;
+  padding: 0 var(--cc-space-3);
   text-align: left;
-  padding: var(--cc-space-3) var(--cc-space-4);
-  background: var(--cc-bg-muted);
+  vertical-align: middle;
+  background: var(--cc-bg-elevated);
   color: var(--cc-text-secondary);
-  font-weight: 600;
-  font-size: var(--cc-text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  font-family: var(--cc-font-body);
+  font-weight: 500;
+  font-size: 0.8125rem;
   border-bottom: 1px solid var(--cc-border);
   white-space: nowrap;
 }
 
-.cc-data-grid__header--sortable { cursor: pointer; user-select: none; }
-.cc-data-grid__header--sortable:hover { color: var(--cc-text); }
-.cc-data-grid__header--active { color: var(--cc-primary-text); }
-.cc-data-grid__sort-icon { margin-left: 4px; }
+.cc-data-grid--pinned .cc-data-grid__header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
 
-.cc-data-grid__row { border-bottom: 1px solid var(--cc-border); }
-.cc-data-grid__row:last-child { border-bottom: none; }
-.cc-data-grid__row--clickable { cursor: pointer; }
-.cc-data-grid__row--clickable:hover { background: var(--cc-primary-subtle); }
+.cc-data-grid__header--numeric {
+  text-align: right;
+}
+
+.cc-data-grid__header--shrink {
+  width: 1%;
+}
+
+.cc-data-grid__header--sortable {
+  padding: 0;
+}
+
+.cc-data-grid__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  min-height: 2.5rem;
+  padding: 0 var(--cc-space-3);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition:
+    color var(--cc-duration-fast) var(--cc-ease-out),
+    background-color var(--cc-duration-fast) var(--cc-ease-out);
+}
+
+.cc-data-grid__header--numeric .cc-data-grid__sort {
+  justify-content: flex-end;
+}
+
+.cc-data-grid__sort:hover {
+  color: var(--cc-text);
+  background: var(--cc-bg-muted);
+}
+
+.cc-data-grid__sort:focus-visible {
+  outline: 2px solid var(--cc-primary-text);
+  outline-offset: -2px;
+}
+
+.cc-data-grid__header--active {
+  color: var(--cc-text);
+}
+
+.cc-data-grid__sort-icon {
+  flex: none;
+  color: var(--cc-text-muted);
+}
+
+.cc-data-grid__sort:hover .cc-data-grid__sort-icon,
+.cc-data-grid__header--active .cc-data-grid__sort-icon {
+  color: var(--cc-text);
+}
+
+.cc-data-grid__row {
+  transition: background-color var(--cc-duration-fast) var(--cc-ease-out);
+}
+
+.cc-data-grid__row:not(:last-child) .cc-data-grid__cell {
+  border-bottom: 1px solid var(--cc-border);
+}
+
+.cc-data-grid__row--clickable {
+  cursor: pointer;
+}
+
+.cc-data-grid__row--clickable:hover {
+  background: var(--cc-grid-row-hover);
+}
+
+.cc-data-grid__row--selected,
+.cc-data-grid__row--selected:hover {
+  background: var(--cc-grid-row-selected);
+}
+
+.cc-data-grid__row:focus-visible {
+  outline: 2px solid var(--cc-primary-text);
+  outline-offset: -2px;
+  background: var(--cc-grid-row-hover);
+}
+
+.cc-data-grid__row-link {
+  color: var(--cc-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.cc-data-grid__row-link:hover {
+  color: var(--cc-primary-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cc-data-grid__scroll:focus-visible {
+  outline: 2px solid var(--cc-primary-text);
+  outline-offset: -2px;
+}
 
 .cc-data-grid__cell {
-  padding: var(--cc-space-3) var(--cc-space-4);
+  height: 3.5rem;
+  padding: var(--cc-space-2) var(--cc-space-3);
   color: var(--cc-text);
+  line-height: 1.35;
   vertical-align: middle;
+  overflow-wrap: break-word;
+}
+
+.cc-data-grid__cell--numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cc-data-grid__cell--shrink {
+  width: 1%;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.cc-data-grid__cell--truncate {
+  max-width: 0;
+}
+
+.cc-data-grid__truncate {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Skeleton rows: the shape of data, not a spinner. A soft shimmer runs across them. */
+.cc-data-grid__skeleton {
+  display: block;
+  height: 0.75rem;
+  border-radius: var(--cc-radius-full);
+  background: var(--cc-border);
+}
+
+.cc-data-grid__cell--numeric .cc-data-grid__skeleton,
+.cc-data-grid__cell--shrink .cc-data-grid__skeleton {
+  margin-left: auto;
+}
+
+.cc-data-grid__row--skeleton .cc-data-grid__skeleton {
+  background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in srgb, var(--cc-bg-elevated) 70%, transparent) 50%,
+      transparent 100%
+    )
+    var(--cc-border) no-repeat;
+  background-size: 50% 100%;
+  animation: cc-shimmer 1.6s var(--cc-ease-out) infinite;
 }
 
 .cc-data-grid__empty {
-  padding: var(--cc-space-8);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--cc-space-2);
+  padding: var(--cc-space-12) var(--cc-space-6);
   text-align: center;
-  color: var(--cc-text-muted);
-  font-size: var(--cc-text-sm);
-  margin: 0;
 }
+
+.cc-data-grid__empty-plate {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: var(--cc-space-2);
+  border-radius: var(--cc-radius-lg);
+  background: var(--cc-area-frontdesk-subtle);
+  color: var(--cc-area-frontdesk-ink);
+}
+
+.cc-data-grid__empty-title {
+  margin: 0;
+  font-family: var(--cc-font-display);
+  font-size: var(--cc-text-lg);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--cc-text);
+}
+
+.cc-data-grid__empty-description {
+  max-width: 44ch;
+  margin: 0 0 var(--cc-space-2);
+  font-size: var(--cc-text-sm);
+  line-height: 1.5;
+  color: var(--cc-text-secondary);
+}
+
 .cc-data-grid__visually-hidden {
-  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/*
+ * A trailing shrink column (actions) stays pinned to the right edge when the grid scrolls
+ * sideways, so long names or a narrow screen can never push the row's actions out of reach (CC-103).
+ */
+.cc-data-grid__header--shrink:last-child,
+.cc-data-grid__cell--shrink:last-child {
+  position: sticky;
+  right: 0;
+  background: var(--cc-bg-elevated);
+  box-shadow: inset 1px 0 0 var(--cc-border);
+}
+
+.cc-data-grid__header--shrink:last-child {
+  z-index: 2;
+}
+
+.cc-data-grid__row--clickable:hover > .cc-data-grid__cell--shrink:last-child {
+  background: var(--cc-grid-row-hover);
+}
+
+.cc-data-grid__row--selected > .cc-data-grid__cell--shrink:last-child {
+  background: var(--cc-grid-row-selected);
+}
+
+.cc-data-grid__header:first-child:not(.cc-data-grid__header--sortable),
+.cc-data-grid__cell:first-child,
+.cc-data-grid__header:first-child .cc-data-grid__sort {
+  padding-left: var(--cc-space-4);
+}
+
+.cc-data-grid__header:last-child:not(.cc-data-grid__header--sortable),
+.cc-data-grid__cell:last-child,
+.cc-data-grid__header:last-child .cc-data-grid__sort {
+  padding-right: var(--cc-space-4);
 }

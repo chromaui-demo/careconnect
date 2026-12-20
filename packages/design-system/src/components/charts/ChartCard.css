@@ -1,9 +1,11 @@
+/* ChartCard: a soft white panel with a sentence-case title over the plot. */
 .cc-chart-card {
   background: var(--cc-bg-elevated);
-  border: 1px solid var(--cc-border);
+  border: 1px solid color-mix(in srgb, var(--cc-border) 70%, transparent);
   border-radius: var(--cc-radius-lg);
-  padding: var(--cc-space-5);
+  padding: var(--cc-space-5) var(--cc-space-6);
   box-shadow: var(--cc-shadow-sm);
+  min-width: 0;
 }
 
 .cc-chart-card__header {
@@ -16,21 +18,33 @@
 
 .cc-chart-card__title {
   margin: 0;
-  font-size: var(--cc-text-base);
+  font-family: var(--cc-font-display);
+  font-size: var(--cc-text-lg);
   font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
   color: var(--cc-text);
 }
 
 .cc-chart-card__subtitle {
-  margin: var(--cc-space-1) 0 0;
-  font-size: var(--cc-text-sm);
-  color: var(--cc-text-muted);
+  margin: 2px 0 0;
+  font-size: 0.8125rem;
+  color: var(--cc-text-secondary);
 }
 
 .cc-chart-card__body {
   width: 100%;
+  min-width: 0;
 }
 
 .cc-chart-card__body .recharts-responsive-container {
   min-height: 0;
+}
+
+.cc-chart-card__body .recharts-legend-item-text {
+  color: var(--cc-text-secondary) !important;
+}
+
+.cc-chart-card__body .recharts-tooltip-item {
+  font-variant-numeric: tabular-nums;
 }

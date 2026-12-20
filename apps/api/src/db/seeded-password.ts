@@ -2,8 +2,7 @@
 export const LOCAL_SEEDED_PASSWORD = 'CareConnect1!';
 
 /**
- * The password given to seeded demo accounts. Deployed environments set
- * SEEDED_PASSWORD (the installer generates one); with NODE_ENV=production and no
+ * The password given to seeded demo accounts. With NODE_ENV=production and no
  * value, this refuses rather than create accounts with the public default.
  * Call it only when an account is about to be created, so an already-seeded
  * database keeps starting without the variable.
