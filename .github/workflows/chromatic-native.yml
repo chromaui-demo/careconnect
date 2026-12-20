@@ -27,6 +27,13 @@ on:
   # Required checks must also report on merge-queue refs, or the queue stalls.
   merge_group:
   workflow_dispatch:
+    inputs:
+      force-rebuild:
+        description: >-
+          Capture again even when Chromatic already has a passed build for this
+          commit, such as one the snapshot limit cut down to a few stories.
+        type: boolean
+        default: false
 
 # Cancel superseded PR runs only. Main runs auto-accept and become the
 # baseline, and cancelling a merge-queue run ejects the PR from the queue.
@@ -192,4 +199,6 @@ jobs:
           workingDir: apps/portal-mobile
           storybookBuildDir: storybook-static
           exitZeroOnChanges: true
-          autoAcceptChanges: ${{ github.event_name == 'push' }}
+          # Main is the baseline, whether it was pushed or captured again by hand.
+          autoAcceptChanges: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}
+          forceRebuild: ${{ inputs.force-rebuild == true }}
