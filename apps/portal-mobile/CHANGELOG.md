@@ -1,5 +1,19 @@
 # @careconnect/portal-mobile
 
+## 1.1.0
+
+### Minor Changes
+
+- 4dbedfd: The mobile portal is redesigned to match the web portal. Home is a timeline of the next visit, messages, results, refills and the balance due, and the visit, booking and message screens use the new palette, Figtree type and clinician photos. Fonts load before the first screen.
+
+### Patch Changes
+
+- Updated dependencies [4dbedfd]
+- Updated dependencies [4dbedfd]
+  - @careconnect/design-system-native@1.2.0
+  - @careconnect/types@1.1.0
+  - @careconnect/api-client@1.2.0
+
 ## 1.0.4
 
 ### Patch Changes
