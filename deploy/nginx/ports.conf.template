@@ -14,6 +14,12 @@ server {
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     }
 
+    # Revalidate the app page on every visit, so browsers pick up a deploy's new
+    # asset names at once instead of running an older build from cache.
+    location = /index.html {
+        add_header Cache-Control "no-cache";
+    }
+
     location / {
         try_files $uri $uri/ /index.html;
     }
@@ -33,6 +39,12 @@ server {
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    # Revalidate the app page on every visit, so browsers pick up a deploy's new
+    # asset names at once instead of running an older build from cache.
+    location = /index.html {
+        add_header Cache-Control "no-cache";
     }
 
     location / {
