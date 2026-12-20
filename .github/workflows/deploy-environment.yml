@@ -394,7 +394,9 @@ jobs:
         run: npm ci --workspace=@careconnect/playwright-e2e
 
       # Use Doctor from the workflow ref's lockfile so the preflight also
-      # works when redeploying a tag with an older Chromatic CLI.
+      # works when redeploying a tag with an older Chromatic CLI. The lockfile
+      # is saved to a file first: Node reading it from a pipe once aborted on
+      # a hosted runner, failing verification before Doctor ran.
       - name: Run Chromatic Doctor
         if: inputs.suite == 'full'
         working-directory: ${{ steps.suite.outputs.dir }}
@@ -403,10 +405,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CHROMATIC_PROJECT_TOKEN: ${{ secrets.CHROMATIC_PLAYWRIGHT_PROJECT_TOKEN }}
         run: |
-          set -o pipefail
-          doctor_version="$(curl --fail --silent --show-error -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/package-lock.json?ref=$GITHUB_SHA" |
-            node -p 'const { packages } = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
-              (packages["apps/playwright-e2e/node_modules/chromatic"] ?? packages["node_modules/chromatic"]).version')"
+          lockfile="$RUNNER_TEMP/doctor-package-lock.json"
+          curl --fail --silent --show-error --retry 3 --output "$lockfile" \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/package-lock.json?ref=$GITHUB_SHA"
+          doctor_version="$(node -p 'const { packages } = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
+            (packages["apps/playwright-e2e/node_modules/chromatic"] ?? packages["node_modules/chromatic"]).version' "$lockfile")"
           npm exec --yes --ignore-scripts --package="chromatic@$doctor_version" -- \
             chromatic doctor --project . --playwright --ci --skip-update-check
 
