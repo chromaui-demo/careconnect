@@ -52,6 +52,8 @@ Do not run `sudo deploy/install.sh` on macOS. It uses `apt-get`, nginx, and syst
 
 On a production VM, nginx serves the static frontend builds and proxies `/api/` to the API, which runs as the `careconnect-api` systemd service and restarts on reboot.
 
+nginx sends each app's `index.html` with `Cache-Control: no-cache`, so browsers check for a new build on every visit; the hashed files under `assets/` stay cached for a week. `deploy/install.sh` writes the nginx config from `deploy/nginx/<mode>.conf.template`. Frontend deploys only reload nginx, so a template change reaches a VM the next time the full install runs there (`remote-install.sh --build-from-source`).
+
 | Path on VM | Purpose |
 |---|---|
 | `/opt/careconnect` | Application source, `node_modules`, and the built API |

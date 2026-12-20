@@ -11,6 +11,18 @@ server {
         proxy_set_header X-Real-IP $remote_addr;
     }
 
+    # Revalidate the app page on every visit, so browsers pick up a deploy's new
+    # asset names at once instead of running an older build from cache.
+    location = /ehr/index.html {
+        alias ${WWW_ROOT}/ehr/index.html;
+        add_header Cache-Control "no-cache";
+    }
+
+    location = /index.html {
+        root ${WWW_ROOT}/portal;
+        add_header Cache-Control "no-cache";
+    }
+
     # Staff EHR
     location /ehr {
         alias ${WWW_ROOT}/ehr;
