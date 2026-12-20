@@ -39,6 +39,8 @@ Each unit follows [Semantic Versioning](https://semver.org/) on its own timeline
 
 For the API, "breaking" refers to the HTTP contract the frontends consume. A breaking API change and the frontend changes that adopt it should land in the same pull request, with a changeset for every unit involved. That is what the monorepo is for.
 
+Units that only work together are also deployed together. When a release publishes a new API major alongside EHR or Portal versions, Release dispatches one Deploy run for the API with the others as `with-units`. That run builds every unit from the same commit, deploys all of them, runs the end-to-end suite once the batch is live, and rolls all of them back if it fails, on staging and again in production. Deployed one at a time, each unit would be tested against the old version of the others and roll back. To redeploy a batch by hand, run Deploy for the API's tag with `with-units` set to `ehr portal`.
+
 ---
 
 ## Day-to-day development

@@ -1,4 +1,5 @@
-import type { RequestHandler, ErrorRequestHandler } from 'express';
+import type { Request, RequestHandler, ErrorRequestHandler } from 'express';
+import type { TLSSocket } from 'node:tls';
 import { z } from 'zod';
 import { isStaffRole } from '../services/patient-access.js';
 
@@ -8,6 +9,11 @@ import { isStaffRole } from '../services/patient-access.js';
 // phones (CARECONNECT_API_HOST) keeps the local-only rules.
 const proxied = process.env.NODE_ENV === 'production';
 const loopbackAddresses = ['127.0.0.1', '::1', '::ffff:127.0.0.1'];
+// The optional phone listener is the API's own TLS server. Behind the deployed HTTPS proxy
+// req.secure is also true, so check the socket rather than the forwarded protocol.
+export function onPhoneListener(req: Request) {
+  return (req.socket as TLSSocket).encrypted === true;
+}
 function sameHost(origin: string, hostname: string) {
   try {
     return new URL(origin).hostname === hostname;
@@ -25,12 +31,12 @@ export const clientGuard: RequestHandler = (req, res, next) => {
   const localOrigins = ['http://localhost:' + port, 'http://127.0.0.1:' + port];
   const behindProxy = proxied && loopbackAddresses.includes(req.socket.localAddress ?? '');
   if (
-    (!req.secure && !behindProxy && !['localhost', '127.0.0.1', '10.0.2.2'].includes(req.hostname)) ||
+    (!onPhoneListener(req) && !behindProxy && !['localhost', '127.0.0.1', '10.0.2.2'].includes(req.hostname)) ||
     !['ehr', 'portal', 'mobile'].includes(client ?? '') ||
     (origin &&
       (client === 'mobile' ||
         !(localOrigins.includes(origin) || (behindProxy && sameHost(origin, req.hostname))))) ||
-    (req.secure && client !== 'mobile') ||
+    (onPhoneListener(req) && client !== 'mobile') ||
     (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')
   ) {
     res.status(403).json({ error: 'Unsupported client or origin' });
