@@ -1,5 +1,11 @@
 # @careconnect/api
 
+## 2.0.2
+
+### Patch Changes
+
+- a583ffd: Accept web sign-in behind the HTTPS proxy. Phone-only rules now check for the API's own TLS listener instead of the forwarded protocol.
+
 ## 2.0.1
 
 ### Patch Changes
