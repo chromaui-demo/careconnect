@@ -374,6 +374,18 @@ See [`careconnect.env.example`](careconnect.env.example) for the full list.
 
 Never commit this file. Sign-in sessions live in the API's memory, so restarting the API signs everyone out. Older env files may still hold a `JWT_SECRET`; the API no longer reads it, and you can delete the line.
 
+### Frontend build values: `.env` and `apps/portal-mobile/.env`
+
+The EHR, portal and Expo app take the demo's account domain and local API port at build time from these committed files, so every build gets them: local development, Storybook, CI release artifacts and `--build-from-source` installs. Nothing in them is secret. Variables exported in the shell or by `build-production.sh` take precedence, and `.env.local` (gitignored) holds personal overrides.
+
+| Variable | File | Value | Description |
+|---|---|---|---|
+| `VITE_CARECONNECT_DOMAIN` | `.env` | `se-tools.net` | Domain of the seeded accounts, used in the sign-in prefill and environment labels |
+| `VITE_CARECONNECT_SIGN_IN_NOTE` | `.env` | `Demo environment — se-tools.net` | Note under the EHR sign-in form |
+| `PORT` | `.env` | `5000` | Local API port behind the Vite dev server's `/api` proxy |
+| `EXPO_PUBLIC_CARECONNECT_DOMAIN` | `apps/portal-mobile/.env` | `se-tools.net` | Domain of the seeded accounts in the Expo sign-in prefill |
+| `EXPO_PUBLIC_API_PORT` | `apps/portal-mobile/.env` | `5000` | Local API port when `EXPO_PUBLIC_API_URL` is not set |
+
 ---
 
 ## Updates
