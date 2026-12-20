@@ -57,18 +57,10 @@ DATA_DIR="${PROJECT_ROOT}/data"
 
 mkdir -p "${RUNTIME_DIR}" "${DATA_DIR}"
 
-if [[ -f "${RUNTIME_DIR}/careconnect-api.env" ]] && grep -q '^JWT_SECRET=' "${RUNTIME_DIR}/careconnect-api.env"; then
-  JWT_SECRET="$(grep '^JWT_SECRET=' "${RUNTIME_DIR}/careconnect-api.env" | cut -d= -f2-)"
-else
-  JWT_SECRET="$(openssl rand -hex 32)"
-  log "Generated JWT_SECRET"
-fi
-
 cat > "${RUNTIME_DIR}/careconnect-api.env" <<EOF
 NODE_ENV=development
 PORT=${API_PORT}
 CARECONNECT_DATA_DIR=${DATA_DIR}
-JWT_SECRET=${JWT_SECRET}
 EOF
 chmod 600 "${RUNTIME_DIR}/careconnect-api.env"
 

@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { authRequired } from './middleware/auth.js';
 import { clientGuard, accessGuard, handleError } from './middleware/security.js';
 import { initializeDatabase } from './db/initialize.js';
+import { advanceDemoClock } from './db/demo-clock.js';
 import { authRouter, adminRouter } from './routes/auth.js';
 import { patientsRouter } from './routes/patients.js';
 import { appointmentsRouter } from './routes/appointments.js';
@@ -48,6 +49,15 @@ if (
 }
 
 initializeDatabase();
+// Keep the demo current past midnight on a server that stays up.
+setInterval(() => {
+  try {
+    const days = advanceDemoClock();
+    if (days > 0) console.log(`Demo data moved forward ${days} day${days === 1 ? '' : 's'} to today.`);
+  } catch (error) {
+    console.error('Could not move the demo data forward', error);
+  }
+}, 3600000).unref();
 const app = express();
 // Deployed, the API sits behind a reverse proxy on the same machine. Trust only
 // that hop, so rate limits see each client's address instead of the proxy's.

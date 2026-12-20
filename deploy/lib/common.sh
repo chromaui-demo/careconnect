@@ -60,6 +60,7 @@ cc_extract_artifact() {
   MANIFEST_VERSION="$(cc_manifest_field "${EXTRACT_DIR}/MANIFEST.json" version)"
   MANIFEST_SHA="$(cc_manifest_field "${EXTRACT_DIR}/MANIFEST.json" gitSha)"
   MANIFEST_DEPLOY_MODE="$(cc_manifest_field "${EXTRACT_DIR}/MANIFEST.json" deployMode)"
+  MANIFEST_NODE_MAJOR="$(cc_manifest_field "${EXTRACT_DIR}/MANIFEST.json" nodeMajor)"
   case "${MANIFEST_UNIT}" in
     api|ehr|portal) ;;
     *) cc_die "Artifact manifest has no recognised \"unit\" (got '${MANIFEST_UNIT:-<none>}'); rebuild it with deploy/package-artifact.sh --unit <api|ehr|portal>." ;;
@@ -142,6 +143,35 @@ cc_prune_artifacts() {
 }
 
 # --- API unit -----------------------------------------------------------------
+
+# Raise the VM's Node.js to the major the API artifact was built and tested
+# with (the repository's .nvmrc), the same way install.sh installs it. Never
+# downgrades: an older artifact without nodeMajor, or a rollback, keeps the
+# Node that is there.
+cc_ensure_node_major() {
+  local want="$1" have=""
+  [[ "${want}" =~ ^[0-9]+$ ]] || return 0
+  if command -v node >/dev/null 2>&1; then
+    have="$(node -v | tr -d v | cut -d. -f1)"
+  fi
+  if [[ -n "${have}" && "${have}" -ge "${want}" ]]; then
+    return 0
+  fi
+  cc_log "Upgrading Node.js ${have:-<none>} to ${want}.x for this API release..."
+  curl -fsSL "https://deb.nodesource.com/setup_${want}.x" | bash - >/dev/null
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nodejs >/dev/null
+  cc_log "Node $(node -v)"
+}
+
+# The API keeps sessions in memory and no longer reads JWT_SECRET; drop the
+# line older installs wrote, so the env file lists only what the API uses.
+cc_drop_unused_api_env() {
+  local env_file="${CONFIG_DIR}/careconnect-api.env"
+  if [[ -f "${env_file}" ]] && grep -q '^JWT_SECRET=' "${env_file}"; then
+    sed -i '/^JWT_SECRET=/d' "${env_file}"
+    cc_log "Removed the unused JWT_SECRET from ${env_file}"
+  fi
+}
 
 # Copy an extracted API artifact into INSTALL_DIR. Only the paths the API
 # ships are touched, so a source-installed VM keeps everything else in place.

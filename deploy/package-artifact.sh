@@ -79,9 +79,15 @@ ARTIFACT_NAME="careconnect-${UNIT}-${VERSION}-${GIT_SHA}.tar.gz"
 STAGE_DIR="$(mktemp -d)"
 trap 'rm -rf "${STAGE_DIR}"' EXIT
 
+# The API runs on the VM's Node, which the deploy raises to the major in .nvmrc.
+NODE_MAJOR=""
+if [[ "${UNIT}" == "api" && -f "${PROJECT_ROOT}/.nvmrc" ]]; then
+  NODE_MAJOR="$(tr -dc '0-9.' < "${PROJECT_ROOT}/.nvmrc" | cut -d. -f1)"
+fi
+
 echo "==> Staging ${UNIT} files..."
-printf '{"unit":"%s","name":"%s","version":"%s","gitSha":"%s","builtAt":"%s","deployMode":"%s"}\n' \
-  "${UNIT}" "${NAME}" "${VERSION}" "${GIT_SHA}" "${BUILT_AT}" "${DEPLOY_MODE_BAKED}" \
+printf '{"unit":"%s","name":"%s","version":"%s","gitSha":"%s","builtAt":"%s","deployMode":"%s","nodeMajor":"%s"}\n' \
+  "${UNIT}" "${NAME}" "${VERSION}" "${GIT_SHA}" "${BUILT_AT}" "${DEPLOY_MODE_BAKED}" "${NODE_MAJOR}" \
   > "${STAGE_DIR}/MANIFEST.json"
 
 # Every artifact carries the deploy tooling so the VM runs the scripts that

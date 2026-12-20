@@ -194,19 +194,9 @@ fi
 : "${INSTALL_DIR:=/opt/careconnect}"
 : "${WWW_ROOT:=/var/www/careconnect}"
 : "${CONFIG_DIR:=/etc/careconnect}"
-: "${NODE_MAJOR:=22}"
+: "${NODE_MAJOR:=24}"
 : "${ENABLE_SSL:=false}"
 : "${SSL_EMAIL:=admin@se-tools.net}"
-
-# Generate JWT secret on first install
-if [[ -z "${JWT_SECRET:-}" ]]; then
-  if [[ -f "${CONFIG_DIR}/careconnect-api.env" ]] && grep -q '^JWT_SECRET=' "${CONFIG_DIR}/careconnect-api.env" 2>/dev/null; then
-    JWT_SECRET="$(grep '^JWT_SECRET=' "${CONFIG_DIR}/careconnect-api.env" | cut -d= -f2-)"
-  else
-    JWT_SECRET="$(openssl rand -hex 32)"
-    log "Generated new JWT_SECRET"
-  fi
-fi
 
 # Generate the seeded demo accounts' password on first install. The documented
 # default is public, and the API refuses it under NODE_ENV=production.
@@ -244,7 +234,6 @@ persist_config PORTAL_HOST "${PORTAL_HOST}"
 persist_config EHR_HOST "${EHR_HOST}"
 persist_config_num PORTAL_PORT "${PORTAL_PORT}"
 persist_config_num EHR_PORT "${EHR_PORT}"
-persist_config JWT_SECRET "${JWT_SECRET}"
 
 log "CareConnect installer"
 log "  Domain:    ${DOMAIN}"
@@ -337,7 +326,6 @@ cat > "${CONFIG_DIR}/careconnect-api.env" <<EOF
 NODE_ENV=production
 PORT=${API_PORT}
 CARECONNECT_DATA_DIR=${CARECONNECT_DATA_DIR}
-JWT_SECRET=${JWT_SECRET}
 SEEDED_PASSWORD=${SEEDED_PASSWORD}
 EOF
 chmod 600 "${CONFIG_DIR}/careconnect-api.env"
