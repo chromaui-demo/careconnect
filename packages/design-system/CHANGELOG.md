@@ -1,5 +1,11 @@
 # @careconnect/design-system
 
+## 1.4.0
+
+### Minor Changes
+
+- b124a8f: `PasswordInput` takes `revealable={false}` to drop its show-password button and hide the browser's own reveal button, and `LoginScreen` passes it through as `passwordRevealable`. Both default to revealable.
+
 ## 1.3.0
 
 ### Minor Changes

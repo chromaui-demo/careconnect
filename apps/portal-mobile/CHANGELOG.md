@@ -1,5 +1,12 @@
 # @careconnect/portal-mobile
 
+## 1.1.1
+
+### Patch Changes
+
+- Updated dependencies [b124a8f]
+  - @careconnect/api-client@1.3.0
+
 ## 1.1.0
 
 ### Minor Changes

@@ -1,5 +1,18 @@
 # @careconnect/ehr
 
+## 1.2.0
+
+### Minor Changes
+
+- b124a8f: Sign in to the demo accounts without the password. The EHR and Portal login forms arrive with `admin@se-tools.net` and `alice.smith@se-tools.net` filled in, and the password field holds a masked stand-in that cannot be revealed. Submitting the form unchanged signs in through the new `POST /api/auth/demo-login`, which checks the account still has the environment's seeded password, so the browser never receives the password. Typing a password signs in as before. Set `DEMO_SIGN_IN=off` in the API's environment to require the password.
+
+### Patch Changes
+
+- Updated dependencies [b124a8f]
+- Updated dependencies [b124a8f]
+  - @careconnect/api-client@1.3.0
+  - @careconnect/design-system@1.4.0
+
 ## 1.1.0
 
 ### Minor Changes
