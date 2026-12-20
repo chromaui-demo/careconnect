@@ -105,18 +105,9 @@ jobs:
           fi
           bash scripts/nx-affected.sh @careconnect/design-system @careconnect/ehr @careconnect/portal
 
-      - name: Run Storybook Doctor preflight
-        id: doctor
-        if: env.CHROMATIC_PROJECT_TOKEN != '' && steps.docs.outputs.docs_only != 'true' && steps.release.outputs.version_only != 'true' && steps.affected.outputs.run != 'false'
-        working-directory: packages/design-system
-        timeout-minutes: 2
-        run: |
-          node -e 'if (require("./chromatic.config.json").onlyChanged !== true) throw Error("Enable onlyChanged in chromatic.config.json")'
-          npx --no chromatic doctor --project . --ci --skip-update-check
-
       - name: Build Storybook with TurboSnap stats
         id: storybook
-        if: steps.doctor.outcome == 'success'
+        if: env.CHROMATIC_PROJECT_TOKEN != '' && steps.docs.outputs.docs_only != 'true' && steps.release.outputs.version_only != 'true' && steps.affected.outputs.run != 'false'
         working-directory: packages/design-system
         run: |
           npm run build-storybook -- --stats-json
@@ -124,6 +115,18 @@ jobs:
             echo "::error::Storybook did not generate preview-stats.json for TurboSnap."
             exit 1
           fi
+
+      # After the build, so Doctor also reads preview-stats.json and reports
+      # which files .storybook/preview reaches (a change to any of them
+      # recaptures every story under TurboSnap). Warnings don't fail the job.
+      - name: Run Chromatic Doctor preflight
+        id: doctor
+        if: steps.storybook.outcome == 'success'
+        working-directory: packages/design-system
+        timeout-minutes: 2
+        run: |
+          node -e 'if (require("./chromatic.config.json").onlyChanged !== true) throw Error("Enable onlyChanged in chromatic.config.json")'
+          npx --no chromatic doctor --project . --ci --skip-update-check
 
       # Skip rather than fail red until CHROMATIC_PROJECT_TOKEN is configured
       # (see packages/design-system/CONTRIBUTING.md). secrets.* can't be read in
@@ -137,7 +140,7 @@ jobs:
       # pull_request head SHA and branch from the event payload.
       - name: Publish to Chromatic
         if: env.CHROMATIC_PROJECT_TOKEN != ''
-        uses: chromaui/action@v18
+        uses: chromaui/action@v19
         with:
           projectToken: ${{ env.CHROMATIC_PROJECT_TOKEN }}
           workingDir: packages/design-system
