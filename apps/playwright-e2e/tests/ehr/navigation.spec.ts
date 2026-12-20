@@ -78,7 +78,9 @@ test.describe('clinical staff', () => {
 
     test('can filter the tracking board by provider and location', async ({ page, browser }) => {
       await skipUnlessServing(browser, REQUIRES.staffBoardFiltersApi, REQUIRES.staffBoardFiltersEhr);
-      await page.goto('/visits');
+      // Every date: the board opens on today, and a long-running environment's demo
+      // visits are dated from when it was seeded, so today can be empty.
+      await page.goto('/visits?date=all');
       await expectTrackingBoardReady(page);
       await expect(page.getByLabel('Location').getByRole('option', { name: 'Main Clinic' })).toBeAttached();
       const providers = page.getByRole('combobox', { name: 'Provider' });
