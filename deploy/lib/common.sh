@@ -154,6 +154,14 @@ cc_sync_api_release() {
   rsync -a --delete "${src}/packages/types/dist/" "${INSTALL_DIR}/packages/types/dist/"
   cp -f "${src}/packages/types/package.json" "${INSTALL_DIR}/packages/types/package.json"
   rsync -a --delete "${src}/node_modules/" "${INSTALL_DIR}/node_modules/"
+  # npm nests a dependency under the API when the root already holds another
+  # version of it (zod, cookie). Ship those too, and drop stale ones when the
+  # artifact has none, so an old nested copy never shadows the root one.
+  if [[ -d "${src}/apps/api/node_modules" ]]; then
+    rsync -a --delete "${src}/apps/api/node_modules/" "${INSTALL_DIR}/apps/api/node_modules/"
+  else
+    rm -rf "${INSTALL_DIR}/apps/api/node_modules"
+  fi
   cp -f "${src}/package.json" "${INSTALL_DIR}/package.json"
   cp -f "${src}/package-lock.json" "${INSTALL_DIR}/package-lock.json"
   chown -R "${APP_USER}:${APP_USER}" "${INSTALL_DIR}/apps/api" "${INSTALL_DIR}/packages/types" \
