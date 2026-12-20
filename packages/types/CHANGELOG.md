@@ -1,5 +1,11 @@
 # @careconnect/types
 
+## 1.1.0
+
+### Minor Changes
+
+- 4dbedfd: Shared types and the API client cover the redesigned apps' new endpoints. The client now sends the `X-CareConnect-Client` header and relies on the API's session cookie on the web; only the mobile client stores a bearer token. Apps call `configureClient('ehr' | 'portal' | 'mobile')` at startup; it defaults to `ehr`.
+
 ## 1.0.2
 
 ## 1.0.1
