@@ -1,6 +1,28 @@
+import { execFileSync } from 'node:child_process';
 import { defineConfig, devices } from '@playwright/test';
 import type { ChromaticConfig } from '@chromatic-com/playwright';
 import { EHR_URL, PORTAL_URL } from './support/env';
+
+/**
+ * The demo data is dated by the API server's calendar day, so the browser runs
+ * in the server's time zone: otherwise a runner in UTC would see "today" as a
+ * different day from the clinic's for several hours. Read once, synchronously
+ * (the config cannot await); an older API without the field leaves the
+ * browser's own zone.
+ */
+function serverTimeZone(): string | undefined {
+  try {
+    const zone = execFileSync(
+      process.execPath,
+      ['-e', `fetch(process.argv[1]).then((r) => r.json()).then((b) => process.stdout.write(b.timeZone ?? ''))`, `${EHR_URL}/api/health`],
+      { encoding: 'utf8', timeout: 10_000 },
+    ).trim();
+    return zone || undefined;
+  } catch {
+    return undefined;
+  }
+}
+const timezoneId = process.env.E2E_TIME_ZONE || serverTimeZone();
 
 /**
  * End-to-end suite for a deployed CareConnect stack (EHR, Portal and the API
@@ -31,6 +53,7 @@ export default defineConfig<ChromaticConfig>({
     // The design system's charts skip their animation under reduced motion.
     contextOptions: { reducedMotion: 'reduce' },
     prefersReducedMotion: 'reduce',
+    timezoneId,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
