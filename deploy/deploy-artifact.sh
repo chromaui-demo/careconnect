@@ -8,7 +8,8 @@
 #
 # The artifact's MANIFEST.json says which unit it is:
 #   api     stop careconnect-api → back up DB → sync runtime → migrate → start
-#   ehr     publish bundle as a new release dir, swap the symlink, reload nginx
+#   ehr     update the nginx config from its template if it changed, publish
+#           bundle as a new release dir, swap the symlink, reload nginx
 #   portal  same as ehr
 #
 # Failure-mode note (api): if migrations fail after the code sync, the
@@ -94,6 +95,9 @@ deploy_api() {
 
 deploy_frontend() {
   local app="$1" src="${EXTRACT_DIR}/apps/$1/dist"
+  # Before publishing, so a config that fails nginx -t stops the deploy with
+  # the running release and config untouched.
+  cc_apply_nginx_config "${SCRIPT_DIR}/nginx"
   cc_log "Publishing ${app} release ${RELEASE_ID} to ${WWW_ROOT}/releases/${app}..."
   cc_publish_frontend "${app}" "${src}" "${RELEASE_ID}"
   cc_record_write "${app}" "${ARTIFACT_PATH}" "" "${RELEASE_ID}"

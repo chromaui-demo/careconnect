@@ -219,6 +219,62 @@ cc_wait_for_api() {
   return 1
 }
 
+# --- nginx --------------------------------------------------------------------
+
+CC_NGINX_CONF="/etc/nginx/sites-available/careconnect.conf"
+
+# cc_render_nginx_config <template-dir> <out-file> — write this environment's
+# nginx config from <template-dir>/<DEPLOY_MODE>.conf.template. Fails when a
+# variable the template uses is empty, rather than writing a config that
+# passes nginx -t but serves the wrong hosts.
+cc_render_nginx_config() {
+  local template="$1/${DEPLOY_MODE:-}.conf.template" out="$2" var vars=""
+  [[ -f "${template}" ]] || cc_die "Missing nginx template: ${template}"
+  for var in $(grep -o '\${[A-Z_]*}' "${template}" | tr -d '${}' | sort -u); do
+    [[ -n "${!var:-}" ]] || cc_die "${var} is empty in the environment config; cannot write the nginx config."
+    vars+="\${${var}} "
+  done
+  env DOMAIN="${DOMAIN:-}" PORTAL_HOST="${PORTAL_HOST:-}" EHR_HOST="${EHR_HOST:-}" \
+    PORTAL_PORT="${PORTAL_PORT:-}" EHR_PORT="${EHR_PORT:-}" WWW_ROOT="${WWW_ROOT:-}" \
+    envsubst "${vars}" < "${template}" > "${out}"
+}
+
+# cc_apply_nginx_config <template-dir> — bring the live nginx config in line
+# with the template that shipped with this artifact, so nginx changes go out
+# with ordinary frontend deploys. Does nothing when the config is unchanged,
+# and leaves it alone where certbot manages it (a re-render would drop the
+# certificate blocks certbot added; run deploy/install.sh there). Keeps the
+# replaced config at careconnect.conf.previous and puts it back if the new one
+# fails nginx -t. The caller reloads nginx.
+cc_apply_nginx_config() {
+  local dir="$1" conf="${CC_NGINX_CONF}" next changed
+  if [[ ! -f "${conf}" ]]; then
+    cc_warn "No nginx config at ${conf}; run deploy/install.sh to create it."
+    return 0
+  fi
+  if [[ "${ENABLE_SSL:-false}" == "true" ]] || grep -q 'managed by Certbot' "${conf}"; then
+    cc_warn "certbot manages the nginx config here; leaving it unchanged. Run deploy/install.sh to apply template changes."
+    return 0
+  fi
+  next="$(mktemp)"
+  cc_render_nginx_config "${dir}" "${next}"
+  if cmp -s "${next}" "${conf}"; then
+    rm -f "${next}"
+    cc_log "nginx config is up to date."
+    return 0
+  fi
+  changed="$(diff "${conf}" "${next}" | grep -c '^[<>]' || true)"
+  cp -f "${conf}" "${conf}.previous"
+  cat "${next}" > "${conf}"
+  rm -f "${next}"
+  if ! nginx -t 2>/dev/null; then
+    cp -f "${conf}.previous" "${conf}"
+    nginx -t || true
+    cc_die "The nginx config from ${DEPLOY_MODE}.conf.template failed nginx -t; the previous config is back in place."
+  fi
+  cc_log "nginx config updated from ${DEPLOY_MODE}.conf.template (${changed} lines changed); previous kept at ${conf}.previous."
+}
+
 # --- Frontend units (ehr, portal) ---------------------------------------------
 
 # cc_publish_frontend <app> <src-dir> <release-id>
