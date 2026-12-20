@@ -48,6 +48,10 @@ cc_sync_deploy_tooling "${EXTRACT_DIR}"
 RELEASE_ID="${MANIFEST_VERSION}-${MANIFEST_SHA}"
 
 deploy_api() {
+  # Before stopping the API, so a failed upgrade leaves the running release alone.
+  cc_ensure_node_major "${MANIFEST_NODE_MAJOR:-}"
+  cc_drop_unused_api_env
+
   cc_log "Stopping careconnect-api..."
   systemctl stop careconnect-api
 

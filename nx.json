@@ -13,7 +13,6 @@
       "{workspaceRoot}/.nvmrc",
       "{workspaceRoot}/package.json",
       "{workspaceRoot}/tsconfig.base.json",
-      "{workspaceRoot}/scripts/vite-chart-manual-chunks.ts",
       { "runtime": "node -p 'process.version + \" \" + process.platform + \" \" + process.arch'" }
     ],
     "androidStorybook": [

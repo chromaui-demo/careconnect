@@ -58,7 +58,7 @@ On a production VM, nginx serves the static frontend builds and proxies `/api/` 
 | `/var/www/careconnect` | Static frontend builds (portal, ehr), one release directory per deploy behind a symlink |
 | `/var/lib/careconnect` | SQLite database (`careconnect.db`) |
 | `/etc/careconnect/careconnect.env` | Deploy configuration (domain, mode, ports) |
-| `/etc/careconnect/careconnect-api.env` | API runtime secrets (JWT secret, data directory) |
+| `/etc/careconnect/careconnect-api.env` | API runtime settings (seeded password, data directory) |
 
 In production the frontends are served on ports 80, 443, or 8080 depending on the install mode; see [Install Modes & URLs](#install-modes--urls).
 
@@ -117,7 +117,7 @@ The installer:
 
 1. Runs `npm ci --include=dev`.
 2. Builds `@careconnect/types`, `@careconnect/design-system`, and the API. The EHR and Portal dev servers import the design system's `dist/`, so it must exist before they start.
-3. Writes `deploy/runtime/careconnect-api.env` with a JWT secret and database path.
+3. Writes `deploy/runtime/careconnect-api.env` with the API port and database path.
 4. Creates `deploy/start-local.sh`.
 
 ### Start all services
@@ -161,7 +161,6 @@ These per-app scripts bypass Nx. After editing a design-system component, run `n
 |---|---|
 | SQLite database | `./data/careconnect.db` |
 | API env file | `deploy/runtime/careconnect-api.env` |
-| JWT secret | Stored in the API env file, which is gitignored |
 
 ---
 
@@ -367,10 +366,10 @@ See [`careconnect.env.example`](careconnect.env.example) for the full list.
 |---|---|
 | `PORT` | API listen port (5000) |
 | `CARECONNECT_DATA_DIR` | SQLite directory (`/var/lib/careconnect`) |
-| `JWT_SECRET` | Generated automatically on first install |
+| `SEEDED_PASSWORD` | The demo accounts' password, generated on first install |
 | `NODE_ENV` | `production` |
 
-Never commit this file. If `JWT_SECRET` is compromised, rotate it; doing so invalidates all existing staff sessions.
+Never commit this file. Sign-in sessions live in the API's memory, so restarting the API signs everyone out. Older env files may still hold a `JWT_SECRET`; the API no longer reads it, and you can delete the line.
 
 ---
 
@@ -420,7 +419,7 @@ If sudo on the VM requires a password, you are prompted once. The CI deploy user
 ### What updates preserve
 
 - SQLite data in `/var/lib/careconnect` (patients, appointments, and so on)
-- `JWT_SECRET` in `careconnect-api.env`, unless you delete it
+- `SEEDED_PASSWORD` in `careconnect-api.env`, unless you delete it
 - `/etc/careconnect/careconnect.env`, which is refreshed from your config file on reinstall
 
 ### Database migrations
@@ -631,7 +630,7 @@ Also worth knowing:
 
 - Seeded accounts use the environment's `SEEDED_PASSWORD`, from `/etc/careconnect/careconnect-api.env` on the VM.
 - After fixing the routing, redeploy the UI with `./deploy/remote-install.sh --build-from-source --config deploy/<environment>.env`.
-- If the JWT secret changed, existing tokens are invalid; sign in again.
+- Restarting the API ends every session; sign in again.
 
 ### Subdomain URLs do not resolve
 
