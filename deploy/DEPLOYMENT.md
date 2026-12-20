@@ -52,7 +52,7 @@ Do not run `sudo deploy/install.sh` on macOS. It uses `apt-get`, nginx, and syst
 
 On a production VM, nginx serves the static frontend builds and proxies `/api/` to the API, which runs as the `careconnect-api` systemd service and restarts on reboot.
 
-nginx sends each app's `index.html` with `Cache-Control: no-cache`, so browsers check for a new build on every visit; the hashed files under `assets/` stay cached for a week. `deploy/install.sh` writes the nginx config from `deploy/nginx/<mode>.conf.template`. Frontend deploys only reload nginx, so a template change reaches a VM the next time the full install runs there (`remote-install.sh --build-from-source`).
+nginx sends each app's `index.html` with `Cache-Control: no-cache`, so browsers check for a new build on every visit; the hashed files under `assets/` stay cached for a week. `deploy/install.sh` writes the nginx config from `deploy/nginx/<mode>.conf.template`, and every EHR or portal deploy writes it again from the template in its artifact, so a template change reaches a VM with the next frontend deploy. That deploy checks the new config with `nginx -t` before publishing; if the check fails, it puts the previous config back and stops with the running release untouched. The replaced config stays at `/etc/nginx/sites-available/careconnect.conf.previous`. Where certbot manages the config (`ENABLE_SSL=true`), deploys leave it alone, because rewriting it would drop the certificate settings; run `deploy/install.sh` there instead.
 
 | Path on VM | Purpose |
 |---|---|

@@ -356,15 +356,7 @@ esac
 
 [[ -f "${NGINX_TEMPLATE}" ]] || die "Missing nginx template: ${NGINX_TEMPLATE}"
 
-env \
-  DOMAIN="${DOMAIN}" \
-  PORTAL_HOST="${PORTAL_HOST}" \
-  EHR_HOST="${EHR_HOST}" \
-  PORTAL_PORT="${PORTAL_PORT}" \
-  EHR_PORT="${EHR_PORT}" \
-  WWW_ROOT="${WWW_ROOT}" \
-  envsubst '${DOMAIN} ${PORTAL_HOST} ${EHR_HOST} ${PORTAL_PORT} ${EHR_PORT} ${WWW_ROOT}' \
-  < "${NGINX_TEMPLATE}" > "${NGINX_CONF}"
+cc_render_nginx_config "${SCRIPT_DIR}/nginx" "${NGINX_CONF}"
 
 ln -sf "${NGINX_CONF}" /etc/nginx/sites-enabled/careconnect.conf
 rm -f /etc/nginx/sites-enabled/default
