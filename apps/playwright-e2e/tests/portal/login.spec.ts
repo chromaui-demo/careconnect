@@ -1,4 +1,4 @@
-import { test, expect, signIn, signInWithPrefilledEmail } from '../../support/fixtures';
+import { test, expect, signIn, signInWithPrefilledAccount, signInWithPrefilledEmail } from '../../support/fixtures';
 import { DEPLOYED, PASSWORD, PREFILLED_USER, USERS } from '../../support/env';
 import { REQUIRES, deployedVersionLine, skipUnlessServing } from '../../support/version';
 
@@ -24,6 +24,13 @@ test.describe('prefilled account', () => {
     await expect(page.getByLabel('Email address')).toHaveAttribute('placeholder', PREFILLED_USER.portal);
     await expect(page.getByText(`Demo: ${PREFILLED_USER.portal}`)).toBeVisible();
     await signInWithPrefilledEmail(page, PREFILLED_USER.portal, PASSWORD);
+    await expect(page.getByRole('heading', { level: 1, name: /^Hi Alice\./ })).toBeVisible();
+  });
+
+  test('patients sign in to the prefilled account without its password', { tag: '@smoke' }, async ({ page, browser }) => {
+    await skipUnlessServing(browser, REQUIRES.demoSignInApi, REQUIRES.demoSignInPortal);
+    await page.goto('/login');
+    await signInWithPrefilledAccount(page, PREFILLED_USER.portal);
     await expect(page.getByRole('heading', { level: 1, name: /^Hi Alice\./ })).toBeVisible();
   });
 });

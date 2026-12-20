@@ -26,6 +26,10 @@ export const REQUIRES = {
   /** The login form arrives prefilled with the seeded account. */
   prefilledEhrLogin: { unit: 'ehr', version: '1.0.12' },
   prefilledPortalLogin: { unit: 'portal', version: '1.0.11' },
+  /** Signing in to the prefilled demo account without typing its password. */
+  demoSignInApi: { unit: 'api', version: '2.1.0' },
+  demoSignInEhr: { unit: 'ehr', version: '1.2.0' },
+  demoSignInPortal: { unit: 'portal', version: '1.2.0' },
   /** Walk-in registration, encounter chart saving, the service catalog for patients. */
   workflowApi: { unit: 'api', version: '1.1.1' },
   /** Patient search that never shows stale results. */

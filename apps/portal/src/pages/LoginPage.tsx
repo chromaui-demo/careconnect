@@ -5,15 +5,27 @@ import lobbyPhoto from '../assets/photos/clinic-lobby.jpg';
 import { useAuth } from '../context/AuthContext';
 import { version as portalVersion } from '../../package.json';
 
-// Seeded demo account, prefilled in every build so the team only needs the password.
-// The password stays dev-only: deployed environments set their own SEEDED_PASSWORD.
+// Seeded demo account, prefilled in every build so people sign in without knowing the password.
+// The password field holds a stand-in, never the real password: submitting the form unchanged asks
+// the API to sign in to the demo account, which checks it still has the environment's seeded
+// password. The field cannot be revealed. Typing a password signs in as usual.
 const DEMO_EMAIL = 'alice.smith@se-tools.net';
+const DEMO_PASSWORD_STAND_IN = 'demo-sign-in';
+
+/** What the password field holds after an edit: typing over the stand-in starts a fresh password. */
+function typedPassword(current: string, next: string): string {
+  if (current !== DEMO_PASSWORD_STAND_IN) return next;
+  if (next.startsWith(DEMO_PASSWORD_STAND_IN)) return next.slice(DEMO_PASSWORD_STAND_IN.length);
+  if (next.endsWith(DEMO_PASSWORD_STAND_IN)) return next.slice(0, -DEMO_PASSWORD_STAND_IN.length);
+  if (DEMO_PASSWORD_STAND_IN.startsWith(next)) return '';
+  return next;
+}
 
 export function LoginPage() {
-  const { login, user } = useAuth();
+  const { login, demoLogin, user } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState(DEMO_EMAIL);
-  const [password, setPassword] = useState(import.meta.env.DEV ? 'CareConnect1!' : '');
+  const [password, setPassword] = useState(DEMO_PASSWORD_STAND_IN);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -23,11 +35,15 @@ export function LoginPage() {
     e.preventDefault();
     setLoading(true);
     setError('');
+    const demo = password === DEMO_PASSWORD_STAND_IN;
     try {
-      await login(email, password);
+      if (demo && email === DEMO_EMAIL) await demoLogin(email);
+      else if (demo) throw new Error('Enter the password for this account.');
+      else await login(email, password);
       navigate('/');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');
+      if (demo) setPassword('');
     } finally {
       setLoading(false);
     }
@@ -47,12 +63,13 @@ export function LoginPage() {
       email={email}
       onEmailChange={setEmail}
       password={password}
-      onPasswordChange={setPassword}
+      onPasswordChange={(next) => setPassword((current) => typedPassword(current, next))}
+      passwordRevealable={false}
       onSubmit={handleSubmit}
       error={error}
       loading={loading}
       emailPlaceholder={DEMO_EMAIL}
-      demoHint={import.meta.env.DEV ? `${DEMO_EMAIL} / CareConnect1!` : DEMO_EMAIL}
+      demoHint={DEMO_EMAIL}
       footerNote="Demo environment — se-tools.net"
       appVersion={portalVersion}
       designSystemVersion={DESIGN_SYSTEM_VERSION}

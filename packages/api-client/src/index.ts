@@ -67,6 +67,9 @@ export const api = {
   logout: () => request<{ ok: boolean }>('/auth/logout', { method: 'POST' }),
   login: (email: string, password: string) =>
     request<{ user: AuthUser }>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
+  /** Signs in to a seeded demo account without its password, where the environment allows it. */
+  demoLogin: (email: string) =>
+    request<{ user: AuthUser }>('/auth/demo-login', { method: 'POST', body: JSON.stringify({ email }) }),
   mobileLogin: (email: string, password: string) =>
     request<{ token: string; user: AuthUser }>('/auth/login', {
       method: 'POST',
