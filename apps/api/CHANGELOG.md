@@ -1,5 +1,11 @@
 # @careconnect/api
 
+## 2.0.1
+
+### Patch Changes
+
+- 7961689: Ship the API's own nested dependencies (zod, cookie) to the server on deploy and rollback, so migrations and the API can load them.
+
 ## 2.0.0
 
 ### Major Changes
