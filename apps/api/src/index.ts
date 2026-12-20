@@ -65,12 +65,15 @@ app.set('trust proxy', 'loopback');
 app.use(helmet({ strictTransportSecurity: false }));
 app.use(express.json({ limit: '2mb' }));
 
+// The demo data is dated by the server's calendar day. Clients that must see the
+// same "today", such as the end-to-end suite, read the zone from here.
+const SERVER_TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 app.get('/health', (_req, res) => {
-  res.json({ status: 'ok', service: 'careconnect-api', version: APP_VERSION });
+  res.json({ status: 'ok', service: 'careconnect-api', version: APP_VERSION, timeZone: SERVER_TIME_ZONE });
 });
 
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', service: 'careconnect-api', version: APP_VERSION });
+  res.json({ status: 'ok', service: 'careconnect-api', version: APP_VERSION, timeZone: SERVER_TIME_ZONE });
 });
 
 app.use('/api', clientGuard);
