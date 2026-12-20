@@ -1,5 +1,11 @@
 # @careconnect/api
 
+## 2.0.4
+
+### Patch Changes
+
+- 0205054: The health check reports the server's time zone, so end-to-end tests see the same "today" as the demo data.
+
 ## 2.0.3
 
 ### Patch Changes
