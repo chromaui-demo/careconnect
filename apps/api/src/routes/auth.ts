@@ -5,6 +5,7 @@ import bcrypt from 'bcryptjs';
 import { v4 as uuid } from 'uuid';
 import { execute, queryAll, queryOne } from '../db/helpers.js';
 import { authRequired, requireRoles, startSession, revoke, type AuthUser } from '../middleware/auth.js';
+import { onPhoneListener } from '../middleware/security.js';
 
 export const authRouter = Router();
 
@@ -43,7 +44,7 @@ authRouter.post(
     );
     if (
       !row ||
-      (req.secure && password !== process.env.SEEDED_PASSWORD) ||
+      (onPhoneListener(req) && password !== process.env.SEEDED_PASSWORD) ||
       !bcrypt.compareSync(password, String(row.password_hash))
     ) {
       res.status(401).json({ error: 'Invalid username or password' });
