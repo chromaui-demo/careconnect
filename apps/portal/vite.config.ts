@@ -14,11 +14,15 @@ export default defineConfig(({ mode }) => {
         '@': path.resolve(__dirname, './src'),
       },
     },
-  server: {
-    port: 4001,
-    proxy: {
-      '/api': { target: 'http://localhost:5000', changeOrigin: true },
+    server: {
+      strictPort: true,
+      fs: {
+        deny: ['.env', '.env.*', '*.{crt,pem,key,db,db-*,sqlite,sqlite3}', '**/.git/**', '**/data/**', '**/backups/**'],
+      },
+      port: 4001,
+      proxy: {
+        '/api': { target: `http://127.0.0.1:${process.env.PORT || 5000}`, changeOrigin: true },
+      },
     },
-  },
   };
 });

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { DATA_DIR, DB_PATH } from './paths.js';
 
 if (!fs.existsSync(DATA_DIR)) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
 }
 
 export const db = new DatabaseSync(DB_PATH);

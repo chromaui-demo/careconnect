@@ -1,0 +1,493 @@
+/*
+ * Medications in the home page's language: a one-sentence headline, the medication that runs out
+ * soonest as the lead card, then the rest as rows on one white surface, past ones folded away.
+ */
+.portal-meds {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-space-8);
+}
+
+.portal-meds__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--cc-space-4) var(--cc-space-8);
+}
+
+/* Same voice as the home greeting and My visits. */
+.portal-meds__headline {
+  flex: 1 1 28rem;
+  min-width: 0;
+  max-width: 24em;
+  margin: 0;
+  font-size: clamp(2rem, 1.2rem + 2.4vw, 2.75rem);
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--cc-text);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.portal-meds__headline-soft {
+  font-weight: 550;
+  color: var(--cc-text-muted);
+}
+
+.portal-meds__skeleton {
+  border-radius: var(--cc-radius-xl);
+}
+
+.portal-meds__button-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.portal-meds__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-space-4);
+}
+
+.portal-meds__title {
+  margin: 0;
+  font-size: var(--cc-text-lg);
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: var(--cc-text);
+}
+
+.portal-meds__text-action {
+  padding: 0;
+  font: inherit;
+  font-size: var(--cc-text-sm);
+  font-weight: 600;
+  color: var(--cc-primary-text);
+  background: none;
+  border: 0;
+  border-radius: var(--cc-radius-sm);
+  cursor: pointer;
+}
+
+.portal-meds__text-action:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.portal-meds__text-action:focus-visible {
+  outline: 2px solid var(--cc-primary-text);
+  outline-offset: 2px;
+}
+
+/* Supply track: mint while there is time, amber within a week, coral once it has run out. */
+.portal-med-track {
+  --cc-track-fill: var(--cc-success);
+}
+
+.portal-med-track--soon {
+  --cc-track-fill: var(--cc-warning);
+}
+
+.portal-med-track--out {
+  --cc-track-fill: var(--cc-accent);
+}
+
+/* ---- Lead card ------------------------------------------------------------------------------ */
+
+.portal-med-lead {
+  --lead-wash: var(--cc-bg-elevated);
+  --lead-ink: var(--cc-text);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+  gap: var(--cc-space-6) var(--cc-space-10);
+  padding: var(--cc-space-8);
+  background: var(--lead-wash);
+  border-radius: var(--cc-radius-xl);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--cc-border) 70%, transparent),
+    var(--cc-shadow-sm);
+}
+
+/* Within a week the whole card takes the labs (amber) wash; once it has run out, coral. */
+.portal-med-lead--soon {
+  --lead-wash: var(--cc-area-labs-subtle);
+  --lead-ink: var(--cc-area-labs-ink);
+}
+
+.portal-med-lead--out {
+  --lead-wash: var(--cc-accent-subtle);
+  --lead-ink: var(--cc-error-text);
+}
+
+.portal-med-lead__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-space-2);
+  min-width: 0;
+}
+
+.portal-med-lead__label {
+  margin: 0;
+  font-size: var(--cc-text-sm);
+  font-weight: 500;
+  color: var(--lead-ink);
+}
+
+.portal-med-lead__title {
+  margin: 0;
+  font-size: clamp(1.75rem, 1.4rem + 1vw, 2.25rem);
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: var(--cc-text);
+  overflow-wrap: anywhere;
+}
+
+.portal-med-lead__strength {
+  font-weight: 550;
+  color: var(--cc-text-muted);
+}
+
+.portal-med-lead__sig {
+  margin: 0;
+  font-size: var(--cc-text-lg);
+  color: var(--cc-text-secondary);
+}
+
+.portal-med-lead__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cc-space-4) var(--cc-space-10);
+  margin: var(--cc-space-4) 0 0;
+}
+
+.portal-med-lead__facts dt {
+  font-size: var(--cc-text-sm);
+  font-weight: 500;
+  color: var(--cc-text-secondary);
+}
+
+.portal-med-lead__facts dd {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  margin: var(--cc-space-1) 0 0;
+  font-weight: 600;
+  color: var(--cc-text);
+}
+
+.portal-med-lead__supply {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--cc-space-2);
+  min-width: 0;
+}
+
+/* The run-out day is the card's figure. */
+.portal-med-lead__date {
+  margin: 0;
+  font-size: var(--cc-text-4xl);
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  color: var(--cc-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.portal-med-lead__when {
+  margin: 0;
+  font-weight: 600;
+  color: var(--cc-text-secondary);
+}
+
+.portal-med-lead__when--soon,
+.portal-med-lead__when--out {
+  color: var(--lead-ink);
+}
+
+.portal-med-lead__track {
+  width: min(16rem, 100%);
+  margin-top: var(--cc-space-1);
+}
+
+.portal-med-lead__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--cc-space-3);
+  margin-top: var(--cc-space-4);
+}
+
+.portal-med-lead__requested {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cc-space-2) var(--cc-space-3);
+  margin: 0;
+}
+
+.portal-med-lead__requested-on {
+  font-size: var(--cc-text-sm);
+  color: var(--cc-text-secondary);
+}
+
+@container (max-width: 44rem) {
+  .portal-med-lead {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--cc-space-6);
+  }
+
+  .portal-med-lead__facts {
+    gap: var(--cc-space-3) var(--cc-space-6);
+  }
+
+  .portal-med-lead__date {
+    font-size: var(--cc-text-3xl);
+  }
+}
+
+/* ---- Rows ----------------------------------------------------------------------------------- */
+
+.portal-med__who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cc-space-2);
+  min-width: 0;
+}
+
+.portal-med-rows {
+  container-type: inline-size;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--cc-bg-elevated);
+  border-radius: var(--cc-radius-xl);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--cc-border) 70%, transparent),
+    var(--cc-shadow-sm);
+}
+
+.portal-med-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.2fr) minmax(9rem, 0.8fr) auto;
+  grid-template-areas: 'main meta supply refill';
+  align-items: center;
+  gap: var(--cc-space-2) var(--cc-space-6);
+  padding: var(--cc-space-5) var(--cc-space-6);
+}
+
+.portal-med-row + .portal-med-row {
+  border-top: 1px solid var(--cc-border);
+}
+
+.portal-med-row__main {
+  grid-area: main;
+  min-width: 0;
+}
+
+.portal-med-row__title {
+  margin: 0;
+  font-size: var(--cc-text-xl);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--cc-text);
+  overflow-wrap: anywhere;
+}
+
+.portal-med-row__strength {
+  font-weight: 550;
+  color: var(--cc-text-muted);
+}
+
+.portal-med-row__sig {
+  margin: var(--cc-space-1) 0 0;
+  font-size: var(--cc-text-sm);
+  color: var(--cc-text-secondary);
+}
+
+.portal-med-row__meta {
+  grid-area: meta;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-space-2);
+  margin: 0;
+  font-size: var(--cc-text-sm);
+  color: var(--cc-text-secondary);
+}
+
+.portal-med-row__pharmacy {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cc-space-2);
+}
+
+.portal-med-row__icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-inline: 5px;
+  color: var(--cc-text-muted);
+}
+
+.portal-med-row__supply {
+  grid-area: supply;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-space-2);
+  min-width: 0;
+}
+
+.portal-med-row__date {
+  margin: 0;
+  font-size: var(--cc-text-sm);
+  font-weight: 600;
+  color: var(--cc-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.portal-med-row__date--soon {
+  color: var(--cc-warning-text);
+}
+
+.portal-med-row__date--out {
+  color: var(--cc-error-text);
+}
+
+.portal-med-row__refill {
+  grid-area: refill;
+  justify-self: end;
+}
+
+@container (max-width: 44rem) {
+  .portal-med-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'main refill'
+      'meta meta'
+      'supply supply';
+    gap: var(--cc-space-3) var(--cc-space-4);
+    padding: var(--cc-space-5);
+  }
+
+  .portal-med-row__refill {
+    align-self: start;
+  }
+
+  .portal-med-row__title {
+    font-size: var(--cc-text-lg);
+  }
+
+  .portal-med-row__supply {
+    max-width: 16rem;
+  }
+}
+
+/* ---- Past medications ----------------------------------------------------------------------- */
+
+.portal-meds__past-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cc-space-3);
+  min-height: 44px;
+  padding-inline: var(--cc-space-1);
+  list-style: none;
+  border-radius: var(--cc-radius-md);
+  cursor: pointer;
+}
+
+.portal-meds__past-summary::-webkit-details-marker {
+  display: none;
+}
+
+.portal-meds__past-summary:focus-visible {
+  outline: 2px solid var(--cc-primary-text);
+  outline-offset: 2px;
+}
+
+.portal-meds__past-summary .portal-meds__title {
+  font-size: var(--cc-text-base);
+  font-weight: 600;
+  color: var(--cc-text-secondary);
+}
+
+.portal-meds__past-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 8px;
+  font-size: var(--cc-text-xs);
+  font-weight: 600;
+  color: var(--cc-text-secondary);
+  background: var(--cc-bg-muted);
+  border-radius: var(--cc-radius-full);
+}
+
+/* A small chevron that turns when the section opens. */
+.portal-meds__past-chevron {
+  width: 8px;
+  height: 8px;
+  margin-inline: 2px 4px;
+  border-right: 2px solid var(--cc-text-muted);
+  border-bottom: 2px solid var(--cc-text-muted);
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--cc-duration-fast) var(--cc-ease-out);
+}
+
+.portal-meds__past[open] .portal-meds__past-chevron {
+  transform: translateY(2px) rotate(-135deg);
+}
+
+.portal-meds__past[open] .portal-med-rows {
+  margin-top: var(--cc-space-3);
+}
+
+.portal-med-past {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'title status'
+    'meta status';
+  align-items: center;
+  gap: var(--cc-space-1) var(--cc-space-4);
+  padding: var(--cc-space-4) var(--cc-space-6);
+}
+
+.portal-med-past + .portal-med-past {
+  border-top: 1px solid var(--cc-border);
+}
+
+.portal-med-past__title {
+  grid-area: title;
+  margin: 0;
+  font-weight: 600;
+  color: var(--cc-text);
+}
+
+.portal-med-past__meta {
+  grid-area: meta;
+  margin: 0;
+  font-size: var(--cc-text-sm);
+  color: var(--cc-text-secondary);
+}
+
+.portal-med-past > .cc-badge {
+  grid-area: status;
+}
+
+@media (max-width: 640px) {
+  .portal-meds {
+    gap: var(--cc-space-6);
+  }
+
+  .portal-med-past {
+    padding: var(--cc-space-4) var(--cc-space-5);
+  }
+}

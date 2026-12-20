@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-native';
-import { threads } from './fixtures';
+import { storyNow, threads } from './fixtures';
 import { MessagesScreen } from './MessagesScreen';
 
 const meta = {
   title: 'Messages/Inbox',
   component: MessagesScreen,
   parameters: { layout: 'fullscreen' },
-  args: { threads, onOpenThread: () => {} },
+  args: { threads, onOpenThread: () => {}, now: storyNow },
 } satisfies Meta<typeof MessagesScreen>;
 
 export default meta;

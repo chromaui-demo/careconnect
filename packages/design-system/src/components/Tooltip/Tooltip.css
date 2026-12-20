@@ -1,12 +1,60 @@
-.cc-tooltip { position: relative; display: inline-flex; }
+/* Tooltip: a small ink surface with a soft pointer, shown on hover and keyboard focus. */
+.cc-tooltip {
+  position: relative;
+  display: inline-flex;
+}
 .cc-tooltip__bubble {
-  position: absolute; left: 50%; transform: translateX(-50%);
-  padding: var(--cc-space-2) var(--cc-space-3);
-  background: var(--cc-text); color: var(--cc-text-inverse);
-  font-size: var(--cc-text-xs); border-radius: var(--cc-radius-md);
-  white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity var(--cc-transition);
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, 4px);
+  padding: 6px var(--cc-space-3);
+  background: var(--cc-sign);
+  color: var(--cc-sign-text);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.35;
+  border-radius: var(--cc-radius-md);
+  box-shadow: var(--cc-shadow-md);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--cc-duration-fast) var(--cc-ease-out),
+    transform var(--cc-duration-fast) var(--cc-ease-out);
   z-index: 10;
 }
-.cc-tooltip__bubble--top { bottom: calc(100% + 8px); }
-.cc-tooltip__bubble--bottom { top: calc(100% + 8px); }
-.cc-tooltip:hover .cc-tooltip__bubble, .cc-tooltip:focus-within .cc-tooltip__bubble { opacity: 1; }
+.cc-tooltip__bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: inherit;
+  transform: translateX(-50%) rotate(45deg);
+}
+.cc-tooltip__bubble--top {
+  bottom: calc(100% + 8px);
+}
+.cc-tooltip__bubble--top::after {
+  bottom: -4px;
+}
+.cc-tooltip__bubble--bottom {
+  top: calc(100% + 8px);
+  transform: translate(-50%, -4px);
+}
+.cc-tooltip__bubble--bottom::after {
+  top: -4px;
+}
+.cc-tooltip:hover .cc-tooltip__bubble,
+.cc-tooltip:focus-within .cc-tooltip__bubble {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+[data-theme='dark'] .cc-tooltip__bubble {
+  background: var(--cc-sign-raised);
+  box-shadow:
+    0 0 0 1px var(--cc-border-strong),
+    var(--cc-shadow-md);
+}

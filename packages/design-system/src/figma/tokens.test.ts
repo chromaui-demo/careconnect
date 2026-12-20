@@ -17,6 +17,9 @@ describe('Figma design tokens export', () => {
         --cc-space-4: 1rem;
         --cc-radius-full: 9999px;
         --cc-shadow-sm: 0 1px 2px rgba(26, 35, 50, 0.06);
+        --cc-shadow-md: 0 10px 24px -12px rgba(15, 26, 23, 0.18);
+        --cc-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+        --cc-duration-fast: 150ms;
         --cc-transition: 150ms ease;
       }
     `) as Record<string, any>;
@@ -26,6 +29,9 @@ describe('Figma design tokens export', () => {
     expect(tokens.space['4'].$value).toEqual({ value: 16, unit: 'px' });
     expect(tokens.radius.full.$value).toEqual({ value: 9999, unit: 'px' });
     expect(tokens.shadow.sm.$value.color).toBe('#1A23320F');
+    expect(tokens.shadow.md.$value.spread).toEqual({ value: -12, unit: 'px' });
+    expect(tokens.motion.easing.out.$value).toEqual([0.22, 1, 0.36, 1]);
+    expect(tokens.motion.duration.fast.$value).toEqual({ value: 150, unit: 'ms' });
     expect(tokens.motion.transition.$value).toEqual({ value: 150, unit: 'ms' });
     expect(tokens.color.primary.$extensions['com.careconnect'].cssVariable).toBe('--cc-primary');
   });

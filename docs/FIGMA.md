@@ -2,11 +2,13 @@
 
 How the design system's code and its Figma library stay in sync, in both
 directions. Storybook (published through Chromatic) is the source of truth for
-components; `tokens.css` is the source of truth for design tokens. Figma is
+components; [`packages/design-tokens/tokens.json`](../packages/design-tokens/tokens.json)
+is the source of truth for design tokens, and `npm run tokens` generates the
+web `tokens.css` and the native tokens from it. Figma is
 generated from them and linked back to them — nothing is drawn twice.
 
 ```
-tokens.css ─ npm run tokens:export ─▶ src/figma/tokens.json ─ Figma variable import ─▶ Figma Variables
+tokens.json ─ npm run tokens ─▶ tokens.css ─ npm run tokens:export ─▶ src/figma/tokens.json ─ Figma variable import ─▶ Figma Variables
 *.stories.tsx ─ Chromatic (CI) ─▶ main--<app>.chromatic.com ─ story.to.design ─▶ Figma components
 Figma components ─ Storybook Connect plugin ─▶ live story embedded in the Figma sidebar
 Figma node URLs ─ src/figma/links.json ─▶ Storybook "Design" tab (addon-designs)
@@ -112,7 +114,7 @@ as a shared library (Assets → Team library → Publish) once steps 2–3 are d
 
 ### 2. Import the design tokens as variables
 
-1. Regenerate the export if `tokens.css` changed since the last commit:
+1. Regenerate the export if the tokens changed since the last commit:
    `npm run tokens:export --workspace=@careconnect/design-system`.
 2. In Figma open **Local variables** → collection menu → **Import from JSON**
    and choose `packages/design-system/src/figma/tokens.json`. Figma's native
@@ -196,7 +198,8 @@ Chromatic posts the visual diff → merge → `main` auto-accepts the baseline �
 story.to.design notifies the designer that components changed → one-click
 update in Figma → publish the library.
 
-**Token change:** edit `src/styles/tokens.css` → `npm run tokens:export` (the
+**Token change:** edit `packages/design-tokens/tokens.json` → `npm run tokens`
+→ `npm run tokens:export` (the
 `tokens.json` unit test fails until you do) → Chromatic shows the diff on the
 Foundations sheets → after merge, re-import `tokens.json` in Figma; variables
 are matched by name and updated in place.

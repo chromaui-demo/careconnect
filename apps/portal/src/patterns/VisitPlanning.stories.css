@@ -1,0 +1,81 @@
+.cc-visit-planning {
+  color: var(--cc-text);
+}
+
+.cc-visit-planning__main {
+  width: 100%;
+  max-width: 52rem;
+}
+
+.cc-visit-planning__main h1 {
+  margin: var(--cc-space-2) 0 0;
+  font-size: var(--cc-text-4xl);
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+.cc-visit-planning__main h1:focus {
+  outline: none;
+}
+
+.cc-visit-planning__main h1:focus-visible {
+  outline: 2px solid var(--cc-primary-text);
+  outline-offset: 4px;
+}
+
+.cc-visit-planning__main h2 {
+  margin: 0 0 var(--cc-space-4);
+  font-size: var(--cc-text-xl);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.cc-visit-planning__main h3 {
+  margin-top: 0;
+}
+
+.cc-visit-planning__intro {
+  margin: var(--cc-space-2) 0 var(--cc-space-8);
+  font-size: var(--cc-text-lg);
+  color: var(--cc-text-secondary);
+}
+
+.cc-visit-planning__back {
+  flex: none;
+}
+
+.cc-visit-planning__details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--cc-space-4);
+  margin: var(--cc-space-6) 0;
+}
+
+.cc-visit-planning__details dt {
+  font-size: var(--cc-text-sm);
+  font-weight: 500;
+  color: var(--cc-text-secondary);
+}
+
+.cc-visit-planning__details dd {
+  margin: var(--cc-space-1) 0 0;
+  font-size: var(--cc-text-lg);
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.cc-visit-planning__preparation {
+  border-top: 1px solid var(--cc-border);
+  padding-top: var(--cc-space-6);
+}
+
+.cc-visit-planning__preparation p {
+  margin-bottom: 0;
+}
+
+@media (max-width: 575px) {
+  .cc-visit-planning__details {
+    grid-template-columns: 1fr;
+  }
+}

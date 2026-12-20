@@ -21,8 +21,7 @@ const dimension: Record<SpinnerSize, { size: number; stroke: number }> = {
 /**
  * A rotating arc. Unlike ActivityIndicator (a native view whose frames JS can't
  * control), it renders a fixed frame when motion is off — under
- * MotionProvider animate={false} or the OS "Reduce Motion" setting — so a
- * visual test captures the same pixels every run.
+ * MotionProvider animate={false} or the OS "Reduce Motion" setting.
  */
 export function Spinner({ size = 'md', color = colors.primary, label }: SpinnerProps) {
   const animate = useMotion();
@@ -50,11 +49,20 @@ export function Spinner({ size = 'md', color = colors.primary, label }: SpinnerP
       accessibilityLabel={label}
       style={{ width: d, height: d }}
     >
-      <View style={[styles.ring, { width: d, height: d, borderRadius: d / 2, borderWidth: stroke, borderColor: color }]} />
+      <View
+        style={[styles.ring, { width: d, height: d, borderRadius: d / 2, borderWidth: stroke, borderColor: color }]}
+      />
       <Animated.View
         style={[
           styles.arc,
-          { width: d, height: d, borderRadius: d / 2, borderWidth: stroke, borderTopColor: color, transform: [{ rotate }] },
+          {
+            width: d,
+            height: d,
+            borderRadius: d / 2,
+            borderWidth: stroke,
+            borderTopColor: color,
+            transform: [{ rotate }],
+          },
         ]}
       />
     </View>

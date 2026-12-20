@@ -1,16 +1,136 @@
+/*
+ * StatCard: a soft white panel with a quiet label and a large tabular figure. An area tints the
+ * whole panel with that service's subtle hue; `alert` uses the coral tint for the one figure that
+ * needs attention now (a long wait). When the value changes it slides in from below.
+ */
 .cc-stat-card {
-  background: var(--cc-bg-elevated);
-  border: 1px solid var(--cc-border);
+  --cc-stat-bg: var(--cc-bg-elevated);
+  --cc-stat-ink: var(--cc-primary-text);
+  --cc-stat-label: var(--cc-text-secondary);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--cc-stat-bg);
+  border: 1px solid color-mix(in srgb, var(--cc-border) 70%, transparent);
   border-radius: var(--cc-radius-lg);
-  padding: var(--cc-space-4);
   box-shadow: var(--cc-shadow-sm);
+  padding: var(--cc-space-5) var(--cc-space-6);
+  transition:
+    transform var(--cc-duration-base) var(--cc-ease-out),
+    box-shadow var(--cc-duration-base) var(--cc-ease-out),
+    background-color var(--cc-duration-base) var(--cc-ease-out);
 }
-.cc-stat-card__header { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--cc-space-2); }
-.cc-stat-card__label { font-size: var(--cc-text-xs); font-weight: 600; color: var(--cc-text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
-.cc-stat-card__icon { font-size: 1.1rem; }
-.cc-stat-card__value { font-size: var(--cc-text-2xl); font-weight: 700; color: var(--cc-text); line-height: 1.2; }
-.cc-stat-card__delta { margin-top: var(--cc-space-2); font-size: var(--cc-text-xs); font-weight: 500; }
-.cc-stat-card__delta--up { color: var(--cc-success-text); }
-.cc-stat-card__delta--down { color: var(--cc-error-text); }
-.cc-stat-card__delta--neutral { color: var(--cc-text-muted); }
-.cc-stat-card__sparkline { height: 48px; margin-top: var(--cc-space-3); }
+
+.cc-stat-card--frontdesk {
+  --cc-stat-bg: var(--cc-area-frontdesk-subtle);
+  --cc-stat-ink: var(--cc-area-frontdesk-ink);
+  border-color: transparent;
+}
+.cc-stat-card--clinical {
+  --cc-stat-bg: var(--cc-area-clinical-subtle);
+  --cc-stat-ink: var(--cc-area-clinical-ink);
+  border-color: transparent;
+}
+.cc-stat-card--labs {
+  --cc-stat-bg: var(--cc-area-labs-subtle);
+  --cc-stat-ink: var(--cc-area-labs-ink);
+  border-color: transparent;
+}
+.cc-stat-card--billing {
+  --cc-stat-bg: var(--cc-area-billing-subtle);
+  --cc-stat-ink: var(--cc-area-billing-ink);
+  border-color: transparent;
+}
+.cc-stat-card--messages {
+  --cc-stat-bg: var(--cc-area-messages-subtle);
+  --cc-stat-ink: var(--cc-area-messages-ink);
+  border-color: transparent;
+}
+.cc-stat-card--alert {
+  --cc-stat-bg: var(--cc-accent-subtle);
+  --cc-stat-ink: var(--cc-area-billing-ink);
+  --cc-stat-label: var(--cc-area-billing-ink);
+  border-color: transparent;
+}
+
+.cc-stat-card--interactive {
+  cursor: pointer;
+}
+
+.cc-stat-card--interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--cc-shadow-md);
+}
+
+.cc-stat-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--cc-space-2);
+  margin-bottom: var(--cc-space-2);
+}
+
+.cc-stat-card__label {
+  font-family: var(--cc-font-body);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--cc-stat-label);
+}
+
+.cc-stat-card__icon {
+  display: inline-flex;
+  color: var(--cc-stat-ink);
+}
+
+.cc-stat-card__value {
+  display: block;
+  font-family: var(--cc-font-display);
+  font-size: var(--cc-text-4xl);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+  color: var(--cc-text);
+  line-height: 1.05;
+  animation: cc-figure-in var(--cc-duration-base) var(--cc-ease-out) both;
+}
+
+.cc-stat-card__delta {
+  margin-top: var(--cc-space-2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--cc-text-secondary);
+}
+.cc-stat-card__delta--up {
+  color: var(--cc-success-text);
+}
+.cc-stat-card__delta--down {
+  color: var(--cc-error-text);
+}
+.cc-stat-card__delta--neutral {
+  color: var(--cc-text-secondary);
+}
+.cc-stat-card--alert .cc-stat-card__delta {
+  color: var(--cc-area-billing-ink);
+}
+
+.cc-stat-card__sparkline {
+  display: block;
+  width: 100%;
+  height: 36px;
+  margin-top: auto;
+  padding-top: var(--cc-space-3);
+  overflow: visible;
+}
+.cc-stat-card__sparkline-area {
+  fill: var(--cc-stat-ink);
+  fill-opacity: 0.1;
+}
+.cc-stat-card__sparkline-line {
+  fill: none;
+  stroke: var(--cc-stat-ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}

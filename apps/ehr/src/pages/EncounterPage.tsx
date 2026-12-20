@@ -1,290 +1,577 @@
-import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { api, type Appointment, type Encounter, type LabOrder, type ErxOrder, type PaperworkProgress, type ScribeSession, type ExtendedChart } from '@careconnect/api-client';
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle, EncounterWorkspaceShell, Input, PageContainer, PageLoading, Progress, TabPanel, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Tabs, Textarea, VitalSigns, useToast } from '@careconnect/design-system';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import {
+  api,
+  type Appointment,
+  type Encounter,
+  type ErxOrder,
+  type ExtendedChart,
+  type LabOrder,
+  type PaperworkProgress,
+} from '@careconnect/api-client';
+import { missingSignRequirements } from '@careconnect/types';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  PageLoading,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  useToast,
+} from '@careconnect/design-system';
+import { PageContainer } from '../shell/Page';
+import { PatientBanner } from '../components/PatientBanner';
+import {
+  AllergiesSection,
+  AutosaveField,
+  EXTENDED_SECTIONS,
+  EncounterReview,
+  LabOrdersSection,
+  PrescriptionsSection,
+  SaveTrackerProvider,
+  ScribeSection,
+  SectionRail,
+  VitalsSection,
+  ageInYears,
+  formatDateOnly,
+  formatDateTime,
+  hasVitals,
+  isSectionId,
+  patientMrn,
+  sectionDef,
+  sexLabel,
+  useUnsavedFields,
+  type SectionId,
+  type SectionMark,
+} from '../components/encounter';
+import { LockIcon } from '../components/encounter/icons';
+import '../components/encounter/encounter.css';
+import { usePageTitle } from '../shell/usePageTitle';
 
-const SECTIONS = [
-  { id: 'vitals', label: 'Vitals' }, { id: 'allergies', label: 'Allergies' },
-  { id: 'medications', label: 'Medications' }, { id: 'hpi', label: 'HPI' },
-  { id: 'ros', label: 'ROS' }, { id: 'exam', label: 'Exam' },
-  { id: 'conditions', label: 'Conditions' }, { id: 'surgical', label: 'Surgical Hx' },
-  { id: 'hospitalization', label: 'Hospitalization' }, { id: 'screening', label: 'Screening' },
-  { id: 'procedures', label: 'Procedures' }, { id: 'immunizations', label: 'Immunizations' },
-  { id: 'inhouse-meds', label: 'In-house MAR' }, { id: 'nursing', label: 'Nursing Orders' },
-  { id: 'assessment', label: 'Assessment' }, { id: 'plan', label: 'Plan' },
-  { id: 'paperwork', label: 'Paperwork' }, { id: 'labs', label: 'Labs' }, { id: 'erx', label: 'eRx' },
-  { id: 'scribe', label: 'AI Scribe' },
-];
+type LoadState = 'loading' | 'ready' | 'error';
 
-const EXT_FIELDS: Array<{ key: keyof ExtendedChart; label: string }> = [
-  { key: 'ros', label: 'Review of Systems' }, { key: 'exam', label: 'Physical Exam' },
-  { key: 'conditions', label: 'Medical Conditions' }, { key: 'surgicalHistory', label: 'Surgical History' },
-  { key: 'hospitalization', label: 'Hospitalization History' }, { key: 'screening', label: 'Screening' },
-  { key: 'procedures', label: 'Procedures' }, { key: 'immunizations', label: 'Immunizations' },
-  { key: 'inhouseMedications', label: 'In-house Medications' }, { key: 'nursingOrders', label: 'Nursing Orders' },
-];
+const blank = (v?: string | null) => !v || !v.trim();
 
 export function EncounterPage() {
+  return (
+    <SaveTrackerProvider>
+      <EncounterWorkspace />
+    </SaveTrackerProvider>
+  );
+}
+
+function EncounterWorkspace() {
   const { appointmentId } = useParams<{ appointmentId: string }>();
   const navigate = useNavigate();
   const { push } = useToast();
+  const [params, setParams] = useSearchParams();
+
   const [appt, setAppt] = useState<Appointment | null>(null);
+  const [apptError, setApptError] = useState<string | null>(null);
   const [encounter, setEncounter] = useState<Encounter | null>(null);
+  const [encounterError, setEncounterError] = useState<string | null>(null);
+  const [extended, setExtended] = useState<ExtendedChart>({});
+  const [extendedState, setExtendedState] = useState<LoadState>('loading');
+  const [extendedError, setExtendedError] = useState<string | null>(null);
   const [paperwork, setPaperwork] = useState<PaperworkProgress | null>(null);
   const [labs, setLabs] = useState<LabOrder[]>([]);
   const [erx, setErx] = useState<ErxOrder[]>([]);
-  const [section, setSection] = useState('vitals');
-  const [saving, setSaving] = useState(false);
-  const [newLab, setNewLab] = useState('');
-  const [newMed, setNewMed] = useState('');
-  const [newDosage, setNewDosage] = useState('');
-  const [scribe, setScribe] = useState<ScribeSession | null>(null);
-  const [transcript, setTranscript] = useState('Patient reports sore throat and fever for 3 days. No difficulty breathing.');
-  const [extended, setExtended] = useState<ExtendedChart>({});
+  const [ordersError, setOrdersError] = useState<string | null>(null);
+  const [mode, setMode] = useState<'chart' | 'review'>('chart');
+  const [signing, setSigning] = useState(false);
+  const [signError, setSignError] = useState<string | null>(null);
+  const reviewHeadingRef = useRef<HTMLDivElement>(null);
+  const sectionHeadingRef = useRef<HTMLHeadingElement>(null);
 
-  const loadClinical = async (encId: string) => {
-    setLabs(await api.getLabOrders(encId));
-    setErx(await api.getErxOrders(encId));
+  const sectionParam = params.get('section');
+  const section: SectionId = isSectionId(sectionParam) ? sectionParam : 'hpi';
+  const selectSection = (id: SectionId, focus = false) => {
+    setParams(
+      (p) => {
+        const next = new URLSearchParams(p);
+        next.set('section', id);
+        return next;
+      },
+      { replace: true },
+    );
+    setMode('chart');
+    if (focus) requestAnimationFrame(() => sectionHeadingRef.current?.focus());
   };
 
-  useEffect(() => {
+  const loadOrders = useCallback(async (encId: string) => {
+    try {
+      const [l, r] = await Promise.all([api.getLabOrders(encId), api.getErxOrders(encId)]);
+      setLabs(l);
+      setErx(r);
+      setOrdersError(null);
+    } catch (e) {
+      setOrdersError(e instanceof Error ? e.message : 'Orders could not be loaded.');
+    }
+  }, []);
+
+  const loadExtended = useCallback(async (encId: string) => {
+    setExtendedState('loading');
+    setExtendedError(null);
+    try {
+      setExtended(await api.getExtendedChart(encId));
+      setExtendedState('ready');
+    } catch (e) {
+      setExtendedError(e instanceof Error ? e.message : 'Request failed');
+      setExtendedState('error');
+    }
+  }, []);
+
+  const loadAll = useCallback(async () => {
     if (!appointmentId) return;
-    api.getAppointment(appointmentId).then(setAppt);
-    api.getPaperwork(appointmentId).then(setPaperwork).catch(() => {});
-    api.getEncounterByAppointment(appointmentId).then((e) => {
-      setEncounter(e);
-      loadClinical(e.id);
-      api.getExtendedChart(e.id).then(setExtended).catch(() => {});
-    }).catch(() => {});
+    setApptError(null);
+    setEncounterError(null);
+    api
+      .getAppointment(appointmentId)
+      .then(setAppt)
+      .catch((e: unknown) => setApptError(e instanceof Error ? e.message : 'Request failed'));
+    api
+      .getPaperwork(appointmentId)
+      .then(setPaperwork)
+      .catch(() => setPaperwork(null));
+    try {
+      const enc = await api.getEncounterByAppointment(appointmentId);
+      setEncounter(enc);
+      if (enc.status === 'signed') setMode('review');
+      void loadOrders(enc.id);
+      void loadExtended(enc.id);
+    } catch (e) {
+      setEncounterError(e instanceof Error ? e.message : 'Request failed');
+    }
+  }, [appointmentId, loadExtended, loadOrders]);
+
+  useEffect(() => {
+    void loadAll();
+  }, [loadAll]);
+
+  const reloadEncounter = useCallback(async () => {
+    if (!appointmentId) return;
+    setEncounter(await api.getEncounterByAppointment(appointmentId));
   }, [appointmentId]);
 
-  const save = async (patch: Partial<Encounter>) => {
-    if (!encounter) return;
-    setSaving(true);
-    try {
-      setEncounter(await api.saveChartData(encounter.id, patch));
-      push('Chart updated.', 'success');
-    } finally {
-      setSaving(false);
-    }
+  const encounterId = encounter?.id;
+  const saveField = useCallback(
+    (key: 'chiefComplaint' | 'hpi' | 'assessment' | 'plan') => async (value: string) => {
+      if (!encounterId) throw new Error('Encounter not loaded');
+      const updated = await api.saveChartData(encounterId, { [key]: value });
+      setEncounter((prev) => (prev ? { ...prev, [key]: updated[key] } : updated));
+    },
+    [encounterId],
+  );
+  const saveMedications = useCallback(
+    async (value: string) => {
+      if (!encounterId) throw new Error('Encounter not loaded');
+      const medications = value
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const updated = await api.saveChartData(encounterId, { medications });
+      setEncounter((prev) => (prev ? { ...prev, medications: updated.medications } : updated));
+    },
+    [encounterId],
+  );
+  const saveExtended = useCallback(
+    (key: keyof ExtendedChart) => async (value: string) => {
+      if (!encounterId) throw new Error('Encounter not loaded');
+      const merged = await api.patchExtendedChart(encounterId, { [key]: value });
+      setExtended((prev) => ({ ...prev, [key]: merged[key] }));
+    },
+    [encounterId],
+  );
+
+  const unsaved = useUnsavedFields();
+  const missing = useMemo(
+    () =>
+      encounter
+        ? missingSignRequirements({
+            chiefComplaint: encounter.chiefComplaint,
+            hpi: encounter.hpi,
+            assessment: encounter.assessment,
+            plan: encounter.plan,
+            allergyStatus: encounter.allergyStatus,
+          })
+        : [],
+    [encounter],
+  );
+
+  const openReview = () => {
+    setSignError(null);
+    setMode('review');
+    requestAnimationFrame(() => reviewHeadingRef.current?.querySelector('h2')?.focus());
   };
 
   const sign = async () => {
     if (!encounter) return;
-    await api.signEncounter(encounter.id);
-    push('Documentation is complete.', 'success');
-    navigate('/visits');
+    setSigning(true);
+    setSignError(null);
+    try {
+      const signed = await api.signEncounter(encounter.id);
+      setEncounter(signed);
+      push('Note signed.', 'success');
+      window.scrollTo({ top: 0 });
+      requestAnimationFrame(() => reviewHeadingRef.current?.querySelector('h2')?.focus());
+    } catch (e) {
+      setSignError(`${e instanceof Error ? e.message : 'Request failed'} Your note is unchanged; try again.`);
+    } finally {
+      setSigning(false);
+    }
   };
 
-  const orderLab = async () => {
-    if (!encounter || !newLab.trim()) return;
-    await api.createLabOrder(encounter.id, newLab.trim());
-    setNewLab('');
-    loadClinical(encounter.id);
+  usePageTitle(appt?.patient && `${appt.patient.firstName} ${appt.patient.lastName} · Encounter`);
+
+  if (apptError || encounterError) {
+    const notStarted = encounterError?.toLowerCase().includes('no encounter');
+    return (
+      <PageContainer title="Encounter">
+        <Alert
+          variant={notStarted ? 'info' : 'error'}
+          title={notStarted ? 'No encounter for this visit yet' : 'The encounter could not be loaded'}
+          action={
+            notStarted ? undefined : (
+              <Button size="sm" variant="secondary" onClick={() => void loadAll()}>
+                Retry
+              </Button>
+            )
+          }
+        >
+          {notStarted ? 'Check the patient in to start charting.' : (apptError ?? encounterError)}
+        </Alert>
+        <div className="cc-enc-actions">
+          <Button variant="secondary" onClick={() => navigate('/visits')}>
+            Back to tracking board
+          </Button>
+        </div>
+      </PageContainer>
+    );
+  }
+
+  if (!appt?.patient || !encounter)
+    return (
+      <PageContainer title="Encounter">
+        <PageLoading label="Loading encounter…" />
+      </PageContainer>
+    );
+
+  const patient = appt.patient;
+  const locked = encounter.status === 'signed';
+  const extendedReady = extendedState === 'ready';
+  const name = `${patient.firstName} ${patient.lastName}`;
+  const age = ageInYears(patient.dateOfBirth);
+  const attention = new Set(unsaved.filter((u) => u.status === 'error').map((u) => u.section));
+
+  const marks: Partial<Record<SectionId, SectionMark>> = {
+    hpi: { complete: !blank(encounter.hpi) || !blank(encounter.chiefComplaint) },
+    vitals: { complete: hasVitals(encounter.vitals) },
+    allergies: { complete: encounter.allergyStatus !== 'unrecorded' },
+    medications: { complete: (encounter.medications?.length ?? 0) > 0 },
+    assessment: { complete: !blank(encounter.assessment) && !blank(encounter.plan) },
+    labs: { count: labs.length },
+    erx: { count: erx.length },
+    paperwork: { complete: !!paperwork?.complete },
   };
+  for (const s of EXTENDED_SECTIONS) marks[s.section] = { complete: !blank(extended[s.key]) };
+  for (const id of attention) marks[id as SectionId] = { ...marks[id as SectionId], attention: true };
 
-  const orderErx = async () => {
-    if (!encounter || !newMed.trim()) return;
-    await api.createErxOrder(encounter.id, { medication: newMed, dosage: newDosage || 'As directed' });
-    setNewMed('');
-    setNewDosage('');
-    loadClinical(encounter.id);
-  };
+  const def = sectionDef(section);
+  const show = (id: SectionId) => mode === 'chart' && section === id;
 
-  const saveExtended = async (key: keyof ExtendedChart, value: string) => {
-    if (!encounter) return;
-    const next = { ...extended, [key]: value };
-    setExtended(next);
-    await api.saveExtendedChart(encounter.id, next);
-  };
+  const extendedNotice =
+    extendedState === 'error' ? (
+      <Alert
+        variant="error"
+        title="These chart sections could not be loaded"
+        action={
+          <Button size="sm" variant="secondary" onClick={() => void loadExtended(encounter.id)}>
+            Retry
+          </Button>
+        }
+      >
+        Editing is paused so nothing is overwritten. {extendedError}
+      </Alert>
+    ) : extendedState === 'loading' ? (
+      <p className="cc-enc-muted" role="status">
+        Loading chart sections…
+      </p>
+    ) : null;
 
-  if (!appt?.patient) return <PageContainer title="Encounter"><PageLoading label="Loading encounter…" /></PageContainer>;
-
-  const patientAge = appt.patient.dateOfBirth
-    ? Math.floor((Date.now() - new Date(appt.patient.dateOfBirth).getTime()) / (365.25 * 24 * 3600 * 1000))
-    : 0;
-
-  const vitalReadings = encounter?.vitals
-    ? Object.entries(encounter.vitals).map(([label, value]) => ({ label, value: String(value) }))
-    : [];
+  const headerActions = (
+    <div className="cc-enc-header-actions">
+      {appt.serviceMode === 'virtual' && !locked && (
+        <Button variant="secondary" onClick={() => navigate(`/telemed/${appointmentId}/waiting`)}>
+          Join telemed
+        </Button>
+      )}
+      <Button variant="secondary" onClick={() => navigate('/visits')}>
+        Back to tracking board
+      </Button>
+      {locked ? (
+        <p className="cc-enc-signed">
+          <LockIcon size={16} />
+          <span>
+            Signed {formatDateTime(encounter.signedAt)}
+            {encounter.signedByName ? ` by ${encounter.signedByName}` : ''}
+          </span>
+        </p>
+      ) : (
+        mode === 'chart' && (
+          <Button variant="primary" onClick={openReview}>
+            Review and sign
+          </Button>
+        )
+      )}
+    </div>
+  );
 
   return (
     <PageContainer>
-      <EncounterWorkspaceShell
-        header={{
-          title: `${appt.patient.firstName} ${appt.patient.lastName}`,
-          subtitle: encounter?.chiefComplaint ?? appt.reasonForVisit,
-          actions: <>
-            {appt.serviceMode === 'virtual' && (
-              <Button variant="secondary" onClick={() => navigate(`/telemed/${appointmentId}/waiting`)}>Join Telemed</Button>
+      <div className="cc-enc">
+        <PatientBanner
+          className="cc-enc-banner"
+          headingLevel="h1"
+          name={name}
+          mrn={patientMrn(patient as { id: string; mrn?: string })}
+          dob={formatDateOnly(patient.dateOfBirth)}
+          age={age ?? 0}
+          sex={sexLabel(patient.gender) ?? ''}
+          status={locked ? 'completed' : 'in-office'}
+          statusLabel={locked ? 'Signed' : 'Note in progress'}
+          allergies={{
+            status: encounter.allergyStatus ?? 'unrecorded',
+            entries: encounter.allergyEntries ?? [],
+          }}
+          details={
+            <>
+              <span>
+                <span className="cc-enc-detail-label">Visit reason</span>{' '}
+                {encounter.chiefComplaint || appt.reasonForVisit}
+              </span>
+              {paperwork && (
+                <button
+                  type="button"
+                  className="cc-enc-chip"
+                  onClick={() => selectSection('paperwork', true)}
+                  aria-label={`Paperwork: ${paperwork.completed} of ${paperwork.total} forms complete. Open paperwork.`}
+                >
+                  Paperwork {paperwork.completed} of {paperwork.total}
+                  {paperwork.complete ? ' complete' : ''}
+                </button>
+              )}
+            </>
+          }
+          actions={headerActions}
+        />
+
+        {ordersError && (
+          <Alert
+            variant="error"
+            title="Orders could not be loaded"
+            action={
+              <Button size="sm" variant="secondary" onClick={() => void loadOrders(encounter.id)}>
+                Retry
+              </Button>
+            }
+          >
+            {ordersError}
+          </Alert>
+        )}
+
+        <div className="cc-enc-layout">
+          <SectionRail active={mode === 'chart' ? section : null} onSelect={(id) => selectSection(id)} marks={marks} />
+
+          <div className="cc-enc-main">
+            {mode === 'review' && (
+              <Card padding="lg">
+                <div ref={reviewHeadingRef} className="cc-enc-focus-target">
+                  <EncounterReview
+                    encounter={encounter}
+                    extended={extended}
+                    labs={labs}
+                    erx={erx}
+                    missing={missing}
+                    unsaved={unsaved}
+                    loadProblem={
+                      extendedState === 'ready'
+                        ? null
+                        : {
+                            message:
+                              extendedState === 'loading'
+                                ? 'Chart sections are still loading.'
+                                : 'Some chart sections did not load, so this review is incomplete.',
+                            onRetry: () => void loadExtended(encounter.id),
+                          }
+                    }
+                    locked={locked}
+                    signing={signing}
+                    signError={signError}
+                    onEdit={(id) => selectSection(id, true)}
+                    onSign={() => void sign()}
+                    onBack={() => setMode('chart')}
+                  />
+                </div>
+              </Card>
             )}
-            <Button variant="secondary" onClick={() => navigate('/visits')}>Back</Button>
-            <Button variant="accent" onClick={sign} disabled={encounter?.status === 'signed'}>Review & Sign</Button>
-          </>,
-        }}
-        stats={paperwork ? [
-          { label: 'Paperwork', value: `${paperwork.percent}%`, delta: paperwork.complete ? 'Complete' : 'In progress' },
-          { label: 'Encounter', value: encounter?.status ?? 'open', delta: saving ? 'Saving…' : 'Chart' },
-          { label: 'Labs ordered', value: String(labs.length), delta: 'This visit' },
-          { label: 'eRx sent', value: String(erx.length), delta: 'This visit' },
-        ] : undefined}
-        patient={{
-          name: `${appt.patient.firstName} ${appt.patient.lastName}`,
-          mrn: appt.patient.id.slice(0, 8).toUpperCase(),
-          dob: appt.patient.dateOfBirth,
-          age: patientAge,
-          sex: appt.patient.gender ?? 'Unknown',
-          status: appt.status as 'in-office',
-          alerts: encounter?.allergies?.length ? [`Allergies: ${encounter.allergies.join(', ')}`] : [],
-        }}
-      >
-      {paperwork && !paperwork.complete && (
-        <Progress value={paperwork.percent} label={`Paperwork ${paperwork.percent}% complete`} />
-      )}
 
-      <Tabs variant="pills" tabs={SECTIONS} activeTab={section} onChange={setSection} />
-
-      <TabPanel active={section === 'vitals'}>
-        <Card padding="lg"><CardHeader><CardTitle>Vitals</CardTitle></CardHeader>
-          <CardContent>
-            {vitalReadings.length > 0 ? (
-              <VitalSigns readings={vitalReadings} />
-            ) : (
-              <p>No vitals recorded yet.</p>
-            )}
-          </CardContent>
-        </Card>
-      </TabPanel>
-
-      <TabPanel active={section === 'allergies'}>
-        <Card padding="lg"><CardContent>
-          <Input label="Allergies (comma-separated)" defaultValue={encounter?.allergies?.join(', ') ?? ''} fullWidth
-            onBlur={(e) => save({ allergies: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) })} />
-        </CardContent></Card>
-      </TabPanel>
-
-      <TabPanel active={section === 'medications'}>
-        <Card padding="lg"><CardContent>
-          <Input label="Medications (comma-separated)" defaultValue={encounter?.medications?.join(', ') ?? ''} fullWidth
-            onBlur={(e) => save({ medications: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) })} />
-        </CardContent></Card>
-      </TabPanel>
-
-      <TabPanel active={section === 'hpi'}>
-        <Card padding="lg"><CardContent>
-          <Textarea label="HPI" defaultValue={encounter?.hpi ?? ''} fullWidth onBlur={(e) => save({ hpi: e.target.value })} />
-        </CardContent></Card>
-      </TabPanel>
-
-      <TabPanel active={section === 'assessment'}>
-        <Card padding="lg"><CardContent>
-          <Input label="Assessment" defaultValue={encounter?.assessment ?? ''} fullWidth onBlur={(e) => save({ assessment: e.target.value })} />
-        </CardContent></Card>
-      </TabPanel>
-
-      <TabPanel active={section === 'plan'}>
-        <Card padding="lg"><CardContent>
-          <Input label="Plan" defaultValue={encounter?.plan ?? ''} fullWidth onBlur={(e) => save({ plan: e.target.value })} />
-        </CardContent></Card>
-      </TabPanel>
-
-      {EXT_FIELDS.map(({ key, label }) => {
-        const tabId = key === 'surgicalHistory' ? 'surgical' : key === 'inhouseMedications' ? 'inhouse-meds' : key === 'nursingOrders' ? 'nursing' : key;
-        return (
-          <TabPanel key={key} active={section === tabId}>
-            <Card padding="lg"><CardContent>
-              <Textarea label={label} defaultValue={extended[key] ?? ''} fullWidth onBlur={(e) => saveExtended(key, e.target.value)} />
-            </CardContent></Card>
-          </TabPanel>
-        );
-      })}
-
-      <TabPanel active={section === 'paperwork'}>
-        <Card padding="lg">
-          {paperwork ? (
-            <Table>
-              <TableHead><TableRow><TableHeader>Form</TableHeader><TableHeader>Status</TableHeader></TableRow></TableHead>
-              <TableBody>
-                {paperwork.steps.map((s) => (
-                  <TableRow key={s.id}>
-                    <TableCell>{s.title}</TableCell>
-                    <TableCell><Badge variant={s.completed ? 'completed' : 'warning'}>{s.completed ? 'Complete' : 'Pending'}</Badge></TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          ) : <p>No paperwork assigned.</p>}
-        </Card>
-      </TabPanel>
-
-      <TabPanel active={section === 'labs'}>
-        <Card padding="lg">
-          <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-            <Input placeholder="Test name (e.g. CBC)" value={newLab} onChange={(e) => setNewLab(e.target.value)} />
-            <Button variant="primary" onClick={orderLab}>Order Lab</Button>
-          </div>
-          <Table>
-            <TableHead><TableRow><TableHeader>Test</TableHeader><TableHeader>Status</TableHeader><TableHeader>Results</TableHeader></TableRow></TableHead>
-            <TableBody>
-              {labs.map((l) => (
-                <TableRow key={l.id}>
-                  <TableCell>{l.testName}</TableCell>
-                  <TableCell>{l.status}</TableCell>
-                  <TableCell>{l.results.map((r) => `${r.value} ${r.unit}`).join(', ') || '—'}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
-      </TabPanel>
-
-      <TabPanel active={section === 'erx'}>
-        <Card padding="lg">
-          <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
-            <Input placeholder="Medication" value={newMed} onChange={(e) => setNewMed(e.target.value)} />
-            <Input placeholder="Dosage" value={newDosage} onChange={(e) => setNewDosage(e.target.value)} />
-            <Button variant="primary" onClick={orderErx}>Send eRx</Button>
-          </div>
-          <Table>
-            <TableHead><TableRow><TableHeader>Medication</TableHeader><TableHeader>Dosage</TableHeader><TableHeader>Status</TableHeader></TableRow></TableHead>
-            <TableBody>
-              {erx.map((r) => (
-                <TableRow key={r.id}><TableCell>{r.medication}</TableCell><TableCell>{r.dosage}</TableCell><TableCell>{r.status}</TableCell></TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
-      </TabPanel>
-
-      <TabPanel active={section === 'scribe'}>
-        <Card padding="lg">
-          <CardContent>
-            <p>AI ambient scribe — demo generates HPI/Assessment/Plan from transcript.</p>
-            <Textarea label="Transcript" rows={4} value={transcript} onChange={(e) => setTranscript(e.target.value)} fullWidth />
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <Button variant="secondary" onClick={async () => {
-                if (!encounter) return;
-                const s = await api.startScribe(encounter.id);
-                const processed = await api.submitScribeTranscript(s.id, transcript);
-                setScribe(processed);
-              }}>Generate Note</Button>
-              {scribe && <Button variant="accent" onClick={async () => {
-                await api.applyScribe(scribe.id);
-                const e = await api.getEncounterByAppointment(appointmentId!);
-                setEncounter(e);
-              }}>Apply to Chart</Button>}
-            </div>
-            {scribe && (
-              <div style={{ marginTop: 16, fontSize: 14 }}>
-                <p><strong>HPI:</strong> {scribe.generatedHpi}</p>
-                <p><strong>Assessment:</strong> {scribe.generatedAssessment}</p>
-                <p><strong>Plan:</strong> {scribe.generatedPlan}</p>
+            {/* Every section stays mounted so unsaved edits and in-flight saves survive navigation. */}
+            <Card padding="lg" hidden={mode !== 'chart'} className="cc-enc-panel">
+              <div className="cc-enc-panel__head">
+                <h2 ref={sectionHeadingRef} tabIndex={-1} className="cc-enc-section-title">
+                  {def.title}
+                </h2>
+                {locked && (
+                  <Badge variant="completed" className="cc-enc-badge-plain">
+                    Read only
+                  </Badge>
+                )}
               </div>
-            )}
-          </CardContent>
-        </Card>
-      </TabPanel>
-      </EncounterWorkspaceShell>
+
+              <div hidden={!show('hpi')} className="cc-stack">
+                <AutosaveField
+                  id="chiefComplaint"
+                  label="Chief complaint"
+                  section="hpi"
+                  value={encounter.chiefComplaint ?? ''}
+                  onSave={saveField('chiefComplaint')}
+                  readOnly={locked}
+                  hint="In the patient's words, if possible."
+                />
+                <AutosaveField
+                  id="hpi"
+                  label="History of present illness"
+                  section="hpi"
+                  multiline
+                  rows={8}
+                  value={encounter.hpi ?? ''}
+                  onSave={saveField('hpi')}
+                  readOnly={locked}
+                />
+              </div>
+
+              {EXTENDED_SECTIONS.map((s) => (
+                <div key={s.key} hidden={!show(s.section)} className="cc-stack">
+                  {!locked && extendedNotice}
+                  <AutosaveField
+                    id={`ext-${s.key}`}
+                    label={s.label}
+                    section={s.section}
+                    multiline
+                    rows={8}
+                    value={extended[s.key] ?? ''}
+                    onSave={saveExtended(s.key)}
+                    hint={s.hint}
+                    disabled={!extendedReady && !locked}
+                    readOnly={locked}
+                  />
+                </div>
+              ))}
+
+              <div hidden={!show('vitals')}>
+                <VitalsSection encounter={encounter} locked={locked} onRecorded={setEncounter} />
+              </div>
+
+              <div hidden={!show('allergies')}>
+                <AllergiesSection encounter={encounter} locked={locked} onSaved={setEncounter} />
+              </div>
+
+              <div hidden={!show('medications')}>
+                <AutosaveField
+                  id="medications"
+                  label="Current medications"
+                  section="medications"
+                  multiline
+                  rows={6}
+                  value={(encounter.medications ?? []).join('\n')}
+                  onSave={saveMedications}
+                  hint="One medication per line, with dose and frequency."
+                  readOnly={locked}
+                />
+              </div>
+
+              <div hidden={!show('assessment')} className="cc-stack">
+                <AutosaveField
+                  id="assessment"
+                  label="Assessment"
+                  section="assessment"
+                  multiline
+                  rows={5}
+                  value={encounter.assessment ?? ''}
+                  onSave={saveField('assessment')}
+                  readOnly={locked}
+                  hint="Diagnoses and clinical impression."
+                />
+                <AutosaveField
+                  id="plan"
+                  label="Plan"
+                  section="assessment"
+                  multiline
+                  rows={5}
+                  value={encounter.plan ?? ''}
+                  onSave={saveField('plan')}
+                  readOnly={locked}
+                  hint="Treatment, orders, patient instructions and follow-up."
+                />
+              </div>
+
+              <div hidden={!show('labs')}>
+                <LabOrdersSection
+                  encounterId={encounter.id}
+                  orders={labs}
+                  locked={locked}
+                  onOrdered={() => loadOrders(encounter.id)}
+                />
+              </div>
+
+              <div hidden={!show('erx')}>
+                <PrescriptionsSection
+                  encounter={encounter}
+                  orders={erx}
+                  locked={locked}
+                  onSent={() => loadOrders(encounter.id)}
+                />
+              </div>
+
+              <div hidden={!show('paperwork')}>
+                {paperwork ? (
+                  <Table>
+                    <TableHead>
+                      <TableRow>
+                        <TableHeader>Form</TableHeader>
+                        <TableHeader>Status</TableHeader>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {paperwork.steps.map((s) => (
+                        <TableRow key={s.id}>
+                          <TableCell>{s.title}</TableCell>
+                          <TableCell>
+                            <Badge variant={s.completed ? 'completed' : 'warning'} className="cc-enc-badge-plain">
+                              {s.completed ? 'Complete' : 'Incomplete'}
+                            </Badge>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                ) : (
+                  <p className="cc-enc-muted">No paperwork assigned to this visit.</p>
+                )}
+              </div>
+
+              <div hidden={!show('scribe')}>
+                <ScribeSection encounterId={encounter.id} locked={locked} onApplied={reloadEncounter} />
+              </div>
+            </Card>
+          </div>
+        </div>
+      </div>
     </PageContainer>
   );
 }

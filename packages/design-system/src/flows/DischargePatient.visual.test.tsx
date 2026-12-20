@@ -3,33 +3,44 @@ import { useState } from 'react';
 import { beforeEach, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { Button, Modal, PatientBanner, ToastProvider, useToast, type PatientBannerProps } from '../index';
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  Modal,
+  ToastProvider,
+  appointmentStatusBadge,
+  formatStatusLabel,
+  useToast,
+} from '../index';
 
-// A flow that spans components — banner, confirm dialog, toast — the way the
-// EHR composes them. No single story renders this; a Vitest test can.
+// A flow that spans components — patient card, confirm dialog, toast — the way
+// the EHR composes them. No single story renders this; a Vitest test can.
 function DischargeScreen() {
-  const [status, setStatus] = useState<PatientBannerProps['status']>('in-office');
+  const [status, setStatus] = useState<'in-office' | 'completed'>('in-office');
   const [confirming, setConfirming] = useState(false);
   const toast = useToast();
 
   return (
     <>
-      <PatientBanner
-        name="Alice Smith"
-        mrn="MRN-10482"
-        dob="03/14/1985"
-        age={41}
-        sex="Female"
-        status={status}
-        alerts={['Penicillin allergy', 'Fall risk']}
-        actions={
-          status === 'in-office' && (
+      <Card padding="md">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--cc-space-4)', flexWrap: 'wrap' }}>
+          <Avatar name="Alice Smith" size="lg" />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <h2 style={{ margin: 0, fontSize: 'var(--cc-text-xl)' }}>Alice Smith</h2>
+            <p style={{ margin: 0, color: 'var(--cc-text-secondary)' }}>CC-010482 · 03/14/1985 · 41 · Female</p>
+          </div>
+          <Badge variant={appointmentStatusBadge(status)} dot>
+            {formatStatusLabel(status)}
+          </Badge>
+          {status === 'in-office' && (
             <Button size="sm" onClick={() => setConfirming(true)}>
               Discharge
             </Button>
-          )
-        }
-      />
+          )}
+        </div>
+      </Card>
       <Modal
         open={confirming}
         title="Discharge Alice Smith?"
@@ -78,5 +89,5 @@ test.for(variants)('discharge a patient ($theme, $viewport)', async ({ theme, wi
 
   await dialog.getByRole('button', { name: 'Discharge' }).click();
   await expect.element(screen.getByRole('status')).toHaveTextContent('Alice Smith discharged');
-  await expect.element(screen.getByText('completed')).toBeVisible();
+  await expect.element(screen.getByText('Completed')).toBeVisible();
 });

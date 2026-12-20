@@ -37,7 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = async (email: string, password: string) => {
-    const { token, user: u } = await api.login(email, password);
+    const { token, user: u } = await api.mobileLogin(email, password);
     if (u.role !== 'Patient') {
       setAuthToken(null);
       throw new Error('Please sign in with a patient account');
@@ -48,6 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
+    await api.logout().catch(() => undefined);
     setAuthToken(null);
     await SecureStore.deleteItemAsync(TOKEN_KEY);
     setUser(null);

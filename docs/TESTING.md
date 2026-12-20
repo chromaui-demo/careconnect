@@ -75,7 +75,7 @@ Each test points `CARECONNECT_DB_PATH` at a throwaway file, so nothing touches a
 The `unit` project in [`vite.config.ts`](../packages/design-system/vite.config.ts) runs in jsdom and excludes the visual tests.
 
 - **Component snapshots**: `PatientBanner` and `StatCard`, with required props only and with every optional part, compared with committed `__snapshots__`.
-- **Figma tokens** ([`src/figma/tokens.test.ts`](../packages/design-system/src/figma/tokens.test.ts)): `src/figma/tokens.json` must match `tokens.css`, so the test fails until you run `npm run tokens:export` after a token change. It also rejects a token the exporter cannot classify, and checks that `links.json` holds only Figma URLs. See [FIGMA.md](FIGMA.md).
+- **Figma tokens** ([`src/figma/tokens.test.ts`](../packages/design-system/src/figma/tokens.test.ts)): `src/figma/tokens.json` must match the generated `packages/design-tokens/tokens.css`, so the test fails until you run `npm run tokens:export` after a token change. It also rejects a token the exporter cannot classify, and checks that `links.json` holds only Figma URLs. See [FIGMA.md](FIGMA.md).
 
 Results are written to `packages/design-system/test-results/junit.xml`.
 

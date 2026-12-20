@@ -36,8 +36,18 @@ export default defineConfig<ChromaticConfig>({
     video: 'retain-on-failure',
     // Chromatic: ignore what changes with every deploy rather than with the UI.
     // The login screens print the app and design-system versions, and the
-    // tracking board's tab counts grow as the workflow tests add visits.
-    ignoreSelectors: ['.cc-login-screen__version', '.cc-tabs__count'],
+    // tracking board's tab counts and summary grow as the workflow tests add
+    // visits. The EHR header clock and the board's live wait times change by
+    // the minute, and the portal's booked-visit ticket names each run's own
+    // time and reference.
+    ignoreSelectors: [
+      '.cc-login-screen__version',
+      '.cc-tabs__count',
+      '.cc-board__zones',
+      '.cc-waitbar',
+      '.ehr-clock__text',
+      '.portal-ticket',
+    ],
     disableAutoSnapshot: process.env.CHROMATIC_SNAPSHOTS === 'off',
   },
   projects: [

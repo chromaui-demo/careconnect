@@ -1,23 +1,32 @@
 import { v4 as uuid } from 'uuid';
 import { execute, queryAll, queryOne } from '../db/helpers.js';
+import { parseAllergies } from '../routes/encounters.js';
 
 export function assignPaperworkToAppointment(appointmentId: string) {
   const questionnaires = queryAll('SELECT id FROM questionnaires WHERE active = 1');
   for (const q of questionnaires) {
     const existing = queryOne(
       'SELECT id FROM paperwork_responses WHERE appointment_id = ? AND questionnaire_id = ?',
-      appointmentId, String(q.id),
+      appointmentId,
+      String(q.id),
     );
     if (!existing) {
       execute(
         'INSERT INTO paperwork_responses (id, appointment_id, questionnaire_id, answers_json) VALUES (?, ?, ?, ?)',
-        uuid(), appointmentId, String(q.id), '{}',
+        uuid(),
+        appointmentId,
+        String(q.id),
+        '{}',
       );
     }
   }
 }
 
-export function harvestPaperworkAnswers(appointmentId: string, questionnaireSlug: string, answers: Record<string, unknown>) {
+export function harvestPaperworkAnswers(
+  appointmentId: string,
+  questionnaireSlug: string,
+  answers: Record<string, unknown>,
+) {
   const appt = queryOne('SELECT patient_id FROM appointments WHERE id = ?', appointmentId);
   if (!appt) return;
 
@@ -28,24 +37,36 @@ export function harvestPaperworkAnswers(appointmentId: string, questionnaireSlug
       'UPDATE patients SET phone = COALESCE(?, phone), email = COALESCE(?, email), address_json = COALESCE(?, address_json) WHERE id = ?',
       answers.phone != null ? String(answers.phone) : null,
       answers.email != null ? String(answers.email) : null,
-      answers.addressLine ? JSON.stringify({
-        line: answers.addressLine,
-        city: answers.city,
-        state: answers.state,
-        zip: answers.zip,
-      }) : null,
+      answers.addressLine
+        ? JSON.stringify({
+            line: answers.addressLine,
+            city: answers.city,
+            state: answers.state,
+            zip: answers.zip,
+          })
+        : null,
       patientId,
     );
   }
 
   if (questionnaireSlug === 'medical-history') {
-    const allergies = parseList(String(answers.allergies ?? ''));
+    const reported = parseList(String(answers.allergies ?? ''));
     const medications = parseList(String(answers.medications ?? ''));
-    const encounter = queryOne('SELECT id FROM encounters WHERE appointment_id = ?', appointmentId);
-    if (encounter) {
+    const encounter = queryOne(
+      'SELECT id, status, allergies_json FROM encounters WHERE appointment_id = ?',
+      appointmentId,
+    );
+    // A signed note is a legal record: patient paperwork never rewrites it.
+    if (encounter && encounter.status !== 'signed') {
+      // Merge patient-reported allergies into the structured list instead of replacing it,
+      // so reactions, severities and staff-entered allergies survive.
+      const current = parseAllergies(encounter.allergies_json);
+      const known = new Set(current.entries.map((e) => e.substance.trim().toLowerCase()));
+      const added = reported.filter((substance) => !known.has(substance.trim().toLowerCase()));
+      const entries = [...current.entries, ...added.map((substance) => ({ substance }))];
       execute(
         'UPDATE encounters SET allergies_json = ?, medications_json = ? WHERE id = ?',
-        JSON.stringify(allergies),
+        JSON.stringify({ nkda: entries.length === 0 && current.nkda, entries }),
         JSON.stringify(medications),
         String(encounter.id),
       );
@@ -57,12 +78,21 @@ export function harvestPaperworkAnswers(appointmentId: string, questionnaireSlug
     if (existing) {
       execute(
         'UPDATE patient_insurance SET payer_name = ?, member_id = ?, group_number = ?, subscriber_name = ? WHERE patient_id = ?',
-        String(answers.payerName ?? ''), String(answers.memberId ?? ''), answers.groupNumber != null ? String(answers.groupNumber) : null, String(answers.subscriberName ?? ''), patientId,
+        String(answers.payerName ?? ''),
+        String(answers.memberId ?? ''),
+        answers.groupNumber != null ? String(answers.groupNumber) : null,
+        String(answers.subscriberName ?? ''),
+        patientId,
       );
     } else {
       execute(
         'INSERT INTO patient_insurance (id, patient_id, payer_name, member_id, group_number, subscriber_name) VALUES (?, ?, ?, ?, ?, ?)',
-        uuid(), patientId, String(answers.payerName ?? ''), String(answers.memberId ?? ''), answers.groupNumber != null ? String(answers.groupNumber) : null, String(answers.subscriberName ?? ''),
+        uuid(),
+        patientId,
+        String(answers.payerName ?? ''),
+        String(answers.memberId ?? ''),
+        answers.groupNumber != null ? String(answers.groupNumber) : null,
+        String(answers.subscriberName ?? ''),
       );
     }
   }
@@ -71,17 +101,23 @@ export function harvestPaperworkAnswers(appointmentId: string, questionnaireSlug
 function parseList(text: string): string[] {
   const t = text.trim().toLowerCase();
   if (!t || t === 'none' || t === 'n/a') return [];
-  return text.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean);
+  return text
+    .split(/[,;\n]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
 }
 
 export function getPaperworkProgress(appointmentId: string) {
-  const rows = queryAll(`
+  const rows = queryAll(
+    `
     SELECT pr.*, q.title, q.slug, q.schema_json
     FROM paperwork_responses pr
     JOIN questionnaires q ON q.id = pr.questionnaire_id
     WHERE pr.appointment_id = ?
     ORDER BY q.title
-  `, appointmentId);
+  `,
+    appointmentId,
+  );
 
   const total = rows.length;
   const completed = rows.filter((r) => r.completed === 1).length;

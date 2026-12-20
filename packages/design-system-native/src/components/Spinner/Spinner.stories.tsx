@@ -13,8 +13,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// Under Chromatic the global decorator turns motion off, so these capture the
-// spinner's fixed frame. On device they spin.
 export const Default: Story = {};
 
 export const Sizes: Story = {
@@ -35,7 +33,7 @@ export const OnBrand: Story = {
   ),
 };
 
-/** The frame every reduced-motion user and every Chromatic capture sees. */
+/** The frame shown when motion is disabled. */
 export const ReducedMotion: Story = {
   render: (args) => (
     <MotionProvider animate={false}>

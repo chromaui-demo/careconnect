@@ -1,0 +1,9 @@
+/*
+ * Web fonts. Kept out of global.css so the library build does not inline them as base64: the
+ * built stylesheet starts with these @imports, and each app's bundler then emits the woff2 files as
+ * separate, cacheable assets that the browser fetches only for the unicode ranges on the page.
+ * Figtree carries every headline, label and paragraph; Geist Mono is reserved for identifiers
+ * such as MRNs, claim numbers and codes.
+ */
+@import '@fontsource-variable/figtree/wght.css';
+@import '@fontsource-variable/geist-mono/wght.css';

@@ -1,9 +1,12 @@
+import { message, reply, refill, payment } from '../validation.js';
 import { Router } from 'express';
 import { v4 as uuid } from 'uuid';
 import { execute, queryAll, queryOne } from '../db/helpers.js';
 import { authRequired } from '../middleware/auth.js';
 import { requirePatientContext, assertPatientResourceAccess } from '../services/patient-access.js';
 import { computePatientBalance } from '../services/billing-balance.js';
+import { runsOutOn } from '../services/medication-supply.js';
+import type { PortalMedication } from '@careconnect/types';
 
 export const portalRouter = Router();
 
@@ -11,6 +14,17 @@ function mapProviderName(providerId: string | null | undefined): string {
   if (!providerId) return 'Care Team';
   const p = queryOne('SELECT first_name, last_name FROM users WHERE id = ?', String(providerId));
   return p ? `Dr. ${p.first_name} ${p.last_name}` : 'Care Team';
+}
+
+/** "70–130 mg/dL", "Under 130 mg/dL", "Over 40 mg/dL", or undefined when the lab sent no limits. */
+function referenceRangeText(low: unknown, high: unknown, unit: unknown): string | undefined {
+  const u = unit ? ` ${String(unit)}` : '';
+  const lo = low === null || low === undefined ? undefined : Number(low);
+  const hi = high === null || high === undefined ? undefined : Number(high);
+  if (lo !== undefined && hi !== undefined) return `${lo}–${hi}${u}`;
+  if (hi !== undefined) return `Under ${hi}${u}`;
+  if (lo !== undefined) return `Over ${lo}${u}`;
+  return undefined;
 }
 
 function defaultProviderId(patientId: string): string | null {
@@ -25,25 +39,25 @@ portalRouter.get('/medications', authRequired, (req, res) => {
   const ctx = requirePatientContext(req, res);
   if (!ctx) return;
 
-  const meds: Array<{
-    id: string;
-    medication: string;
-    dosage: string;
-    pharmacy?: string;
-    status: string;
-    orderedAt: string;
-    source: 'erx' | 'encounter';
-  }> = [];
+  const meds: PortalMedication[] = [];
 
+  // Newest order first, one row per drug: a renewal replaces the order it renews, and its
+  // supply decides when the patient runs out.
   const erxRows = queryAll(
-    `SELECT e.id, e.medication, e.dosage, e.pharmacy, e.status, e.ordered_at
+    `SELECT e.id, e.medication, e.dosage, e.pharmacy, e.status, e.ordered_at, e.days_supply, a.provider_id
      FROM erx_orders e
      JOIN encounters enc ON enc.id = e.encounter_id
+     LEFT JOIN appointments a ON a.id = enc.appointment_id
      WHERE enc.patient_id = ?
-     ORDER BY e.ordered_at DESC`,
+     ORDER BY e.ordered_at DESC, e.rowid DESC`,
     ctx.patientId,
   );
+  const seen = new Set<string>();
   for (const row of erxRows) {
+    const key = String(row.medication).trim().toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const runsOutAt = runsOutOn(row.ordered_at, row.days_supply);
     meds.push({
       id: String(row.id),
       medication: String(row.medication),
@@ -52,22 +66,26 @@ portalRouter.get('/medications', authRequired, (req, res) => {
       status: String(row.status),
       orderedAt: String(row.ordered_at),
       source: 'erx',
+      ...(runsOutAt ? { runsOutAt } : {}),
+      ...(row.provider_id ? { prescriber: mapProviderName(String(row.provider_id)) } : {}),
     });
   }
 
   const encRows = queryAll(
-    'SELECT id, medications_json, signed_at FROM encounters WHERE patient_id = ? AND medications_json IS NOT NULL',
+    `SELECT enc.id, enc.medications_json, enc.signed_at, a.provider_id
+     FROM encounters enc LEFT JOIN appointments a ON a.id = enc.appointment_id
+     WHERE enc.patient_id = ? AND enc.medications_json IS NOT NULL`,
     ctx.patientId,
   );
-  const seen = new Set(meds.map((m) => `${m.medication}|${m.dosage}`.toLowerCase()));
+  // A medication the chart lists is the same one an eRx order sent: show it once, by name.
   for (const enc of encRows) {
     try {
       const list = JSON.parse(String(enc.medications_json)) as string[];
       for (const entry of list) {
-        const key = entry.toLowerCase();
+        const parts = entry.match(/^(.+?)\s+(\d+\S*.*)$/);
+        const key = (parts ? parts[1] : entry).trim().toLowerCase();
         if (seen.has(key)) continue;
         seen.add(key);
-        const parts = entry.match(/^(.+?)\s+(\d+\S*.*)$/);
         meds.push({
           id: `enc-${enc.id}-${entry}`,
           medication: parts ? parts[1] : entry,
@@ -75,6 +93,7 @@ portalRouter.get('/medications', authRequired, (req, res) => {
           status: 'active',
           orderedAt: enc.signed_at ? String(enc.signed_at) : new Date().toISOString(),
           source: 'encounter',
+          ...(enc.provider_id ? { prescriber: mapProviderName(String(enc.provider_id)) } : {}),
         });
       }
     } catch {
@@ -89,31 +108,40 @@ portalRouter.get('/lab-results', authRequired, (req, res) => {
   const ctx = requirePatientContext(req, res);
   if (!ctx) return;
 
+  // By default only returned results; `?include=pending` adds tests still waiting on the lab
+  // (an order with no result row yet), newest order first after the results.
+  const includePending = req.query.include === 'pending';
   const rows = queryAll(
     `SELECT lo.id as order_id, lo.test_name, lo.status as order_status, lo.ordered_at,
             lr.id as result_id, lr.result_value, lr.result_unit, lr.abnormal, lr.resulted_at,
+            lr.reference_low, lr.reference_high,
             enc.id as encounter_id, a.provider_id
      FROM lab_orders lo
      JOIN encounters enc ON enc.id = lo.encounter_id
      LEFT JOIN lab_results lr ON lr.lab_order_id = lo.id
      LEFT JOIN appointments a ON a.id = enc.appointment_id
-     WHERE enc.patient_id = ? AND lr.id IS NOT NULL
-     ORDER BY lr.resulted_at DESC`,
+     WHERE enc.patient_id = ? ${includePending ? `AND (lr.id IS NOT NULL OR lo.status NOT IN ('cancelled', 'completed', 'resulted'))` : 'AND lr.id IS NOT NULL'}
+     ORDER BY lr.id IS NULL, lr.resulted_at DESC, lo.ordered_at DESC, lr.rowid`,
     ctx.patientId,
   );
 
-  res.json(rows.map((row) => ({
-    orderId: String(row.order_id),
-    testName: String(row.test_name),
-    orderStatus: String(row.order_status),
-    orderedAt: String(row.ordered_at),
-    resultId: String(row.result_id),
-    resultValue: row.result_value ? String(row.result_value) : undefined,
-    resultUnit: row.result_unit ? String(row.result_unit) : undefined,
-    abnormal: row.abnormal === 1,
-    resultedAt: row.resulted_at ? String(row.resulted_at) : undefined,
-    providerName: mapProviderName(row.provider_id ? String(row.provider_id) : null),
-  })));
+  const num = (v: unknown) => (v === null || v === undefined || v === '' ? undefined : Number(v));
+  res.json(
+    rows.map((row) => ({
+      orderId: String(row.order_id),
+      testName: String(row.test_name),
+      orderStatus: String(row.order_status),
+      orderedAt: String(row.ordered_at),
+      resultId: row.result_id ? String(row.result_id) : undefined,
+      resultValue: row.result_value ? String(row.result_value) : undefined,
+      resultUnit: row.result_unit ? String(row.result_unit) : undefined,
+      abnormal: row.abnormal === 1,
+      resultedAt: row.resulted_at ? String(row.resulted_at) : undefined,
+      providerName: mapProviderName(row.provider_id ? String(row.provider_id) : null),
+      referenceLow: num(row.reference_low),
+      referenceHigh: num(row.reference_high),
+    })),
+  );
 });
 
 portalRouter.get('/lab-results/:orderId', authRequired, (req, res) => {
@@ -147,7 +175,11 @@ portalRouter.get('/lab-results/:orderId', authRequired, (req, res) => {
       resultUnit: r.result_unit ? String(r.result_unit) : undefined,
       abnormal: r.abnormal === 1,
       resultedAt: r.resulted_at ? String(r.resulted_at) : undefined,
-      referenceRange: r.abnormal === 1 ? 'Outside normal range' : 'Within normal range',
+      referenceRange:
+        referenceRangeText(r.reference_low, r.reference_high, r.result_unit) ??
+        (r.abnormal === 1 ? 'Outside normal range' : 'Within normal range'),
+      ...(r.reference_low != null ? { referenceLow: Number(r.reference_low) } : {}),
+      ...(r.reference_high != null ? { referenceHigh: Number(r.reference_high) } : {}),
     })),
   });
 });
@@ -174,25 +206,27 @@ portalRouter.get('/messages', authRequired, (req, res) => {
     ctx.patientId,
   );
 
-  res.json(threads.map((t) => {
-    const lastMsg = queryOne(
-      'SELECT body, sender_role, created_at FROM messages WHERE thread_id = ? ORDER BY created_at DESC LIMIT 1',
-      String(t.id),
-    );
-    const unread = queryOne(
-      `SELECT COUNT(*) as c FROM messages WHERE thread_id = ? AND sender_role = 'provider' AND read_at IS NULL`,
-      String(t.id),
-    );
-    return {
-      id: String(t.id),
-      subject: String(t.subject),
-      status: String(t.status),
-      providerName: mapProviderName(t.provider_id ? String(t.provider_id) : null),
-      updatedAt: String(t.updated_at),
-      lastPreview: lastMsg?.body ? String(lastMsg.body).slice(0, 120) : '',
-      unreadCount: Number(unread?.c ?? 0),
-    };
-  }));
+  res.json(
+    threads.map((t) => {
+      const lastMsg = queryOne(
+        'SELECT body, sender_role, created_at FROM messages WHERE thread_id = ? ORDER BY created_at DESC LIMIT 1',
+        String(t.id),
+      );
+      const unread = queryOne(
+        `SELECT COUNT(*) as c FROM messages WHERE thread_id = ? AND sender_role = 'provider' AND read_at IS NULL`,
+        String(t.id),
+      );
+      return {
+        id: String(t.id),
+        subject: String(t.subject),
+        status: String(t.status),
+        providerName: mapProviderName(t.provider_id ? String(t.provider_id) : null),
+        updatedAt: String(t.updated_at),
+        lastPreview: lastMsg?.body ? String(lastMsg.body).slice(0, 120) : '',
+        unreadCount: Number(unread?.c ?? 0),
+      };
+    }),
+  );
 });
 
 portalRouter.get('/messages/:threadId', authRequired, (req, res) => {
@@ -206,15 +240,15 @@ portalRouter.get('/messages/:threadId', authRequired, (req, res) => {
   }
   if (!assertPatientResourceAccess(res, ctx.patientId, String(thread.patient_id))) return;
 
-  execute(
-    `UPDATE messages SET read_at = datetime('now') WHERE thread_id = ? AND sender_role = 'provider' AND read_at IS NULL`,
-    String(thread.id),
-  );
+  // Opening a conversation reads it; `?peek=1` (a page quoting the latest note) leaves it unread.
+  if (req.query.peek !== '1') {
+    execute(
+      `UPDATE messages SET read_at = datetime('now') WHERE thread_id = ? AND sender_role = 'provider' AND read_at IS NULL`,
+      String(thread.id),
+    );
+  }
 
-  const messages = queryAll(
-    'SELECT * FROM messages WHERE thread_id = ? ORDER BY created_at ASC',
-    String(thread.id),
-  );
+  const messages = queryAll('SELECT * FROM messages WHERE thread_id = ? ORDER BY created_at ASC', String(thread.id));
 
   res.json({
     id: String(thread.id),
@@ -234,22 +268,28 @@ portalRouter.post('/messages', authRequired, (req, res) => {
   const ctx = requirePatientContext(req, res);
   if (!ctx) return;
 
-  const { subject, body, providerId } = req.body as { subject?: string; body?: string; providerId?: string };
-  if (!subject?.trim() || !body?.trim()) {
-    res.status(400).json({ error: 'Subject and body are required' });
+  const { subject, body, providerId } = message.parse(req.body);
+  if (providerId && !queryOne("SELECT id FROM users WHERE id=? AND role='Provider' AND active=1", providerId)) {
+    res.status(400).json({ error: 'Invalid provider' });
     return;
   }
-
   const threadId = uuid();
   const msgId = uuid();
   const pid = providerId ?? defaultProviderId(ctx.patientId);
   execute(
-    'INSERT INTO message_threads (id, patient_id, provider_id, subject, status, updated_at) VALUES (?, ?, ?, ?, ?, datetime(\'now\'))',
-    threadId, ctx.patientId, pid, subject.trim(), 'open',
+    "INSERT INTO message_threads (id, patient_id, provider_id, subject, status, updated_at) VALUES (?, ?, ?, ?, ?, datetime('now'))",
+    threadId,
+    ctx.patientId,
+    pid,
+    subject.trim(),
+    'open',
   );
   execute(
     'INSERT INTO messages (id, thread_id, sender_role, body) VALUES (?, ?, ?, ?)',
-    msgId, threadId, 'patient', body.trim(),
+    msgId,
+    threadId,
+    'patient',
+    body.trim(),
   );
   res.status(201).json({ threadId });
 });
@@ -258,11 +298,7 @@ portalRouter.post('/messages/:threadId/reply', authRequired, (req, res) => {
   const ctx = requirePatientContext(req, res);
   if (!ctx) return;
 
-  const { body } = req.body as { body?: string };
-  if (!body?.trim()) {
-    res.status(400).json({ error: 'Body is required' });
-    return;
-  }
+  const { body } = reply.parse(req.body);
 
   const thread = queryOne('SELECT * FROM message_threads WHERE id = ?', String(req.params.threadId));
   if (!thread) {
@@ -272,9 +308,14 @@ portalRouter.post('/messages/:threadId/reply', authRequired, (req, res) => {
   if (!assertPatientResourceAccess(res, ctx.patientId, String(thread.patient_id))) return;
 
   const msgId = uuid();
-  execute('INSERT INTO messages (id, thread_id, sender_role, body) VALUES (?, ?, ?, ?)',
-    msgId, String(thread.id), 'patient', body.trim());
-  execute('UPDATE message_threads SET updated_at = datetime(\'now\') WHERE id = ?', String(thread.id));
+  execute(
+    'INSERT INTO messages (id, thread_id, sender_role, body) VALUES (?, ?, ?, ?)',
+    msgId,
+    String(thread.id),
+    'patient',
+    body.trim(),
+  );
+  execute("UPDATE message_threads SET updated_at = datetime('now') WHERE id = ?", String(thread.id));
   res.status(201).json({ id: msgId });
 });
 
@@ -313,15 +354,14 @@ portalRouter.post('/billing/pay', authRequired, (req, res) => {
   const ctx = requirePatientContext(req, res);
   if (!ctx) return;
 
-  const { amount, claimId } = req.body as { amount?: number; claimId?: string };
-  if (!amount || amount <= 0) {
-    res.status(400).json({ error: 'Valid amount is required' });
-    return;
-  }
-
+  const { amount, claimId } = payment.parse(req.body);
   if (claimId) {
     const claim = queryOne('SELECT patient_id FROM claims WHERE id = ?', claimId);
-    if (!claim || !assertPatientResourceAccess(res, ctx.patientId, String(claim.patient_id))) return;
+    if (!claim) {
+      res.status(404).json({ error: 'Claim not found' });
+      return;
+    }
+    if (!assertPatientResourceAccess(res, ctx.patientId, String(claim.patient_id))) return;
   }
 
   const balance = computePatientBalance(ctx.patientId);
@@ -333,7 +373,12 @@ portalRouter.post('/billing/pay', authRequired, (req, res) => {
   const id = uuid();
   execute(
     'INSERT INTO manual_payments (id, patient_id, claim_id, amount, method, note) VALUES (?, ?, ?, ?, ?, ?)',
-    id, ctx.patientId, claimId ?? null, amount, 'portal', 'Patient portal payment',
+    id,
+    ctx.patientId,
+    claimId ?? null,
+    amount,
+    'portal',
+    'Patient portal payment',
   );
   res.status(201).json({ balance: computePatientBalance(ctx.patientId) });
 });
@@ -342,42 +387,48 @@ portalRouter.get('/refill-requests', authRequired, (req, res) => {
   const ctx = requirePatientContext(req, res);
   if (!ctx) return;
 
-  const rows = queryAll(
-    'SELECT * FROM refill_requests WHERE patient_id = ? ORDER BY requested_at DESC',
-    ctx.patientId,
+  const rows = queryAll('SELECT * FROM refill_requests WHERE patient_id = ? ORDER BY requested_at DESC', ctx.patientId);
+  res.json(
+    rows.map((r) => ({
+      id: String(r.id),
+      medication: String(r.medication),
+      dosage: r.dosage ? String(r.dosage) : undefined,
+      pharmacy: r.pharmacy ? String(r.pharmacy) : undefined,
+      status: String(r.status),
+      erxOrderId: r.erx_order_id ? String(r.erx_order_id) : undefined,
+      notes: r.notes ? String(r.notes) : undefined,
+      requestedAt: String(r.requested_at),
+    })),
   );
-  res.json(rows.map((r) => ({
-    id: String(r.id),
-    medication: String(r.medication),
-    dosage: r.dosage ? String(r.dosage) : undefined,
-    pharmacy: r.pharmacy ? String(r.pharmacy) : undefined,
-    status: String(r.status),
-    erxOrderId: r.erx_order_id ? String(r.erx_order_id) : undefined,
-    notes: r.notes ? String(r.notes) : undefined,
-    requestedAt: String(r.requested_at),
-  })));
 });
 
 portalRouter.post('/refill-requests', authRequired, (req, res) => {
   const ctx = requirePatientContext(req, res);
   if (!ctx) return;
 
-  const { medication, dosage, pharmacy, notes, erxOrderId } = req.body as {
-    medication?: string;
-    dosage?: string;
-    pharmacy?: string;
-    notes?: string;
-    erxOrderId?: string;
-  };
-  if (!medication?.trim()) {
-    res.status(400).json({ error: 'Medication is required' });
+  const { medication, dosage, pharmacy, notes, erxOrderId } = refill.parse(req.body);
+  if (
+    erxOrderId &&
+    !queryOne(
+      'SELECT e.id FROM erx_orders e JOIN encounters c ON c.id=e.encounter_id WHERE e.id=? AND c.patient_id=?',
+      erxOrderId,
+      ctx.patientId,
+    )
+  ) {
+    res.status(404).json({ error: 'Prescription not found' });
     return;
   }
-
   const id = uuid();
   execute(
     'INSERT INTO refill_requests (id, patient_id, medication, dosage, pharmacy, status, erx_order_id, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-    id, ctx.patientId, medication.trim(), dosage ?? null, pharmacy ?? null, 'pending', erxOrderId ?? null, notes ?? null,
+    id,
+    ctx.patientId,
+    medication.trim(),
+    dosage ?? null,
+    pharmacy ?? null,
+    'pending',
+    erxOrderId ?? null,
+    notes ?? null,
   );
   res.status(201).json({ id });
 });

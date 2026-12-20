@@ -38,96 +38,120 @@ test('a clinician checks in a booked patient, charts the encounter and signs it'
   const visit = await bookVisitNow(api, await encounterPatientId(api));
   openVisits.push(visit.id);
   // The board shows the visit's time in the browser's timezone; with the
-  // patient's name it picks out this run's visit from any other run's.
+  // patient's name it picks out this run's visit from any other run's. The
+  // patient's MRN and age sit between the two in the row's name.
   const time = await page.evaluate((iso) => new Date(iso).toLocaleTimeString('en-US',
     { hour: 'numeric', minute: '2-digit' }), visit.scheduledTime);
-  const row = page.getByRole('row', { name: new RegExp(`^${patient} ${time} `) });
+  const row = page.getByRole('row', { name: new RegExp(`^${patient} .* ${time} `) });
+  const sections = page.getByRole('navigation', { name: 'Chart sections' });
+
+  /** Fills an autosaving chart field and waits until the API has saved it. */
+  async function chartField(label: string, value: string) {
+    const field = page.getByRole('textbox', { name: label, exact: true });
+    await field.fill(value);
+    const saved = page.waitForResponse((r) => r.url().includes('/chart-data') && r.ok());
+    await field.blur();
+    await saved;
+  }
 
   await test.step('sign in as staff', async () => {
     await page.goto('/login');
     await signIn(page, USERS.admin, PASSWORD);
-    await expect(page.getByRole('heading', { level: 1, name: 'Tracking Board' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Tracking board' })).toBeVisible();
   });
 
   await test.step('check the patient in from the tracking board', async () => {
-    await page.getByLabel('Search patients').fill(ENCOUNTER_PATIENT.lastName);
-    await page.getByRole('button', { name: 'Apply filters' }).click();
+    // Filters apply as they change.
+    await page.getByRole('searchbox', { name: 'Search patients' }).fill(ENCOUNTER_PATIENT.lastName);
     await page.getByRole('tab', { name: /^Prebooked/ }).click();
-    const checkedIn = page.waitForRequest((r) => r.url().includes(`/appointments/${visit.id}/status`));
-    await row.getByRole('button', { name: 'Check In' }).click();
+    const checkedIn = page.waitForRequest((r) => r.url().includes(`/appointments/${visit.id}/check-in`));
+    await row.getByRole('button', { name: 'Check in' }).click();
     await checkedIn; // the row clicked was this run's visit
-    await expect(page.getByRole('status').filter({ hasText: 'Patient moved to in-office queue.' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: `${patient} checked in at` })).toBeVisible();
   });
 
   await test.step('start the encounter', async () => {
-    await page.getByRole('tab', { name: /^In Office/ }).click();
-    await row.getByRole('button', { name: 'Start Encounter' }).click();
+    await page.getByRole('tab', { name: /^In office/ }).click();
+    await row.getByRole('button', { name: 'Start encounter' }).click();
     await expect(page).toHaveURL(new RegExp(`/encounter/${visit.id}$`));
-    await expect(page.getByText(ENCOUNTER_REASON).first()).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: patient })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Chief complaint' })).toHaveValue(ENCOUNTER_REASON);
   });
 
-  await test.step('chart allergies, medications, HPI, assessment and plan', async () => {
-    const chart = [
-      { tab: 'Allergies', field: 'Allergies (comma-separated)', value: 'Penicillin, Latex' },
-      { tab: 'Medications', field: 'Medications (comma-separated)', value: 'Ibuprofen 400mg' },
-      { tab: 'HPI', field: 'HPI', value: 'Three days of sore throat and low-grade fever.' },
-      { tab: 'Assessment', field: 'Assessment', value: 'Acute pharyngitis' },
-      { tab: 'Plan', field: 'Plan', value: 'Rapid strep test; fluids and rest; return if worse' },
-    ];
-    for (const entry of chart) {
-      await page.getByRole('tab', { name: entry.tab, exact: true }).click();
-      const field = page.getByLabel(entry.field);
-      await field.fill(entry.value);
-      // The chart saves on blur and confirms with a toast.
-      const saved = page.waitForResponse((r) => r.url().includes('/chart-data') && r.ok());
-      await field.blur();
-      await saved;
-      await expect(page.getByRole('status').filter({ hasText: 'Chart updated.' }).first()).toBeVisible();
-    }
-    // The allergy alert in the patient banner reflects the saved chart.
-    await expect(page.getByText('Allergies: Penicillin, Latex')).toBeVisible();
+  await test.step('chart the HPI, allergies, medications, assessment and plan', async () => {
+    await chartField('History of present illness', 'Three days of sore throat and low-grade fever.');
+
+    await sections.getByRole('button', { name: /^Allergies/ }).click();
+    await page.getByLabel('Substance').fill('Penicillin');
+    await page.getByLabel('Reaction').fill('Hives');
+    await page.getByLabel('Severity').selectOption('Moderate');
+    const allergySaved = page.waitForResponse((r) => r.url().includes('/chart-data') && r.ok());
+    await page.getByRole('button', { name: 'Add allergy' }).click();
+    await allergySaved;
+    // The allergy note in the encounter header reflects the saved list.
+    await expect(page.getByRole('note', { name: 'Allergies' })).toContainText('Penicillin');
+
+    await sections.getByRole('button', { name: /^Medications/ }).click();
+    await chartField('Current medications', 'Ibuprofen 400 mg every 6 hours as needed');
+
+    await sections.getByRole('button', { name: /^Assessment & plan/ }).click();
+    await chartField('Assessment', 'Acute pharyngitis');
+    await chartField('Plan', 'Rapid strep test; fluids and rest; return if worse');
   });
 
-  await test.step('order a lab and send an eRx', async () => {
-    await page.getByRole('tab', { name: 'Labs', exact: true }).click();
-    await page.getByPlaceholder('Test name (e.g. CBC)').fill('Rapid strep');
-    await page.getByRole('button', { name: 'Order Lab' }).click();
-    await expect(page.getByRole('row', { name: /Rapid strep/ })).toBeVisible();
+  await test.step('order a lab and send a prescription', async () => {
+    await sections.getByRole('button', { name: /^Labs/ }).click();
+    await page.getByRole('combobox', { name: 'Test' }).fill('rapid strep');
+    await page.getByRole('option', { name: /^Rapid strep A antigen/ }).click();
+    await page.getByRole('button', { name: 'Order test' }).click();
+    await expect(page.getByRole('row', { name: /Rapid strep A antigen/ })).toBeVisible();
 
-    await page.getByRole('tab', { name: 'eRx', exact: true }).click();
-    await page.getByPlaceholder('Medication').fill('Amoxicillin');
-    await page.getByPlaceholder('Dosage').fill('500mg twice daily for 10 days');
-    await page.getByRole('button', { name: 'Send eRx' }).click();
-    await expect(page.getByRole('row', { name: /Amoxicillin/ })).toBeVisible();
+    // A macrolide, so the recorded penicillin allergy raises no conflict.
+    await sections.getByRole('button', { name: /^eRx/ }).click();
+    await page.getByRole('combobox', { name: 'Medication' }).fill('Azithromycin');
+    await page.getByRole('option', { name: /^Azithromycin/ }).click();
+    await page.getByLabel('Dose').fill('250 mg');
+    await page.getByLabel('Route').selectOption('By mouth');
+    await page.getByLabel('Frequency').selectOption('Once daily');
+    await page.getByLabel('Quantity').fill('6');
+    await page.getByRole('button', { name: 'Review prescription' }).click();
+    await page.getByRole('button', { name: 'Send prescription' }).click();
+    await expect(page.getByRole('row', { name: /Azithromycin/ })).toBeVisible();
   });
 
-  await test.step('capture the charted encounter', async () => {
-    // Same patient, chart, orders and counts every run; wait out the toasts.
-    await expect(page.getByRole('status').filter({ hasText: 'Chart updated.' })).toHaveCount(0);
-    await takeSnapshot(page, 'charted encounter', testInfo);
+  await test.step('capture the note ready to sign', async () => {
+    // The review lists what was charted without save or order times, so it
+    // looks the same every run.
+    await page.getByRole('button', { name: 'Review and sign' }).click();
+    await expect(page.getByRole('heading', { level: 2, name: 'Review note' })).toBeVisible();
+    await expect(page.getByText('Complete these before signing')).toHaveCount(0);
+    await takeSnapshot(page, 'note ready to sign', testInfo);
   });
 
-  await test.step('sign the encounter', async () => {
-    await page.getByRole('button', { name: 'Review & Sign' }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Documentation is complete.' })).toBeVisible();
-    await expect(page).toHaveURL(/\/visits$/);
+  await test.step('sign the note', async () => {
+    await page.getByRole('button', { name: 'Sign note' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Note signed.' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Signed note' })).toBeVisible();
   });
 
   await test.step('the visit is completed and closed to further charting', async () => {
+    await page.goto('/visits');
+    await page.getByRole('searchbox', { name: 'Search patients' }).fill(ENCOUNTER_PATIENT.lastName);
     await page.getByRole('tab', { name: /^Completed/ }).click();
     await expect(row).toBeVisible();
     await page.goto(`/visit/${visit.id}`);
-    await expect(page.getByRole('heading', { name: patient })).toBeVisible();
-    await expect(page.getByText('Completed', { exact: true })).toBeVisible();
-    // The visit page offers the encounter only while the patient is in office.
-    await expect(page.getByRole('button', { name: 'Open Encounter' })).toHaveCount(0);
+    const header = page.getByRole('region', { name: 'Patient' });
+    await expect(header.getByRole('heading', { name: patient })).toBeVisible();
+    await expect(header.getByText('Completed', { exact: true })).toBeVisible();
+    // A completed visit opens its signed note read-only; it can't be started again.
+    await expect(page.getByRole('button', { name: 'Open encounter' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start encounter' })).toHaveCount(0);
   });
 
   await test.step('the chart lists the completed visit', async () => {
-    await page.getByRole('button', { name: 'Patient Chart' }).click();
-    await page.getByRole('button', { name: 'Chart Home' }).click();
+    await page.getByRole('button', { name: 'Patient chart' }).click();
     await expect(page.getByRole('heading', { level: 1, name: patient })).toBeVisible();
-    await expect(page.getByRole('row', { name: new RegExp(`${ENCOUNTER_REASON} Completed`) }).first()).toBeVisible();
+    await expect(page.getByText(ENCOUNTER_REASON).first()).toBeVisible();
   });
 });
 
@@ -139,23 +163,29 @@ test('a clinician registers a walk-in, who is waiting in the office and searchab
 
   await page.goto('/login');
   await signIn(page, USERS.admin, PASSWORD);
-  await page.getByRole('button', { name: '⌘K' }).click();
-  await page.getByRole('dialog', { name: 'Command palette' }).getByRole('button', { name: 'Add walk-in visit' }).click();
+  await page.getByRole('button', { name: 'New walk-in' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'New walk-in' })).toBeVisible();
+  // The radio input is styled through its label, so click the label as people do.
+  await page.getByText('New patient', { exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'New patient' })).toBeChecked();
   await page.getByLabel('First name').fill('Qa');
   await page.getByLabel('Last name').fill(lastName);
   await page.getByLabel('Date of birth').fill('1990-06-15');
+  await page.getByLabel('Sex').selectOption('Female');
   await page.getByLabel('Reason for visit').fill('Twisted ankle');
-  await page.getByRole('button', { name: 'Create walk-in visit' }).click();
+  await page.getByLabel('Location').selectOption('Main Clinic');
+  await page.getByLabel('Provider').selectOption({ index: 1 });
+  await page.getByRole('button', { name: 'Create walk-in' }).click();
 
   await expect(page).toHaveURL(/\/visit\/[^/]+$/);
   openVisits.push(new URL(page.url()).pathname.split('/').pop()!);
-  await expect(page.getByRole('heading', { name: patient })).toBeVisible();
-  await expect(page.getByText('In Office')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Open Encounter' })).toBeVisible();
+  const header = page.getByRole('region', { name: 'Patient' });
+  await expect(header.getByRole('heading', { name: patient })).toBeVisible();
+  await expect(header.getByText('In office', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start encounter' })).toBeVisible();
 
-  await page.getByRole('navigation', { name: 'Main navigation' }).first()
-    .getByRole('button', { name: 'Patients', exact: true }).click();
-  await page.getByPlaceholder('Search...').fill(lastName);
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Patients', exact: true }).click();
+  await page.getByRole('searchbox', { name: 'Search patients' }).fill(lastName);
   await expect(page.getByRole('row')).toHaveCount(2); // header + the one match
   await expect(page.getByRole('row', { name: new RegExp(patient) })).toBeVisible();
 });

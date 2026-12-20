@@ -1,4 +1,53 @@
-.cc-page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--cc-space-4); margin-bottom: var(--cc-space-6); }
-.cc-page-header__title { margin: var(--cc-space-2) 0 0; font-size: var(--cc-text-2xl); }
-.cc-page-header__subtitle { margin: var(--cc-space-1) 0 0; font-size: var(--cc-text-sm); color: var(--cc-text-secondary); }
-.cc-page-header__actions { display: flex; gap: var(--cc-space-2); flex-shrink: 0; }
+/*
+ * PageHeader: a sentence-case headline that speaks plainly, a secondary line under it, and the
+ * page's actions on the right. An area adds only a small hue tile beside the title.
+ */
+.cc-page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--cc-space-4) var(--cc-space-6);
+  margin-bottom: var(--cc-space-6);
+}
+.cc-page-header__main {
+  min-width: 0;
+}
+.cc-page-header__main > .cc-breadcrumb {
+  margin-bottom: var(--cc-space-3);
+}
+.cc-page-header__heading {
+  display: flex;
+  align-items: center;
+  gap: var(--cc-space-3);
+}
+.cc-page-header__title {
+  margin: 0;
+  font-family: var(--cc-font-display);
+  font-size: 2.375rem;
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: var(--cc-text);
+  text-wrap: balance;
+}
+.cc-page-header__subtitle {
+  margin: var(--cc-space-1) 0 0;
+  max-width: 70ch;
+  font-size: var(--cc-text-base);
+  line-height: 1.5;
+  color: var(--cc-text-secondary);
+}
+.cc-page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cc-space-2);
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .cc-page-header__title {
+    font-size: var(--cc-text-3xl);
+  }
+}

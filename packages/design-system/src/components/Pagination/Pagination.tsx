@@ -16,7 +16,9 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
 
   return (
     <nav className="cc-pagination" aria-label="Pagination">
-      <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>Previous</Button>
+      <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
+        Previous
+      </Button>
       <div className="cc-pagination__pages">
         {pages.map((p) => (
           <button
@@ -30,7 +32,9 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
           </button>
         ))}
       </div>
-      <Button variant="ghost" size="sm" disabled={page >= totalPages} onClick={() => onPageChange(page + 1)}>Next</Button>
+      <Button variant="ghost" size="sm" disabled={page >= totalPages} onClick={() => onPageChange(page + 1)}>
+        Next
+      </Button>
     </nav>
   );
 }

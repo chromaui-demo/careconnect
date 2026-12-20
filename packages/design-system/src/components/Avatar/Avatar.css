@@ -1,28 +1,69 @@
+/* Avatar: a circle. A photo when there is one; otherwise initials in a service hue's ink on its tint. */
 .cc-avatar {
+  --cc-avatar-bg: var(--cc-bg-muted);
+  --cc-avatar-ink: var(--cc-text-secondary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--cc-radius-full);
+  border-radius: 50%;
+  font-family: var(--cc-font-body);
   font-weight: 600;
-  color: white;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  color: var(--cc-avatar-ink);
+  background: var(--cc-avatar-bg);
   flex-shrink: 0;
   object-fit: cover;
+  object-position: center 20%;
+  user-select: none;
+}
+
+.cc-avatar--photo {
+  background: var(--cc-bg-muted);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cc-text) 8%, transparent);
+}
+
+.cc-avatar--frontdesk {
+  --cc-avatar-bg: var(--cc-area-frontdesk);
+  --cc-avatar-ink: var(--cc-area-frontdesk-ink);
+}
+.cc-avatar--clinical {
+  --cc-avatar-bg: var(--cc-area-clinical);
+  --cc-avatar-ink: var(--cc-area-clinical-ink);
+}
+.cc-avatar--labs {
+  --cc-avatar-bg: var(--cc-area-labs);
+  --cc-avatar-ink: var(--cc-area-labs-ink);
+}
+.cc-avatar--billing {
+  --cc-avatar-bg: var(--cc-area-billing);
+  --cc-avatar-ink: var(--cc-area-billing-ink);
+}
+.cc-avatar--messages {
+  --cc-avatar-bg: var(--cc-area-messages);
+  --cc-avatar-ink: var(--cc-area-messages-ink);
 }
 
 .cc-avatar--sm {
   width: 28px;
   height: 28px;
-  font-size: 10px;
+  font-size: 0.6875rem;
 }
 
 .cc-avatar--md {
   width: 36px;
   height: 36px;
-  font-size: var(--cc-text-xs);
+  font-size: 0.8125rem;
 }
 
 .cc-avatar--lg {
   width: 48px;
   height: 48px;
-  font-size: var(--cc-text-sm);
+  font-size: var(--cc-text-base);
+}
+
+.cc-avatar--xl {
+  width: 64px;
+  height: 64px;
+  font-size: var(--cc-text-xl);
 }

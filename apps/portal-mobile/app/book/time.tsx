@@ -12,7 +12,8 @@ export default function SelectTimeRoute() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    api.getSlots()
+    api
+      .getSlots()
       .then(setSlots)
       .catch((e) => setError(e instanceof Error ? e.message : 'Failed to load open times'))
       .finally(() => setLoading(false));

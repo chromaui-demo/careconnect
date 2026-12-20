@@ -37,10 +37,10 @@ export const PayerMixNarrowCard: Story = {
         title="Payer mix"
         height={220}
         data={[
-          { name: 'Aetna', value: 1360 },
-          { name: 'Blue Cross Blue Shield', value: 1750 },
-          { name: 'Cigna', value: 1140 },
-          { name: 'UnitedHealthcare', value: 860 },
+          { name: 'Lakeshore Health Plan', value: 1360 },
+          { name: 'Prairie Mutual Health', value: 1750 },
+          { name: 'Keystone Benefit Plan', value: 1140 },
+          { name: 'Summit Care Alliance', value: 860 },
         ]}
       />
     </div>
@@ -54,11 +54,11 @@ export const StatusBreakdown: Story = {
     <StatusCountBarChart
       data={[
         { name: 'Scheduled', count: 24 },
-        { name: 'In Office', count: 8 },
+        { name: 'In office', count: 8 },
         { name: 'Completed', count: 18 },
         { name: 'Cancelled', count: 3 },
       ]}
-      title="Visits by Status"
+      title="Visits by status"
       subtitle="Report data example"
     />
   ),
@@ -70,7 +70,7 @@ export const PracticeMetrics: Story = {
       data={[
         { name: 'Patients', value: 420 },
         { name: 'Signed', value: 1280 },
-        { name: 'Open Claims', value: 86 },
+        { name: 'Open claims', value: 86 },
         { name: 'Unmatched ERAs', value: 12 },
       ]}
       title="Practice KPIs"
@@ -82,9 +82,9 @@ export const PaymentsByPayer: Story = {
   render: () => (
     <PaymentsBarChart
       data={[
-        { payer: 'Aetna', amount: 12400 },
+        { payer: 'Lakeshore Health Plan', amount: 12400 },
         { payer: 'Medicare', amount: 9800 },
-        { payer: 'BCBS', amount: 7600 },
+        { payer: 'Prairie Mutual Health', amount: 7600 },
       ]}
     />
   ),
@@ -104,10 +104,18 @@ export const OperationsDashboard: Story = {
 
 export const Sparkline: Story = {
   render: () => (
-    <ChartCard title="Queue Depth" subtitle="Last 7 intervals" height={80}>
+    <ChartCard title="Queue depth" subtitle="Last 7 intervals" height={80}>
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={sparklineData}>
-          <Area type="monotone" dataKey="v" stroke={chartColors.primary} fill={chartColors.primary} fillOpacity={0.15} strokeWidth={2} dot={false} />
+          <Area
+            type="monotone"
+            dataKey="v"
+            stroke={chartColors.primary}
+            fill={chartColors.primary}
+            fillOpacity={0.16}
+            strokeWidth={2}
+            dot={false}
+          />
         </AreaChart>
       </ResponsiveContainer>
     </ChartCard>

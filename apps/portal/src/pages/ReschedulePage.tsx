@@ -1,35 +1,44 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, type TimeSlot } from '@careconnect/api-client';
-import { Alert, Breadcrumb, Button, Card, CardContent, DatePicker, Progress } from '@careconnect/design-system';
+import { Alert, Button, PageLoading } from '@careconnect/design-system';
+import { LoadError } from '../components/LoadError';
 import { PortalPage } from '../components/PortalPage';
+import { TimeSlotPicker } from '../components/TimeSlotPicker';
+import { errorMessage } from '../lib/errors';
+import { PortalIcon } from '../components/PortalIcon';
 
-function formatSlotTime(iso: string) {
-  const d = new Date(iso);
-  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
-    + ' · ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-}
+const slotLabel = new Intl.DateTimeFormat('en-US', {
+  weekday: 'long',
+  month: 'long',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+});
 
 export function ReschedulePage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [slots, setSlots] = useState<TimeSlot[]>([]);
+  const [slots, setSlots] = useState<TimeSlot[] | null>(null);
+  const [loadError, setLoadError] = useState('');
   const [selected, setSelected] = useState<TimeSlot | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [filterDate, setFilterDate] = useState('');
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => { api.getSlots().then(setSlots); }, []);
+  const load = useCallback(() => {
+    setLoadError('');
+    setSlots(null);
+    api
+      .getSlots()
+      .then(setSlots)
+      .catch((e) => setLoadError(errorMessage(e, 'We couldn’t load available times.')));
+  }, []);
 
-  const visible = slots.filter((s) => {
-    if (!s.available) return false;
-    if (!filterDate) return true;
-    return s.startTime.slice(0, 10) === filterDate;
-  });
+  useEffect(load, [load]);
 
   const confirm = async () => {
     if (!id || !selected) return;
-    setLoading(true);
+    setSaving(true);
     setError('');
     try {
       await api.rescheduleAppointment(id, {
@@ -38,43 +47,46 @@ export function ReschedulePage() {
         locationId: selected.locationId,
       });
       navigate(`/visits/${id}`);
-    } catch {
-      setError('Unable to reschedule. Pick another time.');
+    } catch (e) {
+      setError(errorMessage(e, 'That time is no longer open. Choose another time.'));
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
   return (
-    <PortalPage title="Reschedule Visit" subtitle="Choose a new appointment time">
-      <Breadcrumb items={[
+    <PortalPage
+      breadcrumbs={[
         { label: 'My visits', href: '/visits' },
         { label: 'Visit', href: `/visits/${id}` },
         { label: 'Reschedule' },
-      ]} />
-      <Progress value={75} label="Reschedule flow" showValue />
-      {error && <Alert variant="error">{error}</Alert>}
-      <DatePicker label="Filter by date" value={filterDate} onChange={(e) => setFilterDate(e.target.value)} />
-      <Card padding="lg">
-        <CardContent>
-          <div className="time-slot-grid">
-            {visible.map((slot) => (
-              <button
-                key={slot.id}
-                type="button"
-                className={`time-slot ${selected?.id === slot.id ? 'time-slot--selected' : ''}`}
-                onClick={() => setSelected(slot)}
-              >
-                <div>{formatSlotTime(slot.startTime)}</div>
-                <div style={{ fontSize: 'var(--cc-text-xs)', opacity: 0.8 }}>{slot.provider}</div>
-              </button>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+      ]}
+      title="Reschedule visit"
+      subtitle="Choose a new time. Your current time stays booked until you confirm."
+    >
+      {loadError && <LoadError what="available times" message={loadError} onRetry={load} />}
+      {!loadError && !slots && <PageLoading label="Loading available times" />}
+      {slots && <TimeSlotPicker slots={slots} selectedId={selected?.id} onSelect={setSelected} />}
+      <p className={`portal-selection${selected ? ' portal-selection--set' : ''}`} role="status">
+        {selected && (
+          <>
+            <PortalIcon name="check" />
+            {`New time: ${slotLabel.format(new Date(selected.startTime))} with ${selected.provider}`}
+          </>
+        )}
+      </p>
+      {error && (
+        <Alert variant="error" title="Visit not rescheduled">
+          {error}
+        </Alert>
+      )}
       <div className="portal-actions">
-        <Button variant="ghost" onClick={() => navigate(`/visits/${id}`)}>Cancel</Button>
-        <Button variant="primary" disabled={!selected} loading={loading} onClick={confirm}>Confirm New Time</Button>
+        <Button variant="ghost" onClick={() => navigate(`/visits/${id}`)}>
+          Keep current time
+        </Button>
+        <Button variant="primary" disabled={!selected} loading={saving} onClick={confirm}>
+          Confirm new time
+        </Button>
       </div>
     </PortalPage>
   );

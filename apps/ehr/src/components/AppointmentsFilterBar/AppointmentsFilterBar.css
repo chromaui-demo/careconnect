@@ -1,0 +1,62 @@
+/* Board filters: a light row of controls on the page ground, and status chips as pills. */
+.cc-appt-filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-space-3);
+}
+
+.cc-appt-filters__row {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) auto repeat(3, minmax(140px, 1fr));
+  gap: var(--cc-space-3);
+  align-items: start;
+}
+
+.cc-appt-filters__search {
+  min-width: 0;
+}
+
+.cc-appt-filters__date {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-space-1);
+}
+
+.cc-appt-filters__date-actions {
+  display: flex;
+  gap: var(--cc-space-1);
+}
+
+.cc-appt-filters__row .cc-select,
+.cc-appt-filters__row select {
+  width: 100%;
+}
+
+.cc-appt-filters__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cc-space-2) var(--cc-space-4);
+}
+
+/* Status chips come from the design system's pill tabs (the ink pill slides to the choice). */
+.cc-appt-filters__status .cc-tabs--pills {
+  max-width: 100%;
+}
+
+.cc-appt-filters__note {
+  margin: 0;
+  font-size: var(--cc-text-sm);
+  color: var(--cc-text-muted);
+}
+
+@media (max-width: 1180px) {
+  .cc-appt-filters__row {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  }
+
+  .cc-appt-filters__search {
+    grid-column: 1 / -1;
+  }
+}

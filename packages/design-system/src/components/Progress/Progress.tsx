@@ -28,11 +28,23 @@ export function Progress({
     <div className={clsx('cc-progress', className)} {...props}>
       {(label || showValue) && (
         <div className="cc-progress__header">
-          {label && <span id={labelId} className="cc-progress__label">{label}</span>}
+          {label && (
+            <span id={labelId} className="cc-progress__label">
+              {label}
+            </span>
+          )}
           {showValue && <span className="cc-progress__value">{Math.round(pct)}%</span>}
         </div>
       )}
-      <div className={clsx('cc-progress__track', `cc-progress__track--${size}`)} role="progressbar" aria-label={label ? undefined : ariaLabel} aria-valuenow={value} aria-valuemin={0} aria-valuemax={max}>
+      <div
+        className={clsx('cc-progress__track', `cc-progress__track--${size}`)}
+        role="progressbar"
+        aria-label={label ? undefined : ariaLabel}
+        aria-labelledby={label ? labelId : undefined}
+        aria-valuenow={value}
+        aria-valuemin={0}
+        aria-valuemax={max}
+      >
         <div className={clsx('cc-progress__bar', `cc-progress__bar--${variant}`)} style={{ width: `${pct}%` }} />
       </div>
     </div>

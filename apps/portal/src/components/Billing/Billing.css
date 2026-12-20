@@ -1,0 +1,84 @@
+/* Billing summary: the balance on a sky tint, the amount large, the pay action as an ink pill. */
+.portal-bill-summary {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--cc-space-5);
+  padding: var(--cc-space-6) var(--cc-space-8);
+  color: var(--cc-area-clinical-ink);
+  background: var(--cc-area-clinical);
+  border-radius: var(--cc-radius-xl);
+  animation: portal-rise var(--cc-duration-slow) var(--cc-ease-out) both;
+}
+
+.portal-bill-summary__label {
+  margin: 0;
+  font-size: var(--cc-text-sm);
+  font-weight: 550;
+  letter-spacing: 0;
+}
+
+.portal-bill-summary__amount {
+  margin: var(--cc-space-2) 0 var(--cc-space-1);
+  font-size: var(--cc-text-5xl);
+  font-weight: 620;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--cc-text);
+}
+
+.portal-bill-summary__note {
+  margin: 0;
+  font-size: var(--cc-text-sm);
+}
+
+.portal-bill-summary__pay {
+  min-height: 48px;
+  padding: 0 var(--cc-space-6);
+  font: inherit;
+  font-size: var(--cc-text-base);
+  font-weight: 600;
+  color: var(--cc-sign-text);
+  background: var(--cc-sign);
+  border: 0;
+  border-radius: var(--cc-radius-full);
+  cursor: pointer;
+  transition:
+    background var(--cc-transition),
+    transform var(--cc-duration-fast) var(--cc-ease-out);
+}
+
+.portal-bill-summary__pay:hover {
+  background: var(--cc-sign-raised);
+}
+
+.portal-bill-summary__pay:active {
+  transform: scale(0.98);
+}
+
+.portal-bill-summary__pay:focus-visible {
+  outline: 2px solid var(--cc-primary-text);
+  outline-offset: 2px;
+}
+
+/* Tables sit in a soft rounded panel. */
+.cc-card.portal-table-panel {
+  overflow: hidden;
+  border-radius: var(--cc-radius-xl);
+}
+
+@media (max-width: 640px) {
+  .portal-bill-summary {
+    padding: var(--cc-space-5);
+  }
+
+  .portal-bill-summary__amount {
+    font-size: var(--cc-text-4xl);
+  }
+
+  .portal-bill-summary__pay {
+    width: 100%;
+  }
+}

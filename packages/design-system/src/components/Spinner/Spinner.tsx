@@ -9,6 +9,11 @@ export interface SpinnerProps extends HTMLAttributes<HTMLSpanElement> {
 
 export function Spinner({ size = 'md', label = 'Loading', className, ...props }: SpinnerProps) {
   return (
-    <span className={clsx('cc-spinner', `cc-spinner--${size}`, className)} role="status" aria-label={label} {...props} />
+    <span
+      className={clsx('cc-spinner', `cc-spinner--${size}`, className)}
+      role="status"
+      aria-label={label}
+      {...props}
+    />
   );
 }

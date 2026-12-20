@@ -9,14 +9,23 @@ type Story = StoryObj<typeof PageHeader>;
 
 export const QueuePage: Story = {
   args: {
-    title: 'Patient queue',
-    subtitle: 'Main clinic · Friday, Aug 21',
+    title: 'Tracking board',
+    subtitle: 'Main Clinic · 3 in office, 2 still to arrive',
     breadcrumbs: [{ label: 'EHR', href: '#' }, { label: 'Queue' }],
     actions: (
       <>
-        <Button variant="secondary">Export</Button>
-        <Button>Check in walk-in</Button>
+        <Button variant="secondary">Print day sheet</Button>
+        <Button>New walk-in</Button>
       </>
     ),
+  },
+};
+
+export const WithArea: Story = {
+  args: {
+    title: 'Lab inbox',
+    subtitle: '11 results to review, 2 flagged abnormal',
+    area: 'labs',
+    actions: <Button variant="secondary">Mark all reviewed</Button>,
   },
 };

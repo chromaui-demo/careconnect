@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-native';
 import { Button } from '../Button/Button';
+import { Avatar } from '../Avatar/Avatar';
 import { Card } from '../Card/Card';
+import { Logo } from '../Logo/Logo';
 import { Text } from '../Text/Text';
 import { Screen } from './Screen';
 
@@ -9,7 +11,7 @@ const meta = {
   component: Screen,
   parameters: { layout: 'fullscreen' },
   args: {
-    title: 'My Visits',
+    title: 'My visits',
     subtitle: 'Upcoming and past appointments',
     children: (
       <Card>
@@ -31,7 +33,23 @@ export const WithFooter: Story = {
     footer: (
       <>
         <Button variant="ghost">Back</Button>
-        <Button variant="accent" style={{ flex: 1 }}>Confirm appointment</Button>
+        <Button variant="accent" style={{ flex: 1 }}>
+          Confirm appointment
+        </Button>
+      </>
+    ),
+  },
+};
+
+/** A tab screen: the light top bar with the logo and avatar, the large title, and the area tile beside it. */
+export const WithSignBand: Story = {
+  name: 'With top bar',
+  args: {
+    area: 'clinical',
+    band: (
+      <>
+        <Logo size="sm" />
+        <Avatar name="Alice Smith" size="sm" />
       </>
     ),
   },

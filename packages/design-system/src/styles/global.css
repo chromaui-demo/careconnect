@@ -1,5 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap');
-@import './tokens.css';
+@import '@careconnect/design-tokens/tokens.css';
 @import './theme-dark.css';
 
 *,
@@ -15,12 +14,44 @@ body {
   color: var(--cc-text);
   background: var(--cc-bg);
   line-height: 1.5;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  caret-color: var(--cc-primary-text);
+  accent-color: var(--cc-primary);
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+::selection {
+  background: var(--cc-area-frontdesk);
+  color: var(--cc-area-frontdesk-ink);
+}
+
+a {
+  color: var(--cc-primary-text);
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--cc-border-strong) transparent;
 }
 
 :focus-visible {
-  outline: 2px solid var(--cc-primary);
+  outline: 2px solid var(--cc-primary-text);
   outline-offset: 2px;
+  border-radius: var(--cc-radius-sm);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -28,8 +59,47 @@ body {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
   }
+}
+
+/*
+ * Type helpers. `.cc-sign-label` is a small sentence-case label over a value; `.cc-figure` sets a
+ * figure (time, count, money, vital) in tabular numerals at display weight. Names are kept from the
+ * first redesign so app markup stays stable.
+ */
+.cc-sign-label {
+  font-family: var(--cc-font-body);
+  font-weight: 500;
+  font-size: var(--cc-text-sm);
+  line-height: 1.3;
+  color: var(--cc-text-secondary);
+}
+
+.cc-figure {
+  font-family: var(--cc-font-display);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--cc-font-display);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+h1 {
+  letter-spacing: -0.025em;
+  line-height: 1.1;
 }
 
 /* Layout utilities */
@@ -39,8 +109,12 @@ body {
   gap: var(--cc-space-4, 16px);
 }
 
-.cc-stack--sm { gap: var(--cc-space-2, 8px); }
-.cc-stack--lg { gap: var(--cc-space-6, 24px); }
+.cc-stack--sm {
+  gap: var(--cc-space-2, 8px);
+}
+.cc-stack--lg {
+  gap: var(--cc-space-6, 24px);
+}
 
 .cc-grid-auto {
   display: grid;
@@ -48,8 +122,12 @@ body {
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
 }
 
-.cc-grid-auto--2 { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
-.cc-grid-auto--4 { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.cc-grid-auto--2 {
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+}
+.cc-grid-auto--4 {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
 
 .cc-page-loading {
   display: flex;
@@ -57,4 +135,201 @@ body {
   justify-content: center;
   padding: var(--cc-space-8, 48px);
   min-height: 120px;
+}
+
+.cc-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/*
+ * Motion system. Every keyframe ends on the element's resting state, so content is visible by
+ * default: reduced motion (above) jumps straight to that frame, and Chromatic, which pauses CSS
+ * animations at their end, snapshots the resting state.
+ *
+ *   entrance  cc-rise (fade up 10px), cc-fade-in, cc-pop-in (scale 0.98 → 1, for overlays)
+ *   state     cc-figure-in (a changed number slides in), cc-track-grow (a bar grows from its start)
+ *   live      cc-pulse-ring (a ring that grows out of a live dot and fades)
+ *   loading   cc-shimmer (a sheen across a skeleton), cc-spin
+ */
+@keyframes cc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes cc-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cc-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes cc-figure-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.25em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes cc-track-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes cc-pulse-ring {
+  0% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  80%,
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+@keyframes cc-shimmer {
+  from {
+    background-position: -100% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes cc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/*
+ * Entrance utility: key panels fade up on first paint. Stagger siblings by setting
+ * `style={{ '--cc-stagger-index': i }}` (50ms apart). `.cc-rise-children` staggers its first
+ * eight children automatically.
+ */
+.cc-rise {
+  animation: cc-rise var(--cc-duration-slow) var(--cc-ease-out) both;
+  animation-delay: calc(var(--cc-stagger-index, 0) * 50ms);
+}
+
+.cc-rise-children > * {
+  animation: cc-rise var(--cc-duration-slow) var(--cc-ease-out) both;
+  animation-delay: calc(var(--cc-stagger-index, 0) * 50ms);
+}
+.cc-rise-children > :nth-child(2) {
+  --cc-stagger-index: 1;
+}
+.cc-rise-children > :nth-child(3) {
+  --cc-stagger-index: 2;
+}
+.cc-rise-children > :nth-child(4) {
+  --cc-stagger-index: 3;
+}
+.cc-rise-children > :nth-child(5) {
+  --cc-stagger-index: 4;
+}
+.cc-rise-children > :nth-child(6) {
+  --cc-stagger-index: 5;
+}
+.cc-rise-children > :nth-child(7) {
+  --cc-stagger-index: 6;
+}
+.cc-rise-children > :nth-child(n + 8) {
+  --cc-stagger-index: 7;
+}
+
+/* Hover lift: for a whole surface that is a click target (a visit card, a message). */
+.cc-hover-lift {
+  transition:
+    transform var(--cc-duration-base) var(--cc-ease-out),
+    box-shadow var(--cc-duration-base) var(--cc-ease-out);
+}
+.cc-hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--cc-shadow-md);
+}
+.cc-hover-lift:active {
+  transform: translateY(0) scale(0.995);
+}
+
+/* Live dot: a small green dot with a pulsing ring, for "live" clocks and statuses. */
+.cc-live-dot {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cc-success);
+}
+.cc-live-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: cc-pulse-ring 1.8s var(--cc-ease-out) infinite;
+}
+
+/*
+ * Track: a rounded bar (wait time, progress, paperwork done). Set the fill's width inline; it
+ * grows in on first paint and slides to each new value. Tint the fill with --cc-track-fill.
+ */
+.cc-track {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border-radius: var(--cc-radius-full);
+  background: var(--cc-border);
+  overflow: hidden;
+}
+.cc-track__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--cc-track-fill, var(--cc-primary-light));
+  transform-origin: left center;
+  transition: width var(--cc-duration-slow) var(--cc-ease-out);
+  animation: cc-track-grow var(--cc-duration-slow) var(--cc-ease-out) both;
+}
+
+/* Swap: re-key an element on change (key={value}) and it slides its new content in. */
+.cc-swap {
+  display: inline-block;
+  animation: cc-figure-in var(--cc-duration-base) var(--cc-ease-out) both;
 }

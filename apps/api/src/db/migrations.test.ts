@@ -18,11 +18,21 @@ const { MIGRATIONS } = await import('./migrations/index.js');
 // must be a single test with two sequential runMigrations() calls, not two
 // separate tests, or the second "first run" would silently start from the
 // first test's already-applied state.
+const ALL = [
+  '0001-parity-schema',
+  '0002-users-patient-id-column',
+  '0003-patients-mrn',
+  '0004-billing-labs-workflow',
+  '0006-realistic-demo-data',
+  '0007-erx-days-supply',
+  '0008-lab-reference-ranges',
+];
+
 test('MIGRATIONS applies once, then is a no-op (all skipped) on the same DB', () => {
   initDb();
 
   const first = runMigrations(MIGRATIONS);
-  assert.deepEqual(first.applied, ['0001-parity-schema', '0002-users-patient-id-column']);
+  assert.deepEqual(first.applied, ALL);
   assert.deepEqual(first.skipped, []);
 
   const patientDocsTable = db.prepare(
@@ -35,5 +45,5 @@ test('MIGRATIONS applies once, then is a no-op (all skipped) on the same DB', ()
 
   const second = runMigrations(MIGRATIONS);
   assert.deepEqual(second.applied, []);
-  assert.deepEqual(second.skipped, ['0001-parity-schema', '0002-users-patient-id-column']);
+  assert.deepEqual(second.skipped, ALL);
 });

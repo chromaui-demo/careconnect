@@ -6,11 +6,11 @@ It is consumed as TypeScript source by [`apps/portal-mobile`](../../apps/portal-
 
 ## Tokens
 
-[`src/tokens/tokens.ts`](src/tokens/tokens.ts) mirrors the web `src/styles/tokens.css`, which stays the source of truth. Colors are copied as-is, rem values are converted at 16px, and the CSS shadows become `shadow*`/`elevation` props. `tokens.test.ts` parses `tokens.css` and fails if any value or key differs, so a token change has to land in both places.
+Colors, type sizes, spacing, radii and easing come from [`@careconnect/design-tokens`](../design-tokens), the same `tokens.json` the web library uses. `npm run tokens` at the repo root regenerates both platforms from it: rem values are converted at 16px for native. [`src/tokens/tokens.ts`](src/tokens/tokens.ts) re-exports them and adds what is native-only, such as font families and the `shadow*`/`elevation` props. `tokens.test.ts` parses the generated `tokens.css` and fails if any native value or key differs.
 
 ## Components
 
-`Text`, `Button`, `Badge` (with `appointmentStatusBadge` / `formatStatusLabel`), `Card`, `TextField`, `ChipGroup`, `OptionCard`, `ListRow`, `StatCard`, `Avatar`, `Alert`, `EmptyState`, `Spinner`, `LoadingState`, `StepProgress`, `SlotPicker`, `MessageBubble`, `Screen`. [`src/index.ts`](src/index.ts) is the authoritative list.
+`Text`, `Button`, `Badge` (with `appointmentStatusBadge` / `formatStatusLabel`), `Card`, `TextField`, `ChipGroup`, `OptionCard`, `ListRow`, `StatCard`, `Avatar`, `Alert`, `AreaSign`, `EmptyState`, `Icon`, `Logo`, `Skeleton`, `Spinner`, `LoadingState`, `StepProgress`, `SlotPicker`, `MessageBubble`, `Screen`. [`src/index.ts`](src/index.ts) is the authoritative list.
 
 They are shaped for touch and small screens, not ported one-to-one from the web library. For example, `SlotPicker` (a day strip plus a time grid) stands in for the web `ScheduleCalendar`, and `ListRow` stands in for tables.
 

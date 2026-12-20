@@ -1,10 +1,5 @@
-// Expo's default config already handles the npm-workspaces monorepo (watch
-// folders and node_modules lookup from the repo root). withStorybook adds the
-// require.context transform the story globs need, regenerates
-// .rnstorybook/storybook.requires.ts on start, and strips Storybook out of the
-// bundle entirely unless EXPO_PUBLIC_STORYBOOK_ENABLED is set.
+// Expo resolves the shared npm workspaces from the repository root.
 const { getDefaultConfig } = require('expo/metro-config');
-const { withStorybook } = require('@storybook/react-native/metro/withStorybook');
 
 const config = getDefaultConfig(__dirname);
 
@@ -15,6 +10,12 @@ const config = getDefaultConfig(__dirname);
 const resolveRequest = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   const resolve = resolveRequest ?? context.resolveRequest;
+  if (
+    moduleName === 'decode-uri-component' &&
+    context.originModulePath.replaceAll('\\', '/').includes('/query-string/')
+  ) {
+    return { type: 'sourceFile', filePath: require.resolve('./decoder.cjs') };
+  }
   try {
     return resolve(context, moduleName, platform);
   } catch (error) {
@@ -25,6 +26,7 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   }
 };
 
+const { withStorybook } = require('@storybook/react-native/metro/withStorybook');
 module.exports = withStorybook(config, {
   enabled: process.env.EXPO_PUBLIC_STORYBOOK_ENABLED === 'true',
   configPath: './.rnstorybook',

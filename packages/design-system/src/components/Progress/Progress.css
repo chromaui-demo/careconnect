@@ -1,10 +1,57 @@
-.cc-progress { display: flex; flex-direction: column; gap: var(--cc-space-2); }
-.cc-progress__header { display: flex; justify-content: space-between; font-size: var(--cc-text-xs); color: var(--cc-text-secondary); }
-.cc-progress__track { width: 100%; background: var(--cc-bg-muted); border-radius: var(--cc-radius-full); overflow: hidden; }
-.cc-progress__track--sm { height: 6px; }
-.cc-progress__track--md { height: 10px; }
-.cc-progress__bar { height: 100%; border-radius: var(--cc-radius-full); transition: width var(--cc-transition); }
-.cc-progress__bar--primary { background: var(--cc-primary); }
-.cc-progress__bar--success { background: var(--cc-success); }
-.cc-progress__bar--warning { background: var(--cc-warning); }
-.cc-progress__bar--error { background: var(--cc-error); }
+/* Progress: a rounded track. The bar grows in on first paint and slides to each new value. */
+.cc-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-space-2);
+}
+.cc-progress__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--cc-space-3);
+}
+.cc-progress__label {
+  font-size: var(--cc-text-sm);
+  font-weight: 500;
+  color: var(--cc-text-secondary);
+}
+.cc-progress__value {
+  font-size: var(--cc-text-sm);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--cc-text);
+}
+.cc-progress__track {
+  width: 100%;
+  background: var(--cc-border);
+  border-radius: var(--cc-radius-full);
+  overflow: hidden;
+}
+.cc-progress__track--sm {
+  height: 6px;
+}
+.cc-progress__track--md {
+  height: 8px;
+}
+.cc-progress__bar {
+  height: 100%;
+  border-radius: var(--cc-radius-full);
+  transform-origin: left center;
+  transition:
+    width var(--cc-duration-slow) var(--cc-ease-out),
+    background-color var(--cc-duration-base) var(--cc-ease-out);
+  animation: cc-track-grow var(--cc-duration-slow) var(--cc-ease-out) both;
+}
+.cc-progress__bar--primary {
+  background: var(--cc-primary-light);
+}
+.cc-progress__bar--success {
+  background: var(--cc-success);
+}
+.cc-progress__bar--warning {
+  background: var(--cc-warning);
+}
+.cc-progress__bar--error {
+  background: var(--cc-accent-light);
+}

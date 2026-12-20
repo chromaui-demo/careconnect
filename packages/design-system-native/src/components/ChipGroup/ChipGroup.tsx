@@ -1,5 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, fontSize, radius, space } from '../../tokens/tokens';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ScaledText as Text } from '../../text/FontScale';
+import { colors, fontFamily, fontSize, minTouch, radius, signLabel, space } from '../../tokens/tokens';
+import { Icon } from '../Icon/Icon';
 
 export interface ChipGroupProps {
   label: string;
@@ -8,7 +10,7 @@ export interface ChipGroupProps {
   onChange: (value: string) => void;
 }
 
-/** Single-select pills for short option lists, such as a visit reason. */
+/** Single-select pills for short option lists, such as a visit reason. The selected pill turns ink. */
 export function ChipGroup({ label, options, value, onChange }: ChipGroupProps) {
   return (
     <View style={styles.wrapper} accessibilityRole="radiogroup" accessibilityLabel={label}>
@@ -22,8 +24,16 @@ export function ChipGroup({ label, options, value, onChange }: ChipGroupProps) {
               accessibilityRole="radio"
               accessibilityState={{ checked: selected }}
               onPress={() => onChange(option)}
-              style={({ pressed }) => [styles.chip, selected && styles.selected, pressed && !selected && styles.pressed]}
+              android_ripple={
+                Platform.OS === 'android' ? { color: 'rgba(15,26,23,0.08)', foreground: true } : undefined
+              }
+              style={({ pressed }) => [
+                styles.chip,
+                selected && styles.selected,
+                pressed && !selected && Platform.OS === 'ios' && styles.pressed,
+              ]}
             >
+              {selected ? <Icon name="check" size={14} color={colors.signText} strokeWidth={2.5} /> : null}
               <Text style={[styles.chipLabel, selected && styles.selectedLabel]}>{option}</Text>
             </Pressable>
           );
@@ -35,14 +45,23 @@ export function ChipGroup({ label, options, value, onChange }: ChipGroupProps) {
 
 const styles = StyleSheet.create({
   wrapper: { gap: space[2] },
-  label: { fontSize: fontSize.sm, fontWeight: '600', color: colors.text },
+  label: { ...signLabel(14), color: colors.textSecondary },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   chip: {
-    paddingVertical: space[2], paddingHorizontal: space[3], borderRadius: radius.full,
-    borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bgElevated,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[1] + 2,
+    minHeight: minTouch,
+    paddingVertical: space[2],
+    paddingHorizontal: space[4],
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.bgElevated,
+    overflow: 'hidden',
   },
-  selected: { backgroundColor: colors.primary, borderColor: colors.primary },
+  selected: { backgroundColor: colors.sign, borderColor: colors.sign },
   pressed: { backgroundColor: colors.bgMuted },
-  chipLabel: { fontSize: fontSize.sm, color: colors.text },
-  selectedLabel: { color: colors.textInverse, fontWeight: '600' },
+  chipLabel: { fontFamily: fontFamily.bodyMedium, fontSize: fontSize.sm + 1, color: colors.text },
+  selectedLabel: { color: colors.signText },
 });

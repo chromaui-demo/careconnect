@@ -1,0 +1,19 @@
+{
+  "name": "@careconnect/design-tokens",
+  "version": "1.0.0",
+  "private": true,
+  "exports": {
+    ".": "./index.ts",
+    "./tokens.css": "./tokens.css",
+    "./tokens.json": "./tokens.json"
+  },
+  "scripts": {
+    "generate": "node generate.mjs",
+    "check": "node generate.mjs --check"
+  },
+  "nx": {
+    "tags": [
+      "project:design-tokens"
+    ]
+  }
+}

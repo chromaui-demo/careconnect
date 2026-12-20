@@ -1,31 +1,60 @@
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button } from '@careconnect/design-system';
+import { api, type Appointment } from '@careconnect/api-client';
+import { Button, Skeleton } from '@careconnect/design-system';
+import { BookingTicket } from '../components/BookingTicket';
+import { visitPlace } from '../lib/visit';
 
 export function ConfirmationPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const appointmentId = params.get('appointmentId');
+  const [appt, setAppt] = useState<Appointment | null>(null);
+  const [loading, setLoading] = useState(!!appointmentId);
+
+  useEffect(() => {
+    if (!appointmentId) return;
+    // The booking already succeeded; if the details fail to load the page still confirms it.
+    api
+      .getAppointment(appointmentId)
+      .then(setAppt)
+      .catch(() => setAppt(null))
+      .finally(() => setLoading(false));
+  }, [appointmentId]);
 
   return (
-    <div style={{ textAlign: 'center' }}>
-      <div className="confirmation-icon">✓</div>
-      <h1 style={{ fontSize: 'var(--cc-text-2xl)', marginBottom: 'var(--cc-space-2)' }}>
-        Appointment Confirmed
-      </h1>
-      <p style={{ color: 'var(--cc-text-secondary)', marginBottom: 'var(--cc-space-6)', maxWidth: 400, marginInline: 'auto' }}>
-        Your appointment has been booked. Please complete your intake paperwork before your visit.
-      </p>
+    <div className="portal-confirmation">
+      <header className="portal-confirmation__head">
+        <h1 className="portal-confirmation__title">Your visit is booked</h1>
+        <p className="portal-confirmation__lede">
+          Complete your intake paperwork before your visit so check-in is quick.
+        </p>
+      </header>
 
-      <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
+      {loading && <Skeleton height={280} className="portal-confirmation__skeleton" />}
+      {appt && (
+        <BookingTicket
+          scheduledTime={appt.scheduledTime}
+          provider={appt.provider}
+          place={visitPlace(appt)}
+          reason={appt.reasonForVisit}
+          serviceMode={appt.serviceMode === 'virtual' ? 'virtual' : 'in-person'}
+          reference={appt.id.slice(0, 8).toUpperCase()}
+        />
+      )}
+
+      <div className="portal-actions portal-actions--center">
+        <Button variant="secondary" onClick={() => navigate('/')}>
+          Back to home
+        </Button>
+        <Button variant="secondary" onClick={() => navigate(appointmentId ? `/visits/${appointmentId}` : '/visits')}>
+          View visit
+        </Button>
         {appointmentId && (
-          <Button variant="accent" onClick={() => navigate(`/visits/${appointmentId}/paperwork`)}>
-            Complete Paperwork Now
+          <Button variant="primary" onClick={() => navigate(`/visits/${appointmentId}/paperwork`)}>
+            Complete paperwork
           </Button>
         )}
-        <Button variant="primary" onClick={() => navigate(appointmentId ? `/visits/${appointmentId}` : '/visits')}>
-          View Visit Details
-        </Button>
-        <Button variant="secondary" onClick={() => navigate('/')}>Back to Home</Button>
       </div>
     </div>
   );

@@ -28,6 +28,7 @@ export function Button({
       type="button"
       className={clsx('cc-button', `cc-button--${variant}`, `cc-button--${size}`, className)}
       disabled={disabled || loading}
+      aria-busy={loading || undefined}
       {...props}
     >
       {loading ? <span className="cc-button__spinner" aria-hidden /> : icon}

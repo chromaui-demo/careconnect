@@ -1,46 +1,183 @@
+/*
+ * CommandPalette: a rounded panel (20px) that scales in over an ink scrim. The search field is a
+ * pill at the top; group labels are small sentence case; the highlighted row takes the mint tint
+ * and carries an Enter key hint. Keys are set in mono.
+ */
 .cc-command-palette-backdrop {
-  position: fixed; inset: 0; z-index: 1200;
-  background: rgba(26, 35, 50, 0.45);
-  display: flex; align-items: flex-start; justify-content: center;
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: color-mix(in srgb, var(--cc-sign) 40%, transparent);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
   padding-top: 12vh;
+  animation: cc-palette-scrim var(--cc-duration-fast) var(--cc-ease-out) both;
 }
 
 .cc-command-palette {
-  width: min(560px, 92vw);
+  width: min(600px, 92vw);
   background: var(--cc-bg-elevated);
-  border-radius: var(--cc-radius-lg);
+  border: 1px solid color-mix(in srgb, var(--cc-border) 70%, transparent);
+  border-radius: var(--cc-radius-xl);
   box-shadow: var(--cc-shadow-lg);
   overflow: hidden;
+  transform-origin: top center;
+  animation: cc-pop-in var(--cc-duration-base) var(--cc-ease-out) both;
+}
+
+.cc-command-palette__search {
+  display: flex;
+  align-items: center;
+  gap: var(--cc-space-3);
+  margin: var(--cc-space-3);
+  padding: 0 var(--cc-space-3) 0 var(--cc-space-4);
+  background: var(--cc-bg);
+  border-radius: var(--cc-radius-full);
+  box-shadow: inset 0 0 0 1px var(--cc-border);
+  transition: box-shadow var(--cc-duration-fast) var(--cc-ease-out);
+}
+
+.cc-command-palette__search:focus-within {
+  box-shadow:
+    inset 0 0 0 1px var(--cc-primary-text),
+    0 0 0 3px color-mix(in srgb, var(--cc-primary-text) 22%, transparent);
+}
+
+.cc-command-palette__search-icon {
+  flex: none;
+  color: var(--cc-text-secondary);
 }
 
 .cc-command-palette__input {
-  width: 100%; box-sizing: border-box;
-  padding: var(--cc-space-4) var(--cc-space-5);
-  border: none; border-bottom: 1px solid var(--cc-border);
-  font-size: var(--cc-text-base); font-family: var(--cc-font-body);
-  background: transparent; color: var(--cc-text);
+  flex: 1;
+  min-width: 0;
+  height: 3rem;
+  padding: 0;
+  border: none;
+  font-size: var(--cc-text-base);
+  font-family: var(--cc-font-body);
+  background: transparent;
+  color: var(--cc-text);
 }
-.cc-command-palette__input:focus { outline: none; }
+.cc-command-palette__input::placeholder {
+  color: var(--cc-text-muted);
+  opacity: 1;
+}
+.cc-command-palette__input:focus {
+  outline: none;
+}
 
-.cc-command-palette__results { max-height: 320px; overflow-y: auto; padding: var(--cc-space-2); }
+.cc-command-palette kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.375rem;
+  padding: 0 5px;
+  font-family: var(--cc-font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--cc-text-secondary);
+  background: var(--cc-bg-elevated);
+  border: 1px solid var(--cc-border);
+  border-radius: var(--cc-radius-sm);
+}
+
+.cc-command-palette__results {
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 0 var(--cc-space-2) var(--cc-space-2);
+}
 .cc-command-palette__group {
-  margin: var(--cc-space-2) var(--cc-space-3) var(--cc-space-1);
-  font-size: var(--cc-text-xs); font-weight: 600; color: var(--cc-text-muted);
-  text-transform: uppercase; letter-spacing: 0.04em;
+  margin: var(--cc-space-3) var(--cc-space-3) var(--cc-space-1);
+  font-size: var(--cc-text-xs);
+  font-weight: 500;
+  color: var(--cc-text-muted);
+}
+.cc-command-palette__results > [role='group']:first-child .cc-command-palette__group {
+  margin-top: var(--cc-space-1);
 }
 .cc-command-palette__item {
-  display: block; width: 100%; text-align: left;
-  padding: var(--cc-space-3) var(--cc-space-4);
-  border: none; border-radius: var(--cc-radius-md);
-  background: transparent; font-size: var(--cc-text-sm); color: var(--cc-text);
+  display: flex;
+  align-items: center;
+  gap: var(--cc-space-3);
+  width: 100%;
+  min-height: 2.75rem;
+  text-align: left;
+  padding: var(--cc-space-2) var(--cc-space-3);
+  border: none;
+  border-radius: var(--cc-radius-md);
+  background: transparent;
+  font-size: var(--cc-text-sm);
+  color: var(--cc-text);
   cursor: pointer;
+  transition: background-color var(--cc-duration-fast) var(--cc-ease-out);
 }
-.cc-command-palette__item:hover, .cc-command-palette__item--active {
-  background: var(--cc-primary-subtle); color: var(--cc-primary-text);
+.cc-command-palette__item:hover {
+  background: var(--cc-bg);
 }
-.cc-command-palette__empty { padding: var(--cc-space-6); text-align: center; color: var(--cc-text-muted); font-size: var(--cc-text-sm); margin: 0; }
+.cc-command-palette__item--active,
+.cc-command-palette__item--active:hover {
+  background: var(--cc-area-frontdesk-subtle);
+}
+.cc-command-palette__item-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+.cc-command-palette__item-label {
+  font-weight: 500;
+}
+.cc-command-palette__item--active .cc-command-palette__item-label {
+  font-weight: 600;
+}
+.cc-command-palette__item-description {
+  font-size: 0.8125rem;
+  color: var(--cc-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.cc-command-palette__enter {
+  flex: none;
+}
+.cc-command-palette__empty {
+  padding: var(--cc-space-8) var(--cc-space-6);
+  text-align: center;
+  color: var(--cc-text-secondary);
+  font-size: var(--cc-text-base);
+  margin: 0;
+}
 .cc-command-palette__footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cc-space-2) var(--cc-space-5);
   padding: var(--cc-space-3) var(--cc-space-4);
   border-top: 1px solid var(--cc-border);
-  font-size: var(--cc-text-xs); color: var(--cc-text-muted);
+  background: color-mix(in srgb, var(--cc-bg) 60%, var(--cc-bg-elevated));
+  font-size: var(--cc-text-xs);
+  color: var(--cc-text-secondary);
+}
+.cc-command-palette__footer > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.cc-command-palette__results:empty {
+  display: none;
+}
+.cc-command-palette__status:empty {
+  display: none;
+}
+
+@keyframes cc-palette-scrim {
+  from {
+    opacity: 0;
+  }
+}
+
+[data-theme='dark'] .cc-command-palette-backdrop {
+  background: color-mix(in srgb, var(--cc-sign) 65%, transparent);
 }

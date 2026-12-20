@@ -1,321 +1,512 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { api, type MonthlyBillingSummary, type ReportsOverview } from '@careconnect/api-client';
 import {
-  api,
-  type Kpis,
-  type ReportPayment,
-} from '@careconnect/api-client';
-import {
-  AppointmentsBarChart,
-  ClinicalRadarChart,
   Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Input,
-  MetricBarChart,
-  PageContainer,
-  PayerMixChart,
-  PaymentsBarChart,
-  RevenueTrendChart,
   Select,
-  Skeleton,
   StatCard,
-  StatusCountBarChart,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-  UtilizationGaugeChart,
-  VitalsTrendChart,
-  WaitTimeAreaChart,
 } from '@careconnect/design-system';
+import { PageContainer } from '../shell/Page';
+import { useHasRole } from '../components/RequireRole';
+import {
+  LoadState,
+  Section,
+  StatusBadge,
+  formatCurrency,
+  formatCurrencyWhole,
+  formatDate,
+  formatDateTime,
+  formatMonth,
+  formatPercent,
+  sentenceCase,
+  useLoad,
+} from '../components/backoffice';
+import { BackofficeBarChart, BackofficeLineChart, chartColors } from '../components/charts/BackofficeCharts';
+import { BILLING_VIEW_ROLES } from './billing/permissions';
 
-const REPORTS = [
-  { id: 'incomplete', label: 'Incomplete Encounters' },
-  { id: 'complete', label: 'Complete Encounters' },
-  { id: 'recent', label: 'Recent Patients' },
-  { id: 'payments', label: 'Daily Payments' },
-  { id: 'visits', label: 'Visits Overview' },
-  { id: 'kpis', label: 'Practice KPIs' },
-  { id: 'invoiceable', label: 'Invoiceable Patients' },
-  { id: 'ad-hoc', label: 'Ad-hoc Export' },
+type Row = Record<string, unknown>;
+
+interface Column {
+  key: string;
+  header: string;
+  /** How to show the value: money, a date, a date and time, a status badge, a percent, or plain text. */
+  kind?: 'currency' | 'date' | 'datetime' | 'status' | 'percent' | 'number' | 'text';
+}
+
+interface ReportDef {
+  id: string;
+  label: string;
+  description: string;
+  columns: Column[];
+  load: () => Promise<Row[]>;
+  billingOnly?: boolean;
+}
+
+const REPORTS: ReportDef[] = [
+  {
+    id: 'incomplete',
+    label: 'Unsigned encounters',
+    description: 'Encounters still in progress, waiting for the provider to sign.',
+    columns: [
+      { key: 'patientName', header: 'Patient' },
+      { key: 'status', header: 'Status', kind: 'status' },
+      { key: 'chiefComplaint', header: 'Chief complaint' },
+    ],
+    load: async () => (await api.getIncompleteEncounters()) as unknown as Row[],
+  },
+  {
+    id: 'complete',
+    label: 'Signed encounters',
+    description: 'The 50 most recently signed encounters.',
+    columns: [
+      { key: 'patientName', header: 'Patient' },
+      { key: 'patientMrn', header: 'MRN' },
+      { key: 'visitDate', header: 'Visit', kind: 'date' },
+      { key: 'signedAt', header: 'Signed', kind: 'datetime' },
+      { key: 'chiefComplaint', header: 'Chief complaint' },
+    ],
+    load: async () => (await api.getCompleteEncountersReport()) as unknown as Row[],
+  },
+  {
+    id: 'recent',
+    label: 'New patients',
+    description: 'The 20 most recently registered patients.',
+    columns: [
+      { key: 'name', header: 'Patient' },
+      { key: 'createdAt', header: 'Registered', kind: 'datetime' },
+    ],
+    load: async () => (await api.getRecentPatientsReport()) as unknown as Row[],
+  },
+  {
+    id: 'visits',
+    label: 'Visits by status',
+    description: 'All appointments by status. A no-show is a past appointment that was never checked in or cancelled.',
+    columns: [
+      { key: 'status', header: 'Status', kind: 'status' },
+      { key: 'count', header: 'Appointments', kind: 'number' },
+      { key: 'share', header: 'Share', kind: 'percent' },
+    ],
+    load: async () => {
+      const rows = await api.backoffice.getVisitsByStatus();
+      const total = rows.reduce((s, r) => s + r.count, 0);
+      return rows.map((r) => ({ ...r, share: total ? r.count / total : 0 }));
+    },
+  },
+  {
+    id: 'payments',
+    label: 'Payments received',
+    description: 'Insurance payments posted from ERAs and payments from patients, newest first.',
+    billingOnly: true,
+    columns: [
+      { key: 'date', header: 'Received', kind: 'date' },
+      { key: 'from', header: 'From' },
+      { key: 'patientName', header: 'Patient' },
+      { key: 'claimNumber', header: 'Claim' },
+      { key: 'reference', header: 'Reference' },
+      { key: 'amount', header: 'Amount', kind: 'currency' },
+    ],
+    load: async () => (await api.backoffice.getPaymentsReceived()) as unknown as Row[],
+  },
+  {
+    id: 'invoiceable',
+    label: 'Patients with a balance',
+    description: 'Patients who owe a balance on billed claims, and when they were last sent a statement.',
+    billingOnly: true,
+    columns: [
+      { key: 'name', header: 'Patient' },
+      { key: 'mrn', header: 'MRN' },
+      { key: 'amount', header: 'Balance due', kind: 'currency' },
+      { key: 'lastStatementAt', header: 'Last statement', kind: 'date' },
+    ],
+    load: async () => (await api.getInvoiceablePatientsReport()) as unknown as Row[],
+  },
+  {
+    id: 'statements',
+    label: 'Statements sent',
+    description: 'Patient statements logged from the patient AR worklist.',
+    billingOnly: true,
+    columns: [
+      { key: 'sentAt', header: 'Sent', kind: 'datetime' },
+      { key: 'patientName', header: 'Patient' },
+      { key: 'amount', header: 'Amount', kind: 'currency' },
+      { key: 'sentBy', header: 'Logged by' },
+    ],
+    load: async () => (await api.backoffice.getMailedStatements()) as unknown as Row[],
+  },
+  {
+    id: 'kpis',
+    label: 'Practice counts',
+    description: 'Current counts across the practice.',
+    columns: [
+      { key: 'metric', header: 'Measure' },
+      { key: 'value', header: 'Count', kind: 'number' },
+    ],
+    load: async () => {
+      const k = await api.getPracticeKpisReport();
+      const labels: Record<string, string> = {
+        totalPatients: 'Patients',
+        signedEncounters: 'Signed encounters',
+        unsignedEncounters: 'Unsigned encounters',
+        draftClaims: 'Draft claims',
+        claimsAwaitingPayer: 'Claims awaiting the payer',
+        deniedOrRejectedClaims: 'Denied or rejected claims',
+        unmatchedEraLines: 'ERA lines to post',
+      };
+      return Object.entries(k).map(([key, value]) => ({ metric: labels[key] ?? sentenceCase(key), value }));
+    },
+  },
+  {
+    id: 'ad-hoc-claims',
+    label: 'Claims export',
+    description: 'Every claim with its number, date of service, payer, status, charges and balance.',
+    billingOnly: true,
+    columns: [
+      { key: 'claimNumber', header: 'Claim' },
+      { key: 'patientName', header: 'Patient' },
+      { key: 'dateOfService', header: 'Date of service', kind: 'date' },
+      { key: 'payerName', header: 'Payer' },
+      { key: 'status', header: 'Status', kind: 'status' },
+      { key: 'totalAmount', header: 'Charges', kind: 'currency' },
+      { key: 'balance', header: 'Balance', kind: 'currency' },
+    ],
+    load: async () => (await api.runAdHocReport('claims')) as Row[],
+  },
+  {
+    id: 'ad-hoc-patients',
+    label: 'Patients export',
+    description: 'Every patient with MRN, date of birth and contact details.',
+    columns: [
+      { key: 'name', header: 'Patient' },
+      { key: 'mrn', header: 'MRN' },
+      { key: 'dateOfBirth', header: 'Date of birth', kind: 'date' },
+      { key: 'phone', header: 'Phone' },
+      { key: 'email', header: 'Email' },
+    ],
+    load: async () => (await api.runAdHocReport('patients')) as Row[],
+  },
 ];
 
-const chartGridStyle: CSSProperties = {
-  display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
-  gap: 16,
-  marginBottom: 24,
-};
-
-function toStatusCounts(rows: Array<{ status: string; count: number }>) {
-  return rows.map((r) => ({ name: r.status, count: Number(r.count) }));
-}
-
-function toPayerMix(rows: Array<{ status: string; count: number }>) {
-  return rows.map((r) => ({ name: r.status, value: Number(r.count) }));
-}
-
-function aggregatePaymentsByPayer(payments: ReportPayment[]) {
-  const totals = new Map<string, number>();
-  for (const p of payments) {
-    const key = p.payer || 'Unknown';
-    totals.set(key, (totals.get(key) ?? 0) + Number(p.amount ?? 0));
+function formatValue(value: unknown, kind: Column['kind']): ReactNode {
+  if (value === null || value === undefined || value === '') return <span className="bo-muted">—</span>;
+  switch (kind) {
+    case 'currency':
+      return formatCurrency(Number(value));
+    case 'date':
+      return formatDate(String(value));
+    case 'datetime':
+      return formatDateTime(String(value));
+    case 'status':
+      return <StatusBadge status={String(value)} />;
+    case 'percent':
+      return formatPercent(Number(value));
+    case 'number':
+      return Number(value).toLocaleString('en-US');
+    default:
+      return String(value);
   }
-  return [...totals.entries()].map(([payer, amount]) => ({ payer, amount }));
 }
 
-function aggregatePaymentsByDay(payments: ReportPayment[]) {
-  const totals = new Map<string, number>();
-  for (const p of payments) {
-    const day = p.date ? String(p.date).slice(0, 10) : 'Unknown';
-    totals.set(day, (totals.get(day) ?? 0) + Number(p.amount ?? 0));
-  }
-  return [...totals.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([month, charges]) => ({ month, charges, collections: charges }));
+function plainValue(value: unknown, kind: Column['kind']): string {
+  if (value === null || value === undefined) return '';
+  if (kind === 'currency') return Number(value).toFixed(2);
+  if (kind === 'status') return sentenceCase(String(value));
+  if (kind === 'percent') return formatPercent(Number(value));
+  return String(value);
 }
 
-function practiceKpiMetrics(data: Record<string, number>) {
-  return [
-    { name: 'Patients', value: Number(data.totalPatients ?? 0) },
-    { name: 'Signed', value: Number(data.signedEncounters ?? 0) },
-    { name: 'Open Claims', value: Number(data.openClaims ?? 0) },
-    { name: 'Unmatched ERAs', value: Number(data.unmatchedEras ?? 0) },
+function downloadCsv(report: ReportDef, rows: Row[]) {
+  const esc = (s: string) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
+  const lines = [
+    report.columns.map((c) => esc(c.header)).join(','),
+    ...rows.map((r) => report.columns.map((c) => esc(plainValue(r[c.key], c.kind))).join(',')),
   ];
+  const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${report.id}-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
-export function ReportsPage() {
-  const navigate = useNavigate();
-  const [kpis, setKpis] = useState<Kpis | null>(null);
-  const [visitsByStatus, setVisitsByStatus] = useState<Array<{ status: string; count: number }>>([]);
-  const [payments, setPayments] = useState<ReportPayment[]>([]);
-  const [section, setSection] = useState<string | null>(null);
-  const [rows, setRows] = useState<Array<Record<string, unknown>>>([]);
-  const [adHocType, setAdHocType] = useState('claims');
-
-  useEffect(() => {
-    Promise.all([
-      api.getKpis(),
-      api.getVisitsOverviewReport(),
-      api.getDailyPaymentsReport(),
-    ]).then(([kpiData, visits, paymentRows]) => {
-      setKpis(kpiData);
-      setVisitsByStatus(visits.byStatus);
-      setPayments(paymentRows);
-    });
-  }, []);
-
-  const utilizationPct = useMemo(() => {
-    if (!kpis?.totalAppointments) return 0;
-    return Math.round((kpis.inOffice / kpis.totalAppointments) * 100);
-  }, [kpis]);
-
-  const todayAppointments = useMemo(() => {
-    if (!kpis) return [];
-    return [{
-      day: 'Today',
-      scheduled: kpis.appointmentsToday,
-      completed: kpis.completedToday,
-      noShow: Math.max(0, kpis.appointmentsToday - kpis.completedToday - kpis.inOffice),
-    }];
-  }, [kpis]);
-
-  const load = async (name: string) => {
-    setSection(name);
-    if (name === 'incomplete') setRows(await api.getIncompleteEncounters() as unknown as Array<Record<string, unknown>>);
-    if (name === 'complete') setRows(await api.getCompleteEncountersReport() as unknown as Array<Record<string, unknown>>);
-    if (name === 'recent') setRows(await api.getRecentPatientsReport() as unknown as Array<Record<string, unknown>>);
-    if (name === 'payments') setRows(await api.getDailyPaymentsReport() as unknown as Array<Record<string, unknown>>);
-    if (name === 'visits') setRows((await api.getVisitsOverviewReport()).byStatus as unknown as Array<Record<string, unknown>>);
-    if (name === 'kpis') setRows([await api.getPracticeKpisReport()]);
-    if (name === 'invoiceable') setRows(await api.getInvoiceablePatientsReport() as unknown as Array<Record<string, unknown>>);
-    if (name === 'ad-hoc') setRows(await api.runAdHocReport(adHocType) as Array<Record<string, unknown>>);
-  };
-
-  const metrics = kpis ? [
-    { label: 'Appointments Today', value: String(kpis.appointmentsToday) },
-    { label: 'In Office', value: String(kpis.inOffice) },
-    { label: 'Open Tasks', value: String(kpis.openTasks) },
-  ] : [];
-
-  const invoiceableChartData = useMemo(() => {
-    if (section !== 'invoiceable') return [];
-    return rows
-      .map((r) => ({ name: String(r.name ?? 'Unknown'), value: Number(r.amount ?? 0) }))
-      .sort((a, b) => b.value - a.value)
-      .slice(0, 10);
-  }, [rows, section]);
-
-  const sectionCharts = () => {
-    if (section === 'visits') {
-      const statusRows = rows as Array<{ status: string; count: number }>;
-      return (
-        <div style={chartGridStyle}>
-          <PayerMixChart
-            data={toPayerMix(statusRows)}
-            title="Visits by Status"
-            subtitle="Appointment status distribution"
-            height={260}
-          />
-          <StatusCountBarChart
-            data={toStatusCounts(statusRows)}
-            title="Visit Volume"
-            subtitle="Count by appointment status"
-            height={260}
-          />
-        </div>
-      );
-    }
-    if (section === 'payments') {
-      const paymentRows = rows as unknown as ReportPayment[];
-      return (
-        <div style={chartGridStyle}>
-          <PaymentsBarChart
-            data={aggregatePaymentsByPayer(paymentRows)}
-            title="Submitted Claims by Payer"
-            subtitle="Daily payments report"
-            height={260}
-          />
-          <RevenueTrendChart
-            data={aggregatePaymentsByDay(paymentRows)}
-            title="Payment Trend"
-            subtitle="Submitted amounts by day"
-            height={260}
-          />
-        </div>
-      );
-    }
-    if (section === 'kpis') {
-      const kpiRow = (rows[0] ?? {}) as Record<string, number>;
-      return (
-        <div style={chartGridStyle}>
-          <MetricBarChart
-            data={practiceKpiMetrics(kpiRow)}
-            title="Practice KPIs"
-            subtitle="Patients, encounters, and RCM backlog"
-            height={260}
-          />
-          <UtilizationGaugeChart
-            value={utilizationPct}
-            title="Clinic Utilization"
-            subtitle="Patients currently in office"
-            label="In-office rate"
-            height={260}
-          />
-        </div>
-      );
-    }
-    if (section === 'invoiceable' && invoiceableChartData.length > 0) {
-      return (
-        <MetricBarChart
-          data={invoiceableChartData}
-          title="Top Invoiceable Balances"
-          subtitle="Submitted claim totals by patient"
-          valueFormatter={(v) => `$${v.toLocaleString()}`}
-          height={260}
-        />
-      );
-    }
-    return null;
-  };
-
+function ReportTable({ report }: { report: ReportDef }) {
+  const load = useLoad(useCallback(() => report.load(), [report]));
+  const rows = load.data ?? [];
   return (
-    <PageContainer title="Reports">
-      {!kpis ? (
-        <div className="cc-stack">
-          <Skeleton height={24} width="40%" />
-          <div className="cc-grid-auto cc-grid-auto--4">
-            <Skeleton height={96} />
-            <Skeleton height={96} />
-            <Skeleton height={96} />
-            <Skeleton height={96} />
-          </div>
-        </div>
-      ) : (
-      <>
-      <div className="cc-grid-auto cc-grid-auto--4" style={{ marginBottom: 24 }}>
-        {metrics.map((m) => (
-          <StatCard key={m.label} label={m.label} value={m.value} sparkline />
-        ))}
-      </div>
-
-      {kpis && (
-        <div style={chartGridStyle}>
-          <AppointmentsBarChart data={todayAppointments} height={240} />
-          <VitalsTrendChart height={240} />
-          <WaitTimeAreaChart height={240} />
-          <ClinicalRadarChart height={240} />
-          <PayerMixChart
-            data={toPayerMix(visitsByStatus)}
-            title="Appointment Status Mix"
-            subtitle="All scheduled visits"
-            height={240}
-          />
-          <UtilizationGaugeChart
-            value={utilizationPct}
-            title="Clinic Utilization"
-            subtitle="In-office vs total appointments"
-            label="In-office rate"
-            height={240}
-          />
-          {payments.length > 0 && (
-            <RevenueTrendChart
-              data={aggregatePaymentsByDay(payments)}
-              title="Recent Payment Trend"
-              subtitle="Submitted claim amounts"
-              height={240}
-            />
-          )}
-        </div>
-      )}
-
-      <Card padding="lg">
-        <CardHeader><CardTitle>Reports</CardTitle></CardHeader>
-        <CardContent style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          {REPORTS.map((r) => (
-            <Button key={r.id} variant={section === r.id ? 'primary' : 'secondary'} onClick={() => load(r.id)}>{r.label}</Button>
-          ))}
-        </CardContent>
-      </Card>
-
-      {section === 'ad-hoc' && (
-        <div style={{ display: 'flex', gap: 8, margin: '16px 0' }}>
-          <Select value={adHocType} onChange={(e) => setAdHocType(e.target.value)} options={[
-            { value: 'claims', label: 'Claims CSV' }, { value: 'patients', label: 'Patients' },
-          ]} />
-          <Button onClick={() => load('ad-hoc')}>Run</Button>
-        </div>
-      )}
-
-      {section && sectionCharts()}
-
-      {section && (
-        <Table>
+    <Section
+      id="report"
+      title={report.label}
+      meta={`${report.description}${load.data ? ` ${rows.length} ${rows.length === 1 ? 'row' : 'rows'}.` : ''}`}
+      actions={
+        rows.length > 0 ? (
+          <Button size="sm" variant="secondary" onClick={() => downloadCsv(report, rows)}>
+            Download CSV
+          </Button>
+        ) : undefined
+      }
+    >
+      <LoadState
+        what={report.label.toLowerCase()}
+        loading={load.loading}
+        error={load.error}
+        onRetry={load.reload}
+        hasData={!!load.data}
+        empty={rows.length === 0}
+        emptyTitle="Nothing to report"
+      >
+        <Table label={report.label}>
           <TableHead>
             <TableRow>
-              {Object.keys(rows[0] ?? { result: 'No data' }).map((k) => <TableHeader key={k}>{k}</TableHeader>)}
+              {report.columns.map((c) => (
+                <TableHeader
+                  key={c.key}
+                  className={
+                    c.kind === 'currency' || c.kind === 'number' || c.kind === 'percent' ? 'bo-num' : undefined
+                  }
+                >
+                  {c.header}
+                </TableHeader>
+              ))}
             </TableRow>
           </TableHead>
           <TableBody>
             {rows.map((row, i) => (
-              <TableRow key={i}>
-                {Object.values(row).map((v, j) => <TableCell key={j}>{String(v)}</TableCell>)}
+              <TableRow key={String(row.id ?? row.claimNumber ?? i)}>
+                {report.columns.map((c) => (
+                  <TableCell
+                    key={c.key}
+                    className={
+                      c.kind === 'currency' || c.kind === 'number' || c.kind === 'percent' ? 'bo-num' : undefined
+                    }
+                  >
+                    {formatValue(row[c.key], c.kind)}
+                  </TableCell>
+                ))}
               </TableRow>
             ))}
           </TableBody>
         </Table>
-      )}
+      </LoadState>
+    </Section>
+  );
+}
 
-      {section === 'incomplete' && rows.length > 0 && (
-        <Button style={{ marginTop: 12 }} onClick={() => navigate('/visits')}>Open tracking board</Button>
+function BloodPressureReport() {
+  const [patientId, setPatientId] = useState('');
+  const patientsLoad = useLoad(useCallback(() => api.getPatients(), []));
+  const vitalsLoad = useLoad(
+    useCallback(() => (patientId ? api.backoffice.getVitalsHistory(patientId) : Promise.resolve([])), [patientId]),
+  );
+  const patient = patientsLoad.data?.find((p) => p.id === patientId);
+  const points = vitalsLoad.data ?? [];
+  return (
+    <Section
+      id="report"
+      title="Blood pressure by visit"
+      meta="Systolic and diastolic pressure recorded in each encounter's vitals, for one patient."
+    >
+      <div className="bo-toolbar">
+        <LoadState
+          what="patients"
+          loading={patientsLoad.loading}
+          error={patientsLoad.error}
+          onRetry={patientsLoad.reload}
+        >
+          <Select
+            label="Patient"
+            value={patientId}
+            onChange={(e) => setPatientId(e.target.value)}
+            options={[
+              { value: '', label: 'Choose a patient' },
+              ...(patientsLoad.data ?? []).map((p) => ({
+                value: p.id,
+                label: `${p.firstName} ${p.lastName} · DOB ${formatDate(p.dateOfBirth)}`,
+              })),
+            ]}
+          />
+        </LoadState>
+      </div>
+      {patientId && (
+        <LoadState
+          what="vitals"
+          loading={vitalsLoad.loading}
+          error={vitalsLoad.error}
+          onRetry={vitalsLoad.reload}
+          hasData={!!vitalsLoad.data}
+          empty={points.length === 0}
+          emptyTitle="No blood pressure recorded"
+          emptyDescription="None of this patient's encounters have vitals with a blood pressure."
+        >
+          <BackofficeLineChart
+            title={`Blood pressure by visit · ${patient ? `${patient.firstName} ${patient.lastName}` : ''}`}
+            subtitle={`${points.length} ${points.length === 1 ? 'visit' : 'visits'} with vitals · mmHg`}
+            data={points}
+            xKey="visitDate"
+            xLabel="Visit"
+            formatX={formatDate}
+            series={[
+              { key: 'systolic', label: 'Systolic', color: chartColors.primary },
+              { key: 'diastolic', label: 'Diastolic', color: chartColors.info },
+            ]}
+            yDomain={[40, 'auto']}
+          />
+          <Table label="Blood pressure by visit">
+            <TableHead>
+              <TableRow>
+                <TableHeader>Visit</TableHeader>
+                <TableHeader className="bo-num">Systolic (mmHg)</TableHeader>
+                <TableHeader className="bo-num">Diastolic (mmHg)</TableHeader>
+                <TableHeader className="bo-num">Heart rate (bpm)</TableHeader>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {points.map((p) => (
+                <TableRow key={p.encounterId}>
+                  <TableCell>{formatDate(p.visitDate)}</TableCell>
+                  <TableCell className="bo-num">{p.systolic}</TableCell>
+                  <TableCell className="bo-num">{p.diastolic}</TableCell>
+                  <TableCell className="bo-num">{p.heartRate ?? '—'}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </LoadState>
       )}
-      </>
-      )}
+    </Section>
+  );
+}
+
+function Overview({ overview }: { overview: ReportsOverview }) {
+  const ns = overview.noShow;
+  return (
+    <div className="bo-tiles">
+      <StatCard
+        label="Appointments today"
+        value={overview.today.scheduled}
+        delta={`${overview.today.cancelled} cancelled`}
+      />
+      <StatCard
+        label="Checked in now"
+        value={overview.today.checkedIn}
+        delta={`${overview.today.completed} completed today`}
+      />
+      <StatCard
+        label={`No-show rate, last ${ns.windowDays} days`}
+        value={formatPercent(ns.rate)}
+        delta={`${ns.noShows} of ${ns.noShows + ns.kept} past appointments`}
+      />
+      <StatCard label="Open tasks" value={overview.openTasks} />
+    </div>
+  );
+}
+
+export function ReportsPage() {
+  const canSeeBilling = useHasRole(BILLING_VIEW_ROLES);
+  const [reportId, setReportId] = useState<string | null>(null);
+  const overviewLoad = useLoad(useCallback(() => api.backoffice.getReportsOverview(), []));
+  const monthlyLoad = useLoad(
+    useCallback(
+      () =>
+        canSeeBilling ? api.backoffice.getMonthlyBillingSummary() : Promise.resolve([] as MonthlyBillingSummary[]),
+      [canSeeBilling],
+    ),
+  );
+  const reports = useMemo(() => REPORTS.filter((r) => canSeeBilling || !r.billingOnly), [canSeeBilling]);
+  const report = reports.find((r) => r.id === reportId);
+  const weeks = overviewLoad.data?.weeks ?? [];
+
+  return (
+    <PageContainer title="Reports">
+      <div className="bo-page">
+        <Section id="today" title="Today" meta={formatDate(new Date().toISOString())}>
+          <LoadState
+            what="today's numbers"
+            loading={overviewLoad.loading}
+            error={overviewLoad.error}
+            onRetry={overviewLoad.reload}
+          >
+            {overviewLoad.data && <Overview overview={overviewLoad.data} />}
+          </LoadState>
+        </Section>
+
+        <Section id="run" title="Run a report">
+          <ul className="bo-views" aria-label="Reports">
+            {reports.map((r) => (
+              <li key={r.id}>
+                <button
+                  type="button"
+                  className="bo-view"
+                  aria-pressed={reportId === r.id}
+                  onClick={() => setReportId(r.id)}
+                >
+                  {r.label}
+                </button>
+              </li>
+            ))}
+            <li>
+              <button
+                type="button"
+                className="bo-view"
+                aria-pressed={reportId === 'bp'}
+                onClick={() => setReportId('bp')}
+              >
+                Blood pressure by visit
+              </button>
+            </li>
+          </ul>
+        </Section>
+
+        {reportId === 'bp' ? <BloodPressureReport /> : report ? <ReportTable key={report.id} report={report} /> : null}
+
+        <div className="bo-chart-grid">
+          {overviewLoad.data && (
+            <BackofficeBarChart
+              title="Appointments per week, last 12 weeks"
+              subtitle="By scheduled date. No-show: a past appointment never checked in or cancelled."
+              data={weeks}
+              xKey="weekStart"
+              xLabel="Week starting"
+              formatX={(d) => formatDate(d).replace(/, \d{4}$/, '')}
+              series={[
+                { key: 'completed', label: 'Seen', color: chartColors.primary },
+                { key: 'noShow', label: 'No-show', color: chartColors.accent },
+                { key: 'cancelled', label: 'Cancelled', color: chartColors.muted },
+                { key: 'upcoming', label: 'Upcoming', color: chartColors.info },
+              ]}
+              stacked
+            />
+          )}
+          {canSeeBilling && (
+            <LoadState
+              what="billing totals"
+              loading={monthlyLoad.loading}
+              error={monthlyLoad.error}
+              onRetry={monthlyLoad.reload}
+            >
+              {(monthlyLoad.data ?? []).length > 0 && (
+                <BackofficeBarChart<MonthlyBillingSummary>
+                  title="Billed charges and payments received, by month"
+                  subtitle="Same figures as the Claims page: charges by date of service, payments by date received."
+                  data={monthlyLoad.data ?? []}
+                  xKey="month"
+                  xLabel="Month"
+                  formatX={formatMonth}
+                  formatY={formatCurrencyWhole}
+                  series={[
+                    { key: 'charges', label: 'Billed charges', color: chartColors.info },
+                    { key: 'insurancePayments', label: 'Insurance payments', color: chartColors.primary },
+                    { key: 'patientPayments', label: 'Patient payments', color: chartColors.accent },
+                  ]}
+                />
+              )}
+            </LoadState>
+          )}
+        </div>
+      </div>
     </PageContainer>
   );
 }

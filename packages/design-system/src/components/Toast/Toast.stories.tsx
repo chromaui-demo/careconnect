@@ -9,23 +9,37 @@ function ToastDemo() {
   return (
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
       <Button onClick={() => push('Patient checked in', 'success')}>Success</Button>
-      <Button variant="secondary" onClick={() => push('Lab result filed', 'info')}>Info</Button>
-      <Button variant="ghost" onClick={() => push('Prior auth expiring', 'warning')}>Warning</Button>
-      <Button variant="danger" onClick={() => push('Claim rejected', 'error')}>Error</Button>
+      <Button variant="secondary" onClick={() => push('Lab result filed', 'info')}>
+        Info
+      </Button>
+      <Button variant="ghost" onClick={() => push('Prior auth expiring', 'warning')}>
+        Warning
+      </Button>
+      <Button variant="danger" onClick={() => push('Claim rejected', 'error')}>
+        Error
+      </Button>
     </div>
   );
 }
 
-// Toast stories use click-triggered rendering (not auto-mount) because useEffect-based
-// auto-push was attempted but its state update never commits to the DOM in this project's
-// Storybook build — likely due to @storybook/addon-vitest's browser mocker interfering
-// with React state updates from non-click-triggered sources.
+// Trigger the toast explicitly so it stays available while the story is open.
 function ToastTrigger({ variant, message }: { variant: ToastVariant; message: string }) {
   const { push } = useToast();
   return <Button onClick={() => push(message, variant)}>Show toast</Button>;
 }
 
-const meta: Meta = { title: 'Components/Toast', parameters: { design: figmaDesign('Components/Toast') }, tags: ['autodocs'], decorators: [(Story) => <ToastProvider><Story /></ToastProvider>] };
+const meta: Meta = {
+  title: 'Components/Toast',
+  parameters: { design: figmaDesign('Components/Toast') },
+  tags: ['autodocs'],
+  decorators: [
+    (Story) => (
+      <ToastProvider>
+        <Story />
+      </ToastProvider>
+    ),
+  ],
+};
 export default meta;
 type Story = StoryObj;
 
@@ -49,4 +63,26 @@ export const StacksOnClick: Story = {
     await waitFor(() => expect(canvas.getAllByRole('status')).toHaveLength(2));
     await expect(canvas.getAllByRole('status')[1]).toHaveTextContent('Claim rejected');
   },
+};
+
+/**
+ * Every tone at rest. `initialToasts` renders them from the first frame and they never time out,
+ * so the snapshot is deterministic; the entrance slide is a CSS animation Chromatic captures at its end.
+ */
+export const AllVariants: Story = {
+  decorators: [
+    (Story) => (
+      <ToastProvider
+        initialToasts={[
+          { id: 'a', message: 'Lab result filed to Alice Smith’s chart', variant: 'info' },
+          { id: 'b', message: 'Patient checked in', variant: 'success' },
+          { id: 'c', message: 'Prior auth expiring in 3 days', variant: 'warning' },
+          { id: 'd', message: 'Claim CLM-9014 rejected by payer', variant: 'error' },
+        ]}
+      >
+        <Story />
+      </ToastProvider>
+    ),
+  ],
+  render: () => <div style={{ minHeight: 320 }} />,
 };

@@ -22,3 +22,21 @@ export const Row: Story = {
     </View>
   ),
 };
+
+/** Soft hue fills key each figure to an area of care, or `alert`. */
+export const AreaBands: Story = {
+  name: 'Area tints',
+  render: () => (
+    <View style={{ gap: 8 }}>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <StatCard label="Upcoming" value={2} area="clinical" />
+        <StatCard label="Completed" value={7} area="frontdesk" />
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <StatCard label="Results" value={3} area="labs" />
+        <StatCard label="Balance due" value="$40" area="billing" />
+        <StatCard label="Overdue" value={1} area="alert" />
+      </View>
+    </View>
+  ),
+};

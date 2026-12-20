@@ -1,0 +1,187 @@
+/* Day columns side by side as soft panels; on a phone they scroll sideways one day at a time. */
+.time-slot-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--days), minmax(12rem, 1fr));
+  gap: var(--cc-space-4);
+  margin: -4px;
+  padding: 4px 4px var(--cc-space-2);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+
+.time-slot-day {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  scroll-snap-align: start;
+  background: var(--cc-bg-elevated);
+  border-radius: var(--cc-radius-xl);
+  box-shadow: var(--cc-shadow-sm);
+  animation: portal-rise var(--cc-duration-slow) var(--cc-ease-out) both;
+}
+
+.time-slot-day:nth-child(2) {
+  animation-delay: 50ms;
+}
+.time-slot-day:nth-child(3) {
+  animation-delay: 100ms;
+}
+.time-slot-day:nth-child(n + 4) {
+  animation-delay: 150ms;
+}
+
+.time-slot-day__title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--cc-space-2);
+  margin: 0;
+  padding: var(--cc-space-4) var(--cc-space-4) var(--cc-space-3);
+  border-bottom: 1px solid var(--cc-border);
+}
+
+.time-slot-day__weekday {
+  font-size: var(--cc-text-lg);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.time-slot-day__date {
+  font-size: var(--cc-text-sm);
+  color: var(--cc-text-secondary);
+}
+
+.time-slot-day__slots {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-space-2);
+  margin: 0;
+  padding: var(--cc-space-3);
+  list-style: none;
+}
+
+/* A time: a pill with the time and the clinician; chosen, it fills evergreen with a check. */
+.time-slot {
+  display: flex;
+  align-items: center;
+  gap: var(--cc-space-3);
+  width: 100%;
+  min-height: 52px;
+  padding: var(--cc-space-2) var(--cc-space-3) var(--cc-space-2) var(--cc-space-5);
+  font: inherit;
+  text-align: left;
+  color: var(--cc-text);
+  background: var(--cc-bg-elevated);
+  border: 1px solid var(--cc-border);
+  border-radius: var(--cc-radius-full);
+  cursor: pointer;
+  transition:
+    background var(--cc-duration-fast) var(--cc-ease-out),
+    border-color var(--cc-duration-fast) var(--cc-ease-out),
+    color var(--cc-duration-fast) var(--cc-ease-out),
+    transform var(--cc-duration-fast) var(--cc-ease-out);
+}
+
+.time-slot:hover {
+  background: var(--cc-area-frontdesk-subtle);
+  border-color: var(--cc-area-frontdesk-ink);
+}
+
+.time-slot:active {
+  transform: scale(0.98);
+}
+
+.time-slot:focus-visible {
+  outline: 2px solid var(--cc-primary-text);
+  outline-offset: 2px;
+}
+
+.time-slot--selected,
+.time-slot--selected:hover {
+  color: var(--cc-text-inverse);
+  background: var(--cc-primary);
+  border-color: var(--cc-primary);
+}
+
+.time-slot__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.time-slot__time {
+  font-size: var(--cc-text-base);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.time-slot__period {
+  font-size: var(--cc-text-sm);
+  font-weight: 550;
+}
+
+.time-slot__provider {
+  overflow: hidden;
+  font-size: var(--cc-text-xs);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--cc-text-secondary);
+}
+
+.time-slot--selected .time-slot__provider {
+  color: inherit;
+  opacity: 0.85;
+}
+
+.time-slot__tick {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--cc-radius-full);
+}
+
+.time-slot--selected .time-slot__tick {
+  color: var(--cc-primary);
+  background: var(--cc-area-frontdesk);
+}
+
+[data-theme='dark'] .time-slot--selected .time-slot__tick {
+  color: var(--cc-primary-subtle);
+  background: var(--cc-area-frontdesk-ink);
+}
+
+.time-slot__check {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.5;
+  animation: portal-check-in var(--cc-duration-base) var(--cc-ease-out) both;
+}
+
+.time-slot-empty {
+  padding: var(--cc-space-8) var(--cc-space-6);
+  text-align: center;
+  background: var(--cc-bg-elevated);
+  border-radius: var(--cc-radius-xl);
+  box-shadow: var(--cc-shadow-sm);
+}
+
+.time-slot-empty__title {
+  margin: 0 0 var(--cc-space-1);
+  font-size: var(--cc-text-xl);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.time-slot-empty__body {
+  margin: 0;
+  color: var(--cc-text-secondary);
+}
+
+@media (max-width: 640px) {
+  .time-slot-board {
+    grid-template-columns: repeat(var(--days), minmax(82%, 1fr));
+  }
+}

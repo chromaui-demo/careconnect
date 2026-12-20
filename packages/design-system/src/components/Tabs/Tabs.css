@@ -1,60 +1,83 @@
+/*
+ * Tabs: sentence-case labels over a hairline. The current tab is marked by one indicator that
+ * slides from tab to tab. The pills variant is a row of soft chips (as in the tracking board's
+ * filters) with an ink pill that slides to the chosen chip.
+ */
 .cc-tabs {
+  position: relative;
   display: flex;
   gap: var(--cc-space-1);
-  border-bottom: 1px solid var(--cc-border);
-}
-
-.cc-tabs--pills {
-  border-bottom: none;
-  background: var(--cc-bg-muted);
-  padding: var(--cc-space-1);
-  border-radius: var(--cc-radius-lg);
+  max-width: 100%;
+  /* Scroll instead of widening the page when tabs outgrow a narrow screen. The hairline is an
+     inset shadow so the indicator (inside the scroll box) is not clipped. */
+  overflow-x: auto;
+  scrollbar-width: none;
+  box-shadow: inset 0 -1px 0 var(--cc-border);
 }
 
 .cc-tabs__tab {
   display: inline-flex;
   align-items: center;
-  gap: var(--cc-space-2);
-  padding: var(--cc-space-2) var(--cc-space-4);
+  min-height: 2.75rem;
+  padding: 0 var(--cc-space-3);
   font-family: var(--cc-font-body);
   font-size: var(--cc-text-sm);
   font-weight: 500;
   color: var(--cc-text-secondary);
   background: transparent;
   border: none;
-  border-bottom: 2px solid transparent;
+  border-radius: var(--cc-radius-md) var(--cc-radius-md) 0 0;
   cursor: pointer;
-  transition: color var(--cc-transition), border-color var(--cc-transition);
-  margin-bottom: -1px;
+  transition:
+    color var(--cc-duration-fast) var(--cc-ease-out),
+    background-color var(--cc-duration-fast) var(--cc-ease-out);
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
-.cc-tabs--pills .cc-tabs__tab {
-  border-bottom: none;
-  border-radius: var(--cc-radius-md);
-  margin-bottom: 0;
+/* The label sits above the sliding indicator. */
+.cc-tabs__inner {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cc-space-2);
 }
 
 .cc-tabs__tab:hover {
   color: var(--cc-text);
 }
 
-.cc-tabs__tab--active {
-  color: var(--cc-primary-text);
-  border-bottom-color: var(--cc-primary);
+.cc-tabs__tab:focus-visible {
+  outline: 2px solid var(--cc-primary-text);
+  outline-offset: -2px;
 }
 
-.cc-tabs--pills .cc-tabs__tab--active {
-  background: var(--cc-bg-elevated);
-  box-shadow: var(--cc-shadow-sm);
-  border-bottom-color: transparent;
+.cc-tabs__tab--active {
+  color: var(--cc-text);
+  font-weight: 600;
+}
+
+.cc-tabs__indicator {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--cc-text);
+  pointer-events: none;
+  transition:
+    transform var(--cc-duration-base) var(--cc-ease-out),
+    width var(--cc-duration-base) var(--cc-ease-out);
 }
 
 .cc-tabs__count {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 20px;
-  height: 20px;
+  min-width: 1.375rem;
+  height: 1.25rem;
   padding: 0 6px;
   font-size: var(--cc-text-xs);
   font-weight: 600;
@@ -64,9 +87,69 @@
   background: var(--cc-bg-muted);
   border-radius: var(--cc-radius-full);
   color: var(--cc-text-secondary);
+  transition:
+    background-color var(--cc-duration-base) var(--cc-ease-out),
+    color var(--cc-duration-base) var(--cc-ease-out);
 }
 
 .cc-tabs__tab--active .cc-tabs__count {
-  background: var(--cc-primary-subtle);
-  color: var(--cc-primary-text);
+  background: var(--cc-text);
+  color: var(--cc-bg-elevated);
+}
+
+/* Pills: soft chips; the ink pill slides to the chosen one. */
+.cc-tabs--pills {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  box-shadow: none;
+  padding: 2px;
+}
+
+.cc-tabs--pills .cc-tabs__tab {
+  min-height: 2.125rem;
+  padding: 0 0.875rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  background: var(--cc-bg-muted);
+  border-radius: var(--cc-radius-full);
+}
+
+.cc-tabs--pills .cc-tabs__tab:hover {
+  color: var(--cc-text);
+  background: var(--cc-border);
+}
+
+.cc-tabs--pills .cc-tabs__tab--active,
+.cc-tabs--pills .cc-tabs__tab--active:hover {
+  color: var(--cc-bg-elevated);
+  font-weight: 600;
+}
+
+.cc-tabs--pills .cc-tabs__indicator {
+  top: 2px;
+  bottom: 2px;
+  height: auto;
+  border-radius: var(--cc-radius-full);
+  background: var(--cc-text);
+}
+
+.cc-tabs--pills .cc-tabs__count {
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.cc-tabs--pills .cc-tabs__tab--active .cc-tabs__count {
+  background: none;
+  color: inherit;
+}
+
+.cc-tabs--pills .cc-tabs__tab:focus-visible {
+  outline-offset: 2px;
+  border-radius: var(--cc-radius-full);
 }

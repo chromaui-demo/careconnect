@@ -1,0 +1,202 @@
+/*
+ * Patient banner: a calm white panel. Avatar, the name in sentence case, identifiers as soft chips
+ * (MRN in mono), allergies as coral pills with a small alert mark, and the visit's actions as pills.
+ */
+.cc-patient-banner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--cc-space-5);
+  padding: var(--cc-space-6);
+  background: var(--cc-bg-elevated);
+  border-radius: var(--cc-radius-xl);
+  box-shadow: var(--cc-shadow-sm);
+}
+
+.cc-patient-banner__avatar {
+  margin-top: 2px;
+}
+
+.cc-patient-banner__info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-space-3);
+  min-width: 0;
+}
+
+.cc-patient-banner__row {
+  display: flex;
+  align-items: center;
+  gap: var(--cc-space-2) var(--cc-space-3);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.cc-patient-banner__name {
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--cc-font-display);
+  font-size: 1.875rem;
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: var(--cc-text);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.cc-patient-banner__row > .cc-badge {
+  flex: none;
+}
+
+/* Identifier chips */
+.cc-patient-banner__ids {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+
+.cc-patient-banner__id {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 5px 12px;
+  background: var(--cc-bg);
+  border-radius: var(--cc-radius-full);
+}
+
+.cc-patient-banner__id dt {
+  font-size: var(--cc-text-xs);
+  font-weight: 500;
+  color: var(--cc-text-secondary);
+}
+
+.cc-patient-banner__id dd {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--cc-text-sm);
+  font-weight: 500;
+  color: var(--cc-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.cc-patient-banner__mono {
+  font-family: var(--cc-font-mono);
+  font-size: 0.8125rem !important;
+}
+
+.cc-patient-banner__details {
+  font-size: var(--cc-text-sm);
+  color: var(--cc-text-secondary);
+  max-width: 75ch;
+}
+
+/* Allergies and alerts */
+.cc-patient-banner__flags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cc-space-2) var(--cc-space-4);
+}
+
+.cc-patient-banner__allergies {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--cc-space-2);
+}
+
+.cc-patient-banner__allergies-label {
+  font-size: var(--cc-text-sm);
+  font-weight: 500;
+  color: var(--cc-text-secondary);
+}
+
+.cc-patient-banner__allergies-list,
+.cc-patient-banner__alerts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cc-patient-banner__allergy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 4px 10px;
+  font-size: var(--cc-text-sm);
+  font-weight: 500;
+  color: var(--cc-accent);
+  background: var(--cc-accent-subtle);
+  border-radius: var(--cc-radius-full);
+}
+
+.cc-patient-banner__allergy--severe {
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cc-accent) 45%, transparent);
+}
+
+.cc-patient-banner__allergy-icon {
+  flex: none;
+}
+
+.cc-patient-banner__allergies--nkda .cc-patient-banner__allergy {
+  padding-left: 12px;
+  color: var(--cc-success-text);
+  background: var(--cc-success-subtle);
+}
+
+.cc-patient-banner__allergies--unrecorded .cc-patient-banner__allergy {
+  color: var(--cc-warning-text);
+  background: var(--cc-warning-subtle);
+}
+
+.cc-patient-banner__alert {
+  padding: 4px 12px;
+  font-size: var(--cc-text-sm);
+  font-weight: 500;
+  color: var(--cc-warning-text);
+  background: var(--cc-warning-subtle);
+  border-radius: var(--cc-radius-full);
+}
+
+.cc-patient-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--cc-space-2);
+}
+
+/* CC-103: under 900px the actions drop below the identity and stay reachable. */
+@media (max-width: 900px) {
+  .cc-patient-banner {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: var(--cc-space-5);
+  }
+
+  .cc-patient-banner__actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 520px) {
+  .cc-patient-banner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--cc-space-4);
+  }
+
+  .cc-patient-banner__name {
+    font-size: var(--cc-text-2xl);
+  }
+}

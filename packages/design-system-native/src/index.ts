@@ -11,9 +11,36 @@ export const DESIGN_SYSTEM_NATIVE_VERSION: string = packageJson.version;
 
 export * from './tokens/tokens';
 export { MotionProvider, useMotion, type MotionProviderProps } from './motion/MotionProvider';
+export {
+  LiveDot,
+  Reveal,
+  SwapText,
+  easeOut,
+  usePressScale,
+  type LiveDotProps,
+  type RevealProps,
+  type SwapTextProps,
+} from './motion/Motion';
+export {
+  FontScaleProvider,
+  ScaledText,
+  useFontScale,
+  useLargeText,
+  type FontScaleProviderProps,
+} from './text/FontScale';
 
 export { Alert, type AlertProps, type AlertTone } from './components/Alert/Alert';
-export { Avatar, initials, type AvatarProps, type AvatarSize } from './components/Avatar/Avatar';
+export {
+  AreaPictogram,
+  AreaSign,
+  CARE_AREAS,
+  PICTOGRAMS,
+  type AreaPictogramProps,
+  type AreaSignProps,
+  type AreaSignSize,
+  type CareArea,
+} from './components/AreaSign/AreaSign';
+export { Avatar, hueFor, initials, type AvatarProps, type AvatarSize } from './components/Avatar/Avatar';
 export {
   Badge,
   appointmentStatusBadge,
@@ -25,11 +52,14 @@ export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from '.
 export { Card, type CardPadding, type CardProps, type CardTone } from './components/Card/Card';
 export { ChipGroup, type ChipGroupProps } from './components/ChipGroup/ChipGroup';
 export { EmptyState, type EmptyStateProps } from './components/EmptyState/EmptyState';
+export { ICON_NAMES, Icon, type IconName, type IconProps } from './components/Icon/Icon';
 export { ListRow, type ListRowProps } from './components/ListRow/ListRow';
 export { LoadingState, type LoadingStateProps } from './components/LoadingState/LoadingState';
+export { Logo, LogoMark, type LogoProps } from './components/Logo/Logo';
 export { MessageBubble, type MessageBubbleProps } from './components/MessageBubble/MessageBubble';
 export { OptionCard, type OptionCardProps } from './components/OptionCard/OptionCard';
 export { Screen, type ScreenProps } from './components/Screen/Screen';
+export { Skeleton, SkeletonCard, type SkeletonCardProps, type SkeletonProps } from './components/Skeleton/Skeleton';
 export { SlotPicker, type Slot, type SlotPickerProps } from './components/SlotPicker/SlotPicker';
 export { groupSlotsByDay, type SlotDay } from './components/SlotPicker/groupSlots';
 export { Spinner, type SpinnerProps, type SpinnerSize } from './components/Spinner/Spinner';

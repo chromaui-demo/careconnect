@@ -1,2 +1,2 @@
 export { LoginScreen } from './LoginScreen';
-export type { LoginScreenProps, LoginScreenStat } from './LoginScreen';
+export type { LoginScreenProps, LoginScreenStat, LoginScreenImage } from './LoginScreen';

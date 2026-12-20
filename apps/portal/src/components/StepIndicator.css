@@ -1,0 +1,135 @@
+/*
+ * Booking progress: a white rounded track with four numbered stops. The line behind the stops
+ * fills to the current step and animates when the step changes.
+ */
+.portal-route {
+  margin-bottom: var(--cc-space-6);
+  padding: var(--cc-space-4) var(--cc-space-6);
+  background: var(--cc-bg-elevated);
+  border-radius: var(--cc-radius-full);
+  box-shadow: var(--cc-shadow-sm);
+}
+
+.portal-route__list {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The track runs from the first stop's centre to the last's; the fill grows to the current one. */
+.portal-route__list::before,
+.portal-route__list::after {
+  content: '';
+  position: absolute;
+  top: 15px;
+  left: 16px;
+  right: calc(25% - 16px);
+  height: 2px;
+  background: var(--cc-border);
+  border-radius: var(--cc-radius-full);
+}
+
+.portal-route__list::after {
+  background: var(--cc-primary-text);
+  transform-origin: left;
+  transform: scaleX(var(--progress, 0));
+  transition: transform var(--cc-duration-slow) var(--cc-ease-out);
+}
+
+.portal-route__stop {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.portal-route__plate {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  font-size: var(--cc-text-sm);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--cc-text-secondary);
+  background: var(--cc-bg-muted);
+  border-radius: var(--cc-radius-full);
+  box-shadow: 0 0 0 4px var(--cc-bg-elevated);
+  transition:
+    background var(--cc-duration-base) var(--cc-ease-out),
+    color var(--cc-duration-base) var(--cc-ease-out);
+}
+
+.portal-route__stop--done .portal-route__plate {
+  color: var(--cc-area-frontdesk-ink);
+  background: var(--cc-area-frontdesk);
+}
+
+.portal-route__stop--current .portal-route__plate {
+  color: var(--cc-text-inverse);
+  background: var(--cc-primary);
+  animation: portal-route-current var(--cc-duration-slow) var(--cc-ease-out) both;
+}
+
+@keyframes portal-route-current {
+  from {
+    transform: scale(0.85);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.portal-route__check {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.25;
+}
+
+.portal-route__name {
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 var(--cc-space-3);
+  font-size: var(--cc-text-sm);
+  font-weight: 550;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--cc-text-secondary);
+  background: var(--cc-bg-elevated);
+}
+
+.portal-route__stop--current .portal-route__name {
+  font-weight: 650;
+  color: var(--cc-text);
+}
+
+/* Phones: the circles only, with the current step's name beside its circle. */
+@media (max-width: 640px) {
+  .portal-route {
+    padding: var(--cc-space-3) var(--cc-space-4);
+  }
+
+  .portal-route__list {
+    grid-template-columns: auto auto auto auto;
+    justify-content: space-between;
+  }
+
+  .portal-route__list::before,
+  .portal-route__list::after {
+    right: 16px;
+  }
+
+  .portal-route__stop:not(.portal-route__stop--current) .portal-route__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}

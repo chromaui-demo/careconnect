@@ -21,16 +21,19 @@ export const ENCOUNTER_PATIENT = {
 
 export const ENCOUNTER_REASON = 'Sore throat and fever';
 
+/**
+ * A request context signed in as the admin, the way the EHR signs in: the API
+ * only answers clients that name themselves, and keeps the staff session in
+ * an HTTP-only cookie that this context stores and sends back.
+ */
 export async function staffApi(): Promise<APIRequestContext> {
-  const login = await request.newContext();
-  const response = await login.post(`${EHR_URL}/api/auth/login`, { data: { email: USERS.admin, password: PASSWORD } });
-  if (!response.ok()) throw new Error(`staff API sign-in failed: ${response.status()}`);
-  const { token } = await response.json();
-  await login.dispose();
-  return request.newContext({
+  const api = await request.newContext({
     baseURL: `${EHR_URL}/api/`,
-    extraHTTPHeaders: { Authorization: `Bearer ${token}` },
+    extraHTTPHeaders: { 'X-CareConnect-Client': 'ehr' },
   });
+  const response = await api.post('auth/login', { data: { email: USERS.admin, password: PASSWORD } });
+  if (!response.ok()) throw new Error(`staff API sign-in failed: ${response.status()}`);
+  return api;
 }
 
 async function ok<T>(response: Awaited<ReturnType<APIRequestContext['get']>>): Promise<T> {
@@ -104,15 +107,15 @@ export async function bookVisitNow(api: APIRequestContext, patientId: string): P
 
 /**
  * Leaves a visit closed whatever state a failed test left it in: a booked
- * visit is cancelled, and an open encounter is signed so the patient doesn't
- * linger on the tracking board's in-office queue.
+ * visit is cancelled, and an in-office visit is marked completed so the
+ * patient doesn't linger on the tracking board's in-office queue. (Its note
+ * stays unsigned: the API signs only a note with everything signing needs.)
  */
 export async function closeVisit(api: APIRequestContext, visitId: string) {
   const visit = await ok<{ status: string }>(await api.get(`appointments/${visitId}`));
   if (visit.status === 'prebooked') {
     await ok(await api.patch(`appointments/${visitId}/cancel`));
   } else if (visit.status === 'in-office') {
-    const encounter = await ok<{ id: string }>(await api.get(`encounters/by-appointment/${visitId}`));
-    await ok(await api.post(`encounters/${encounter.id}/sign`));
+    await ok(await api.patch(`appointments/${visitId}/status`, { data: { status: 'completed' } }));
   }
 }

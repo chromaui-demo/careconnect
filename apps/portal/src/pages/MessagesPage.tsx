@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api, type MessageThread } from '@careconnect/api-client';
 import {
+  Alert,
   Badge,
   Button,
   Card,
-  CardContent,
   EmptyState,
   PageLoading,
   Table,
@@ -16,6 +16,7 @@ import {
   TableRow,
 } from '@careconnect/design-system';
 import { PortalPage } from '../components/PortalPage';
+import { shortDate } from '../lib/format';
 
 export function MessagesPage() {
   const navigate = useNavigate();
@@ -24,7 +25,8 @@ export function MessagesPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    api.portal.getMessages()
+    api.portal
+      .getMessages()
       .then(setThreads)
       .catch((e) => setError(e instanceof Error ? e.message : 'Failed to load messages'))
       .finally(() => setLoading(false));
@@ -36,18 +38,22 @@ export function MessagesPage() {
     <PortalPage
       title="Messages"
       subtitle="Secure messaging with your care team"
-      actions={<Button variant="primary" onClick={() => navigate('/messages/new')}>New message</Button>}
+      actions={
+        <Button variant="primary" onClick={() => navigate('/messages/new')}>
+          New message
+        </Button>
+      }
     >
-      {error && (
-        <Card padding="md">
-          <CardContent><p style={{ margin: 0, color: 'var(--cc-danger)' }}>{error}</p></CardContent>
-        </Card>
-      )}
+      {error && <Alert variant="error">{error}</Alert>}
       {threads.length === 0 ? (
         <EmptyState
           title="No messages yet"
           description="Send a secure message to your provider about care questions, refills, or follow-up."
-          action={<Button variant="primary" onClick={() => navigate('/messages/new')}>New message</Button>}
+          action={
+            <Button variant="primary" onClick={() => navigate('/messages/new')}>
+              New message
+            </Button>
+          }
         />
       ) : (
         <Card padding="none">
@@ -57,22 +63,23 @@ export function MessagesPage() {
                 <TableHeader>Subject</TableHeader>
                 <TableHeader>From</TableHeader>
                 <TableHeader>Updated</TableHeader>
-                <TableHeader />
+                <TableHeader>Preview</TableHeader>
               </TableRow>
             </TableHead>
             <TableBody>
               {threads.map((t) => (
                 <TableRow key={t.id} clickable onClick={() => navigate(`/messages/${t.id}`)}>
                   <TableCell>
-                    {t.subject}
-                    {t.unreadCount > 0 && (
-                      <Badge variant="info" style={{ marginLeft: 8 }}>{t.unreadCount} new</Badge>
-                    )}
+                    <Link className="portal-row-link" to={`/messages/${t.id}`} onClick={(e) => e.stopPropagation()}>
+                      {t.subject}
+                    </Link>
+                    {t.unreadCount > 0 && <Badge variant="info">{t.unreadCount} new</Badge>}
                   </TableCell>
                   <TableCell>{t.providerName}</TableCell>
-                  <TableCell>{new Date(t.updatedAt).toLocaleDateString()}</TableCell>
-                  <TableCell style={{ color: 'var(--cc-text-muted)', fontSize: 'var(--cc-text-sm)' }}>
-                    {t.lastPreview.slice(0, 60)}{t.lastPreview.length > 60 ? '…' : ''}
+                  <TableCell>{shortDate(t.updatedAt)}</TableCell>
+                  <TableCell className="portal-cell-muted">
+                    {t.lastPreview.slice(0, 60)}
+                    {t.lastPreview.length > 60 ? '…' : ''}
                   </TableCell>
                 </TableRow>
               ))}

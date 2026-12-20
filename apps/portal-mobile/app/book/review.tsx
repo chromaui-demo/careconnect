@@ -35,5 +35,13 @@ export default function ReviewRoute() {
     }
   };
 
-  return <ReviewScreen draft={draft} submitting={submitting} error={error} onConfirm={confirm} onBack={() => router.back()} />;
+  return (
+    <ReviewScreen
+      draft={draft}
+      submitting={submitting}
+      error={error}
+      onConfirm={confirm}
+      onBack={() => router.back()}
+    />
+  );
 }

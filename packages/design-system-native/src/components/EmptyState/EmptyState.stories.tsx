@@ -16,4 +16,4 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 export const WithAction: Story = { args: { action: <Button>New message</Button> } };
-export const CustomIcon: Story = { args: { icon: '📅', title: 'No upcoming visits', description: undefined } };
+export const CustomIcon: Story = { args: { icon: 'calendar', title: 'No upcoming visits', description: undefined } };

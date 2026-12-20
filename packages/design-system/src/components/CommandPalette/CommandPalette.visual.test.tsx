@@ -10,17 +10,17 @@ beforeEach(async () => {
 
 test('keyboard navigation through filtered results', async () => {
   const screen = await render(<CommandPalette open onClose={() => {}} items={sampleCommandItems} />);
-  await expect.element(screen.getByRole('button', { name: 'Create new appointment' })).toBeVisible();
+  await expect.element(screen.getByRole('option', { name: 'Create new appointment' })).toBeVisible();
   await takeSnapshot('all commands');
 
-  await screen.getByRole('textbox').fill('go to');
+  await screen.getByRole('combobox').fill('go to');
   await userEvent.keyboard('{ArrowDown}');
   await expect
-    .element(screen.getByRole('button', { name: 'Go to schedule' }))
+    .element(screen.getByRole('option', { name: 'Go to schedule' }))
     .toHaveClass('cc-command-palette__item--active');
   await takeSnapshot('second result highlighted');
 
-  await screen.getByRole('textbox').fill('discharge summary');
+  await screen.getByRole('combobox').fill('discharge summary');
   await expect.element(screen.getByText('No matches')).toBeVisible();
 });
 
@@ -33,7 +33,7 @@ describe('Windows high contrast', () => {
     const screen = await render(<CommandPalette open onClose={() => {}} items={sampleCommandItems} />);
     await userEvent.keyboard('{ArrowDown}');
     await expect
-      .element(screen.getByRole('button', { name: 'Search patient by MRN' }))
+      .element(screen.getByRole('option', { name: 'Search patient by MRN' }))
       .toHaveClass('cc-command-palette__item--active');
   });
 });

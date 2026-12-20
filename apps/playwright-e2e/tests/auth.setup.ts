@@ -3,7 +3,7 @@ import { EHR_URL, PASSWORD, PORTAL_URL, USERS, authFile, type Role } from '../su
 import { signIn } from '../support/fixtures';
 
 // Sign in through the real login form once per role and save the session
-// (the apps keep their token in localStorage), so the browser tests start
+// (the API keeps it in an HTTP-only cookie per app), so the browser tests start
 // already signed in. The login form itself is covered by the login specs.
 
 const staffRoles: Exclude<Role, 'patient'>[] = ['admin', 'staff', 'billing', 'manager'];
@@ -12,7 +12,8 @@ for (const role of staffRoles) {
   setup(`sign in to the EHR as ${role}`, async ({ page }) => {
     await page.goto(`${EHR_URL}/login`);
     await signIn(page, USERS[role], PASSWORD);
-    await expect(page).toHaveURL(/\/visits$/);
+    // Billing-only users start on Claims; everyone else on the tracking board.
+    await expect(page).toHaveURL(role === 'billing' ? /\/billing\/claims$/ : /\/visits$/);
     await page.context().storageState({ path: authFile(role) });
   });
 }
@@ -20,6 +21,6 @@ for (const role of staffRoles) {
 setup('sign in to the Portal as a patient', async ({ page }) => {
   await page.goto(`${PORTAL_URL}/login`);
   await signIn(page, USERS.patient, PASSWORD);
-  await expect(page.getByRole('heading', { name: 'Welcome to CareConnect' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /^Hi Alice\./ })).toBeVisible();
   await page.context().storageState({ path: authFile('patient') });
 });

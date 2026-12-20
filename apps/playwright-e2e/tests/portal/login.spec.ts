@@ -1,5 +1,5 @@
 import { test, expect, signIn, signInWithPrefilledEmail } from '../../support/fixtures';
-import { DEPLOYED, PASSWORD, PREFILLED_USER, USERS, authFile } from '../../support/env';
+import { DEPLOYED, PASSWORD, PREFILLED_USER, USERS } from '../../support/env';
 import { REQUIRES, deployedVersionLine, skipUnlessServing } from '../../support/version';
 
 // These start signed out: they exercise the login form and the route guard.
@@ -11,7 +11,7 @@ test('a patient can sign in to the Portal', { tag: '@smoke' }, async ({ page, ba
   await expect(page).toHaveURL(new URL('/', baseURL).toString());
   // A positive check that the home page rendered: the URL alone would also
   // match a route that crashed to a blank page.
-  await expect(page.getByRole('heading', { name: 'Welcome to CareConnect' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /^Hi Alice\./ })).toBeVisible();
 });
 
 test.describe('prefilled account', () => {
@@ -24,7 +24,7 @@ test.describe('prefilled account', () => {
     await expect(page.getByLabel('Email address')).toHaveAttribute('placeholder', PREFILLED_USER.portal);
     await expect(page.getByText(`Demo: ${PREFILLED_USER.portal}`)).toBeVisible();
     await signInWithPrefilledEmail(page, PREFILLED_USER.portal, PASSWORD);
-    await expect(page.getByRole('heading', { name: 'Welcome to CareConnect' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /^Hi Alice\./ })).toBeVisible();
   });
 });
 
@@ -52,15 +52,16 @@ test.describe('ending on the login page', () => {
     await expect(page.getByText(deployedVersionLine())).toBeVisible();
   });
 
-  test.describe('signed in', () => {
-    test.use({ storageState: authFile('patient') });
-
-    test('signing out ends the session', async ({ page }) => {
-      await page.goto('/');
-      await page.getByRole('button', { name: 'Sign out' }).click();
-      await expect(page).toHaveURL(/\/login$/);
-      await page.goto('/visits');
-      await expect(page).toHaveURL(/\/login$/);
-    });
+  // Signs in afresh rather than reusing the saved patient session: signing out
+  // revokes the session on the server, which would sign out every other test
+  // that shares it.
+  test('signing out ends the session', async ({ page }) => {
+    await page.goto('/login');
+    await signIn(page, USERS.patient, PASSWORD);
+    await expect(page.getByRole('heading', { level: 1, name: /^Hi Alice\./ })).toBeVisible();
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    await page.goto('/visits');
+    await expect(page).toHaveURL(/\/login$/);
   });
 });

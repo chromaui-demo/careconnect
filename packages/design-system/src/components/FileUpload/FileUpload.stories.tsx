@@ -36,7 +36,6 @@ export const Active: Story = {
   parameters: { pseudo: { hover: '.cc-file-upload__dropzone' } },
 };
 
-// Interaction tests: run by `npm run test:stories` locally and by Chromatic on every build.
 const insuranceCard = () => new File([new Uint8Array(2048)], 'insurance-card.png', { type: 'image/png' });
 
 export const SelectsAFile: Story = {

@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import type { HTMLAttributes, ReactNode } from 'react';
+import { CloseGlyph, StatusGlyph } from './StatusGlyph';
 import './Alert.css';
 
 export type AlertVariant = 'info' | 'success' | 'warning' | 'error';
@@ -15,6 +16,9 @@ export interface AlertProps extends HTMLAttributes<HTMLDivElement> {
 export function Alert({ variant = 'info', title, action, onDismiss, className, children, ...props }: AlertProps) {
   return (
     <div role="alert" className={clsx('cc-alert', `cc-alert--${variant}`, className)} {...props}>
+      <span className="cc-alert__plate">
+        <StatusGlyph tone={variant} />
+      </span>
       <div className="cc-alert__content">
         {title && <p className="cc-alert__title">{title}</p>}
         <div className="cc-alert__body">{children}</div>
@@ -24,7 +28,7 @@ export function Alert({ variant = 'info', title, action, onDismiss, className, c
           {action}
           {onDismiss && (
             <button type="button" className="cc-alert__dismiss" onClick={onDismiss} aria-label="Dismiss">
-              ×
+              <CloseGlyph />
             </button>
           )}
         </div>

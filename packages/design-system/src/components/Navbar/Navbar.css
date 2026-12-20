@@ -1,20 +1,25 @@
+/*
+ * Navbar: a light bar on the sage ground. The wordmark sits left, the product's places sit in a
+ * pill group on a white rounded track (the current place is an ink pill), and the person's own
+ * controls sit right. Area items carry a small hue dot. On narrow screens the places move into a
+ * rounded floating panel under a menu pill.
+ */
 .cc-navbar {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: var(--cc-bg-elevated);
-  border-bottom: 1px solid var(--cc-border);
-  box-shadow: var(--cc-shadow-sm);
+  background: var(--cc-bg);
+  color: var(--cc-text);
 }
 
 .cc-navbar__inner {
   display: flex;
   align-items: center;
-  gap: var(--cc-space-8);
-  max-width: 1400px;
+  gap: var(--cc-space-6);
+  max-width: 1440px;
   margin: 0 auto;
   padding: 0 var(--cc-space-6);
-  height: 60px;
+  height: 72px;
 }
 
 .cc-navbar__brand {
@@ -25,121 +30,325 @@
 }
 
 .cc-navbar__domain {
+  font-family: var(--cc-font-mono);
   font-size: var(--cc-text-xs);
   color: var(--cc-text-muted);
   padding: 2px var(--cc-space-2);
   background: var(--cc-bg-muted);
-  border-radius: var(--cc-radius-sm);
+  border-radius: var(--cc-radius-full);
 }
 
 .cc-navbar__nav {
   display: flex;
-  gap: var(--cc-space-1);
+  justify-content: center;
   flex: 1;
+  min-width: 0;
+}
+
+.cc-navbar__list {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 2px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--cc-bg-elevated);
+  border: 1px solid color-mix(in srgb, var(--cc-border) 70%, transparent);
+  border-radius: var(--cc-radius-full);
+  box-shadow: var(--cc-shadow-sm);
+}
+
+.cc-navbar__menu-button {
+  display: none;
+  align-items: center;
+  gap: var(--cc-space-2);
+  min-height: 40px;
+  padding: 0 var(--cc-space-4);
+  font: inherit;
+  font-size: var(--cc-text-sm);
+  font-weight: 600;
+  color: var(--cc-text);
+  background: var(--cc-bg-elevated);
+  border: 0;
+  border-radius: var(--cc-radius-full);
+  box-shadow:
+    inset 0 0 0 1px var(--cc-border),
+    var(--cc-shadow-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--cc-duration-fast) var(--cc-ease-out),
+    transform var(--cc-duration-fast) var(--cc-ease-out);
+}
+
+.cc-navbar__menu-button:hover {
+  background: var(--cc-bg-muted);
+}
+
+.cc-navbar__menu-button:active {
+  transform: scale(0.98);
+}
+
+.cc-navbar__menu-button:focus-visible {
+  border-radius: var(--cc-radius-full);
 }
 
 .cc-navbar__link {
-  padding: var(--cc-space-2) var(--cc-space-3);
+  display: inline-flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: var(--cc-space-2);
+  min-height: 36px;
+  padding: 0 var(--cc-space-4);
+  text-decoration: none;
   font-family: var(--cc-font-body);
   font-size: var(--cc-text-sm);
   font-weight: 500;
   color: var(--cc-text-secondary);
   background: transparent;
   border: none;
-  border-radius: var(--cc-radius-md);
+  border-radius: var(--cc-radius-full);
   cursor: pointer;
-  transition: color var(--cc-transition), background var(--cc-transition);
+  transition:
+    color var(--cc-duration-fast) var(--cc-ease-out),
+    background-color var(--cc-duration-base) var(--cc-ease-out);
 }
 
 .cc-navbar__link:hover {
   color: var(--cc-text);
   background: var(--cc-bg-muted);
+  text-decoration: none;
 }
 
-.cc-navbar__link--active {
-  color: var(--cc-primary-text);
-  background: var(--cc-primary-subtle);
+.cc-navbar__link:focus-visible {
+  outline-offset: -2px;
+  border-radius: var(--cc-radius-full);
 }
 
+.cc-navbar__link--active,
+.cc-navbar__link--active:hover {
+  color: var(--cc-bg-elevated);
+  background: var(--cc-text);
+  font-weight: 600;
+}
+
+.cc-navbar__key {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent);
+}
+.cc-navbar__key--frontdesk {
+  background: var(--cc-area-frontdesk);
+}
+.cc-navbar__key--clinical {
+  background: var(--cc-area-clinical);
+}
+.cc-navbar__key--labs {
+  background: var(--cc-area-labs);
+}
+.cc-navbar__key--billing {
+  background: var(--cc-area-billing);
+}
+.cc-navbar__key--messages {
+  background: var(--cc-area-messages);
+}
+
+/*
+ * The actions slot is app-owned. Controls written for the earlier dark band read the sign
+ * palette, so inside this slot the sign roles are remapped to the light bar: they stay legible
+ * while the apps move to the regular text and surface roles.
+ */
 .cc-navbar__actions {
+  --cc-sign: var(--cc-bg-elevated);
+  --cc-sign-raised: var(--cc-bg-muted);
+  --cc-sign-text: var(--cc-text);
+  --cc-sign-muted: var(--cc-text-secondary);
   display: flex;
   align-items: center;
   gap: var(--cc-space-3);
   flex-shrink: 0;
+  color: var(--cc-text);
 }
 
-/* Logo */
+/*
+ * Logo: the "Pulse C" mark on an evergreen tile, and the wordmark in sentence case. The tile and
+ * pulse are brand colours, not theme roles: they stay the same in the dark theme (no token holds
+ * them there, since --cc-primary lightens in the dark).
+ */
 .cc-logo {
+  --cc-logo-tile: #0e4d3c;
+  --cc-logo-c: #ffffff;
+  --cc-logo-pulse: #7fe0b4;
   display: flex;
   align-items: center;
-  gap: var(--cc-space-2);
-  color: var(--cc-primary-text);
+  gap: 0.625rem;
+  color: inherit;
 }
 
-.cc-logo svg {
-  width: 32px;
-  height: 32px;
+.cc-logo__mark {
+  display: block;
+  flex: none;
 }
 
-.cc-logo--sm svg {
-  width: 24px;
-  height: 24px;
+.cc-logo__tile {
+  fill: var(--cc-logo-tile);
+}
+
+.cc-logo__c,
+.cc-logo__pulse {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cc-logo__c {
+  stroke: var(--cc-logo-c);
+}
+
+.cc-logo__pulse {
+  stroke: var(--cc-logo-pulse);
+}
+
+/* On the dark ground the evergreen tile gets a hairline edge so it keeps its shape. */
+[data-theme='dark'] .cc-logo__tile {
+  stroke: rgba(255, 255, 255, 0.14);
+  stroke-width: 2;
 }
 
 .cc-logo__text {
-  font-size: var(--cc-text-lg);
-  font-weight: 700;
-  color: var(--cc-text);
+  font-family: var(--cc-font-display);
+  font-size: 1.1875rem;
+  font-weight: 650;
   letter-spacing: -0.02em;
+  color: inherit;
 }
 
 .cc-logo--sm .cc-logo__text {
   font-size: var(--cc-text-base);
 }
 
+.cc-logo--lg .cc-logo__text {
+  font-size: var(--cc-text-2xl);
+}
+
 /* Page Container */
 .cc-page {
-  max-width: 1400px;
+  max-width: 1440px;
   margin: 0 auto;
-  padding: var(--cc-space-6);
+  padding: var(--cc-space-8) var(--cc-space-6);
 }
 
 .cc-page__header {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
+  gap: var(--cc-space-4);
   margin-bottom: var(--cc-space-6);
 }
 
 .cc-page__title {
   margin: 0;
-  font-size: var(--cc-text-2xl);
-  font-weight: 700;
+  font-family: var(--cc-font-display);
+  font-size: 2.375rem;
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
   color: var(--cc-text);
 }
 
 .cc-page__actions {
   display: flex;
-  gap: var(--cc-space-3);
+  gap: var(--cc-space-2);
 }
 
 .cc-page__content {
   display: flex;
   flex-direction: column;
-  gap: var(--cc-space-4);
+  gap: var(--cc-space-6);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1100px) {
   .cc-navbar__inner {
-    padding: 0 var(--cc-space-4);
     gap: var(--cc-space-4);
   }
 
-  .cc-navbar__nav {
-    overflow-x: auto;
+  .cc-navbar__domain {
+    display: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .cc-navbar__inner {
+    position: relative;
+    height: 64px;
+    padding: 0 var(--cc-space-4);
+    gap: var(--cc-space-3);
   }
 
-  .cc-navbar__domain {
+  .cc-navbar__menu-button {
+    display: inline-flex;
+    margin-left: auto;
+  }
+
+  .cc-navbar__nav {
+    display: none;
+    position: absolute;
+    top: calc(100% - 4px);
+    left: var(--cc-space-3);
+    right: var(--cc-space-3);
+    padding: var(--cc-space-2);
+    background: var(--cc-bg-elevated);
+    border: 1px solid var(--cc-border);
+    border-radius: var(--cc-radius-xl);
+    box-shadow: var(--cc-shadow-lg);
+    transform-origin: top center;
+  }
+
+  .cc-navbar__nav--open {
+    display: block;
+    animation: cc-pop-in var(--cc-duration-base) var(--cc-ease-out) both;
+  }
+
+  .cc-navbar__list {
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    border-radius: 0;
+  }
+
+  .cc-navbar__link {
+    width: 100%;
+    min-height: 44px;
+    border-radius: var(--cc-radius-md);
+    font-size: var(--cc-text-base);
+  }
+
+  .cc-navbar__link:focus-visible {
+    border-radius: var(--cc-radius-md);
+  }
+
+  .cc-navbar__actions {
+    gap: var(--cc-space-2);
+  }
+}
+
+@media (max-width: 480px) {
+  .cc-navbar__inner {
+    padding: 0 var(--cc-space-3);
+    gap: var(--cc-space-2);
+  }
+
+  .cc-logo__text {
     display: none;
   }
 }

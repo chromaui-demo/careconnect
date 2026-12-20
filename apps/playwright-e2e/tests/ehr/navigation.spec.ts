@@ -5,20 +5,25 @@ import { expectTrackingBoardReady } from '../../support/pages';
 import { REQUIRES, skipUnlessServing } from '../../support/version';
 
 /**
- * Waits until the Claims page's three charts are drawn, so the snapshot shows
+ * Waits until the Claims page's two charts are drawn, so the snapshot shows
  * them finished. The chart library loads on its own after the page, and the
  * charts size themselves once laid out. With reduced motion on (see
- * playwright.config.ts) the data is drawn in the same pass as these labels.
+ * playwright.config.ts) the bars are drawn in the same pass as the axes. The
+ * drawn chart is hidden from assistive technology (each chart carries a data
+ * table for screen readers instead), so this waits on the chart library's own
+ * classes rather than on roles.
  */
 async function expectClaimsChartsDrawn(page: Page) {
-  // Payer mix: one legend entry per payer, besides the revenue chart's two.
-  await expect.poll(() => page.getByRole('img', { name: /legend icon$/ }).count()).toBeGreaterThan(2);
-  // Charges by payer and Revenue trend: their y-axes start at $0 and $0k.
-  // (Within main: Recharts keeps a hidden copy of the last label it measured.)
-  const main = page.getByRole('main');
-  await expect(main.getByText('$0', { exact: true })).toBeVisible();
-  await expect(main.getByText('$0k', { exact: true })).toBeVisible();
-  await expect(page.getByRole('img', { name: 'Charges legend icon' })).toBeVisible();
+  const chart = (title: string) =>
+    page.locator('section').filter({ has: page.getByRole('heading', { level: 2, name: title, exact: true }) });
+  const monthly = chart('Billed charges and payments received, by month');
+  const byPayer = chart('Billed charges by payer');
+  // Each y-axis starts at $0 once its chart is laid out.
+  for (const drawn of [monthly, byPayer]) {
+    await expect(drawn.locator('.recharts-cartesian-axis-tick-value', { hasText: /^\$0$/ })).toBeVisible();
+  }
+  // The monthly chart's legend names its three series.
+  await expect(monthly.locator('.recharts-legend-item')).toHaveCount(3);
 }
 
 // What each staff role can reach. Billing is role-gated
@@ -31,8 +36,8 @@ test.describe('billing user', () => {
 
   test('can work claims', async ({ page }) => {
     await page.goto('/billing/claims');
-    await expect(page.getByRole('heading', { name: 'Claims' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Create Claim' }).first()).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Claims' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Create claim' }).first()).toBeVisible();
     await expectClaimsChartsDrawn(page);
   });
 });
@@ -42,8 +47,8 @@ test.describe('manager', () => {
 
   test('can view claims but not create them', async ({ page }) => {
     await page.goto('/billing/claims');
-    await expect(page.getByRole('heading', { name: 'Claims' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Create Claim' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1, name: 'Claims' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Create claim' })).toHaveCount(0);
     await expectClaimsChartsDrawn(page);
   });
 
@@ -59,8 +64,9 @@ test.describe('clinical staff', () => {
 
   test('have no billing section', async ({ page }) => {
     await page.goto('/visits');
-    await expect(page.getByRole('button', { name: 'Tracking Board' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Billing', exact: true })).toHaveCount(0);
+    const nav = page.getByRole('navigation', { name: 'Main navigation' });
+    await expect(nav.getByRole('link', { name: /^Tracking board/ })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Billing', exact: true })).toHaveCount(0);
     await page.goto('/billing/claims');
     await expect(page).toHaveURL(/\/visits$/);
     await expectTrackingBoardReady(page);
@@ -75,13 +81,12 @@ test.describe('clinical staff', () => {
       await page.goto('/visits');
       await expectTrackingBoardReady(page);
       await expect(page.getByLabel('Location').getByRole('option', { name: 'Main Clinic' })).toBeAttached();
-      const providers = page.getByRole('combobox')
-        .filter({ has: page.getByRole('option', { name: 'All Providers', exact: true }) });
-      await expect(providers.getByRole('option', { name: 'Sarah Chen' })).toBeAttached();
+      const providers = page.getByRole('combobox', { name: 'Provider' });
+      await expect(providers.getByRole('option', { name: 'Dr. Maya Chen' })).toBeAttached();
 
-      await providers.selectOption('Sarah Chen');
-      await expect(page.getByRole('row', { name: /Dr\. Sarah Chen/ }).first()).toBeVisible();
-      await expect(page.getByRole('row', { name: /Dr\. Michael Torres/ })).toHaveCount(0);
+      await providers.selectOption('Dr. Maya Chen');
+      await expect(page.getByRole('row', { name: /Dr\. Maya Chen/ }).first()).toBeVisible();
+      await expect(page.getByRole('row', { name: /Dr\. Samuel Okafor/ })).toHaveCount(0);
     });
   });
 });

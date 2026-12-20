@@ -1,3 +1,7 @@
+/*
+ * Toast: a small ink surface that slides up into the bottom-right corner. A round tile in the
+ * status colour carries the pictogram; the message is light on ink in both themes.
+ */
 .cc-toast-stack {
   position: fixed;
   bottom: var(--cc-space-6);
@@ -5,25 +9,111 @@
   z-index: 1100;
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
   gap: var(--cc-space-2);
-  max-width: 360px;
+  width: min(380px, calc(100vw - 2 * var(--cc-space-4)));
 }
 
 .cc-toast {
-  padding: var(--cc-space-3) var(--cc-space-4);
-  border-radius: var(--cc-radius-md);
+  --cc-toast-tone: var(--cc-info);
+  display: flex;
+  align-items: center;
+  gap: var(--cc-space-3);
+  width: 100%;
+  min-height: 3.25rem;
+  padding: var(--cc-space-2) var(--cc-space-2) var(--cc-space-2) var(--cc-space-3);
+  border-radius: var(--cc-radius-lg);
+  background: var(--cc-sign);
+  color: var(--cc-sign-text);
   font-size: var(--cc-text-sm);
   font-weight: 500;
+  line-height: 1.4;
   box-shadow: var(--cc-shadow-lg);
-  animation: cc-toast-in 0.2s ease;
+  animation: cc-toast-in var(--cc-duration-slow) var(--cc-ease-out) both;
 }
 
-.cc-toast--info { background: var(--cc-text); color: var(--cc-text-inverse); }
-.cc-toast--success { background: var(--cc-success); color: white; }
-.cc-toast--warning { background: var(--cc-warning); color: var(--cc-text); }
-.cc-toast--error { background: var(--cc-error); color: white; }
+.cc-toast--success {
+  --cc-toast-tone: var(--cc-success);
+}
+.cc-toast--warning {
+  --cc-toast-tone: var(--cc-warning);
+}
+.cc-toast--error {
+  --cc-toast-tone: var(--cc-accent-light);
+}
+
+.cc-toast__plate {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--cc-toast-tone) 28%, var(--cc-sign));
+  color: color-mix(in srgb, var(--cc-toast-tone) 45%, white);
+}
+
+.cc-toast__message {
+  flex: 1;
+  min-width: 0;
+}
+
+.cc-toast__dismiss {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--cc-sign-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--cc-duration-fast) var(--cc-ease-out),
+    color var(--cc-duration-fast) var(--cc-ease-out);
+}
+
+.cc-toast__dismiss:hover {
+  background: var(--cc-sign-raised);
+  color: var(--cc-sign-text);
+}
+
+.cc-toast__dismiss:focus-visible {
+  outline: 2px solid var(--cc-sign-text);
+  outline-offset: -2px;
+  border-radius: 50%;
+}
 
 @keyframes cc-toast-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .cc-toast-stack {
+    right: var(--cc-space-4);
+    bottom: var(--cc-space-4);
+  }
+}
+
+/* The ink is the darkest surface in the dark theme, so the toast steps up a level and takes a hairline. */
+[data-theme='dark'] .cc-toast {
+  background: var(--cc-sign-raised);
+  box-shadow:
+    inset 0 0 0 1px var(--cc-border-strong),
+    var(--cc-shadow-lg);
+}
+[data-theme='dark'] .cc-toast__plate {
+  background: color-mix(in srgb, var(--cc-toast-tone) 28%, var(--cc-sign-raised));
+}
+[data-theme='dark'] .cc-toast__dismiss:hover {
+  background: var(--cc-bg-elevated);
 }

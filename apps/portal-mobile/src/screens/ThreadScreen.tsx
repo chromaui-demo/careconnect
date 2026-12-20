@@ -1,7 +1,18 @@
 import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import type { MessageThreadDetail } from '@careconnect/api-client';
-import { Alert, Button, LoadingState, MessageBubble, Screen, Text, TextField, space } from '@careconnect/design-system-native';
+import {
+  Alert,
+  Avatar,
+  Button,
+  LoadingState,
+  MessageBubble,
+  Screen,
+  Text,
+  TextField,
+  space,
+} from '@careconnect/design-system-native';
 import { formatShortDateTime } from '../lib/format';
+import { clinicianPhoto } from '../lib/photos';
 
 export interface ThreadScreenProps {
   thread: MessageThreadDetail | null;
@@ -16,18 +27,38 @@ export interface ThreadScreenProps {
 export function ThreadScreen({ thread, reply, onReplyChange, onSend, sending, notice }: ThreadScreenProps) {
   if (!thread) return <LoadingState label="Loading conversation…" />;
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={96}>
+    <KeyboardAvoidingView
+      style={styles.flex}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      keyboardVerticalOffset={96}
+    >
       <Screen
         edges={['left', 'right']}
         footer={
           <View style={styles.composer}>
             {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
-            <TextField label="Reply" multiline value={reply} onChangeText={onReplyChange} placeholder={`Message ${thread.providerName}`} />
-            <Button fullWidth loading={sending} disabled={sending || !reply.trim()} onPress={onSend}>Send reply</Button>
+            <TextField
+              label="Reply"
+              multiline
+              value={reply}
+              onChangeText={onReplyChange}
+              placeholder={`Message ${thread.providerName}`}
+            />
+            <Button fullWidth loading={sending} disabled={sending || !reply.trim()} onPress={onSend}>
+              Send reply
+            </Button>
           </View>
         }
       >
-        <Text variant="caption" tone="secondary">With {thread.providerName}</Text>
+        <View style={styles.header}>
+          <Avatar name={thread.providerName} image={clinicianPhoto(thread.providerName)} size="lg" />
+          <View style={styles.headerText}>
+            <Text variant="title">{thread.subject}</Text>
+            <Text variant="caption" tone="secondary">
+              With {thread.providerName}
+            </Text>
+          </View>
+        </View>
         <View style={styles.messages}>
           {thread.messages.map((m) => (
             <MessageBubble
@@ -46,6 +77,8 @@ export function ThreadScreen({ thread, reply, onReplyChange, onSend, sending, no
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  messages: { gap: space[3] },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  headerText: { flex: 1, gap: 2 },
+  messages: { gap: space[4] },
   composer: { flex: 1, gap: space[2], paddingBottom: space[3] },
 });

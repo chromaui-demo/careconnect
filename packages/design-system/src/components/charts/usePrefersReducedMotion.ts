@@ -9,7 +9,18 @@ function subscribe(onChange: () => void) {
   return () => media.removeEventListener('change', onChange);
 }
 
+/**
+ * Chromatic captures a single frame. Recharts and ECharts animate in JavaScript, which Chromatic
+ * cannot pause the way it pauses CSS animations, so a snapshot could land mid-draw. Inside
+ * Chromatic (its user agent, or `?chromatic=true` for local checks) charts draw their final state.
+ */
+function isVisualTest() {
+  if (typeof window === 'undefined') return false;
+  return /Chromatic/.test(window.navigator.userAgent) || /[?&]chromatic=true/.test(window.location.search);
+}
+
 function getSnapshot() {
+  if (isVisualTest()) return true;
   return typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(QUERY).matches;
 }
 

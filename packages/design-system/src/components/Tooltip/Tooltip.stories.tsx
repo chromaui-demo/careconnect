@@ -3,14 +3,28 @@ import { Tooltip } from './Tooltip';
 import { Badge } from '../Badge';
 import { figmaDesign } from '../../figma/links';
 
-const meta: Meta<typeof Tooltip> = { title: 'Components/Tooltip', parameters: { design: figmaDesign('Components/Tooltip') }, component: Tooltip, tags: ['autodocs'] };
+const meta: Meta<typeof Tooltip> = {
+  title: 'Components/Tooltip',
+  parameters: { design: figmaDesign('Components/Tooltip') },
+  component: Tooltip,
+  tags: ['autodocs'],
+  decorators: [
+    (Story) => (
+      <div style={{ padding: '56px 0 8px 120px' }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
 export default meta;
 type Story = StoryObj<typeof Tooltip>;
 
 export const StatusHint: Story = {
   render: () => (
     <Tooltip content="Patient arrived and vitals collected">
-      <Badge variant="in-office" dot>In Office</Badge>
+      <Badge variant="in-office" dot>
+        In office
+      </Badge>
     </Tooltip>
   ),
 };
@@ -18,7 +32,9 @@ export const StatusHint: Story = {
 export const Hover: Story = {
   render: () => (
     <Tooltip content="Patient arrived and vitals collected">
-      <Badge variant="in-office" dot>In Office</Badge>
+      <Badge variant="in-office" dot>
+        In office
+      </Badge>
     </Tooltip>
   ),
   parameters: { pseudo: { hover: '.cc-tooltip' } },
@@ -27,7 +43,9 @@ export const Hover: Story = {
 export const Focus: Story = {
   render: () => (
     <Tooltip content="Patient arrived and vitals collected">
-      <Badge variant="in-office" dot>In Office</Badge>
+      <Badge variant="in-office" dot>
+        In office
+      </Badge>
     </Tooltip>
   ),
   parameters: { pseudo: { focusWithin: '.cc-tooltip' } },

@@ -1,131 +1,67 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, type PortalMedication, type RefillRequest } from '@careconnect/api-client';
-import {
-  Badge,
-  Button,
-  Card,
-  CardContent,
-  EmptyState,
-  PageLoading,
-  StatCard,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@careconnect/design-system';
-import { PortalPage } from '../components/PortalPage';
-
-function medStatusBadge(status: string): 'success' | 'warning' | 'default' {
-  if (status === 'active' || status === 'filled') return 'success';
-  if (status === 'pending') return 'warning';
-  return 'default';
-}
+import { PageContainer, useToast } from '@careconnect/design-system';
+import { LoadError } from '../components/LoadError';
+import { MedicationsOverview } from '../components/MedicationsOverview';
+import { errorMessage } from '../lib/errors';
 
 export function MedicationsPage() {
   const navigate = useNavigate();
+  const { push: toast } = useToast();
   const [meds, setMeds] = useState<PortalMedication[]>([]);
   const [refills, setRefills] = useState<RefillRequest[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setError(null);
+    setLoading(true);
     Promise.all([api.portal.getMedications(), api.portal.getRefillRequests()])
       .then(([m, r]) => {
         setMeds(m);
         setRefills(r);
       })
-      .catch((e) => setError(e instanceof Error ? e.message : 'Failed to load medications'))
+      .catch((e) => setError(errorMessage(e)))
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <PageLoading label="Loading medications…" />;
+  useEffect(load, [load]);
 
-  const pendingRefills = refills.filter((r) => r.status === 'pending').length;
+  // Sends the request for the current supply to the same pharmacy, then shows where it stands.
+  const requestRefill = async (m: PortalMedication) => {
+    try {
+      await api.portal.requestRefill({
+        medication: m.medication,
+        dosage: m.dosage,
+        pharmacy: m.pharmacy,
+        ...(m.source === 'erx' ? { erxOrderId: m.id } : {}),
+      });
+      setRefills(await api.portal.getRefillRequests());
+      toast(`Refill requested for ${m.medication}`, 'success');
+    } catch (e) {
+      toast(errorMessage(e, 'Your refill request wasn’t sent. Try again.'), 'error');
+      throw e;
+    }
+  };
 
   return (
-    <PortalPage
-      title="My Medications"
-      subtitle="Active prescriptions and refill requests"
-      actions={
-        <Button variant="primary" onClick={() => navigate('/medications/refill')}>
-          Request Refill
-        </Button>
-      }
-    >
-      {error && (
-        <Card padding="md">
-          <CardContent><p style={{ margin: 0, color: 'var(--cc-danger)' }}>{error}</p></CardContent>
-        </Card>
-      )}
-      <div className="cc-grid-auto cc-grid-auto--3">
-        <StatCard label="Active medications" value={meds.length} />
-        <StatCard label="Pending refills" value={pendingRefills} />
-        <StatCard label="Pharmacies" value={new Set(meds.map((m) => m.pharmacy).filter(Boolean)).size} />
-      </div>
-      {meds.length === 0 ? (
-        <EmptyState
-          title="No medications on file"
-          description="Prescriptions from your visits will appear here."
-          action={<Button variant="primary" onClick={() => navigate('/book')}>Book a visit</Button>}
-        />
+    // The overview carries the page's headline, so there is no separate page header here.
+    <PageContainer as="div">
+      {error ? (
+        <div className="cc-stack cc-stack--lg">
+          <h1 className="portal-sr-only">Medications</h1>
+          <LoadError what="your medications" message={error} onRetry={load} />
+        </div>
       ) : (
-        <Card padding="none">
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableHeader>Medication</TableHeader>
-                <TableHeader>Dosage</TableHeader>
-                <TableHeader>Pharmacy</TableHeader>
-                <TableHeader>Status</TableHeader>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {meds.map((m) => (
-                <TableRow key={m.id}>
-                  <TableCell>{m.medication}</TableCell>
-                  <TableCell>{m.dosage}</TableCell>
-                  <TableCell>{m.pharmacy ?? '—'}</TableCell>
-                  <TableCell>
-                    <Badge variant={medStatusBadge(m.status)}>{m.status}</Badge>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
+        <MedicationsOverview
+          medications={meds}
+          refills={refills}
+          loading={loading}
+          onRequestRefill={requestRefill}
+          onRefillForm={(m) => navigate(`/medications/refill?medication=${encodeURIComponent(m.medication)}`)}
+        />
       )}
-      {refills.length > 0 && (
-        <>
-          <h2 style={{ fontSize: 'var(--cc-text-lg)', marginTop: 'var(--cc-space-6)' }}>Refill history</h2>
-          <Card padding="none">
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <TableHeader>Medication</TableHeader>
-                  <TableHeader>Requested</TableHeader>
-                  <TableHeader>Status</TableHeader>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {refills.map((r) => (
-                  <TableRow key={r.id}>
-                    <TableCell>{r.medication}</TableCell>
-                    <TableCell>{new Date(r.requestedAt).toLocaleDateString()}</TableCell>
-                    <TableCell>
-                      <Badge variant={r.status === 'pending' ? 'warning' : r.status === 'approved' ? 'success' : 'error'}>
-                        {r.status}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Card>
-        </>
-      )}
-    </PortalPage>
+    </PageContainer>
   );
 }

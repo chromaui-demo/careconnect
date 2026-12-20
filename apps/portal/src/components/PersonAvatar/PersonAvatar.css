@@ -1,0 +1,49 @@
+.portal-avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  overflow: hidden;
+  font-size: var(--cc-text-sm);
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  color: var(--cc-area-messages-ink);
+  background: var(--cc-area-messages);
+  border-radius: var(--cc-radius-full);
+}
+
+.portal-avatar--sm {
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: var(--cc-text-xs);
+}
+
+.portal-avatar--lg {
+  width: 3rem;
+  height: 3rem;
+  font-size: var(--cc-text-base);
+}
+
+.portal-avatar--xl {
+  width: 3.5rem;
+  height: 3.5rem;
+  font-size: var(--cc-text-lg);
+}
+
+.portal-avatar--frontdesk {
+  color: var(--cc-area-frontdesk-ink);
+  background: var(--cc-area-frontdesk);
+}
+
+.portal-avatar--clinical {
+  color: var(--cc-area-clinical-ink);
+  background: var(--cc-area-clinical);
+}
+
+.portal-avatar__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+}

@@ -1,67 +1,118 @@
+/*
+ * Table: rows inside a white rounded panel. A light sentence-case header (13px, secondary), 56px
+ * rows with hairline separators, a soft hover tint on clickable rows and a mint tint on selected
+ * ones. Cells wrap long text so trailing action cells stay put.
+ */
 .cc-table-wrapper {
+  position: relative;
   overflow-x: auto;
-  border: 1px solid var(--cc-border);
+  padding: var(--cc-space-1) var(--cc-space-2);
+  border: 1px solid color-mix(in srgb, var(--cc-border) 70%, transparent);
   border-radius: var(--cc-radius-lg);
   background: var(--cc-bg-elevated);
+  box-shadow: var(--cc-shadow-sm);
 }
 
 .cc-table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: var(--cc-text-sm);
 }
 
-.cc-table__head {
-  background: var(--cc-bg-muted);
-}
-
 .cc-table__header {
-  padding: var(--cc-space-3) var(--cc-space-4);
+  height: 2.5rem;
+  padding: 0 var(--cc-space-4);
   text-align: left;
-  font-weight: 600;
+  vertical-align: middle;
+  font-family: var(--cc-font-body);
+  font-weight: 500;
+  font-size: 0.8125rem;
   color: var(--cc-text-secondary);
-  font-size: var(--cc-text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  background: var(--cc-bg-elevated);
   border-bottom: 1px solid var(--cc-border);
+  white-space: nowrap;
 }
 
 .cc-table__row {
-  border-bottom: 1px solid var(--cc-border);
+  transition: background-color var(--cc-duration-fast) var(--cc-ease-out);
 }
 
-.cc-table__row:last-child {
-  border-bottom: none;
+.cc-table__row:not(:last-child) > .cc-table__cell {
+  border-bottom: 1px solid var(--cc-border);
 }
 
 .cc-table__row--clickable {
   cursor: pointer;
-  transition: background var(--cc-transition);
 }
 
 .cc-table__row--clickable:hover {
-  background: var(--cc-primary-subtle);
+  background: color-mix(in srgb, var(--cc-bg-muted) 60%, var(--cc-bg-elevated));
+}
+
+.cc-table__row[aria-selected='true'] {
+  background: var(--cc-area-frontdesk-subtle);
 }
 
 .cc-table__cell {
-  padding: var(--cc-space-3) var(--cc-space-4);
+  height: 3.5rem;
+  padding: var(--cc-space-2) var(--cc-space-4);
   color: var(--cc-text);
+  line-height: 1.35;
   vertical-align: middle;
+  overflow-wrap: break-word;
 }
 
+.cc-table__cell:has(> .cc-button, > button, > a.cc-button) {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+/* Empty state: a soft tile, a sentence-case line that names what is missing, and what to do. */
 .cc-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   padding: var(--cc-space-12) var(--cc-space-6);
   text-align: center;
 }
 
+.cc-empty-state__plate {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: var(--cc-space-4);
+  border-radius: var(--cc-radius-lg);
+  background: var(--cc-area-frontdesk-subtle);
+  color: var(--cc-area-frontdesk-ink);
+}
+
 .cc-empty-state__title {
-  margin: 0 0 var(--cc-space-2);
+  margin: 0 0 var(--cc-space-1);
+  font-family: var(--cc-font-display);
   font-size: var(--cc-text-lg);
   font-weight: 600;
+  letter-spacing: -0.015em;
   color: var(--cc-text);
 }
 
 .cc-empty-state__description {
-  margin: 0 0 var(--cc-space-4);
-  color: var(--cc-text-muted);
+  max-width: 48ch;
+  margin: 0 0 var(--cc-space-5);
+  font-size: var(--cc-text-sm);
+  line-height: 1.5;
+  color: var(--cc-text-secondary);
+}
+
+.cc-table-wrapper:focus-visible {
+  outline: 2px solid var(--cc-primary-text);
+  outline-offset: 2px;
+}
+
+/* Times and counts in a column: tabular figures at a touch more weight. */
+.cc-table__cell--figure {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }

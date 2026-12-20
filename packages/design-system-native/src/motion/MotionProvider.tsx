@@ -6,9 +6,7 @@ const MotionContext = createContext<boolean | undefined>(undefined);
 export interface MotionProviderProps {
   /**
    * Force animations off (`false`) or on (`true`). Leave unset to follow the
-   * OS "Reduce Motion" setting. Storybook sets `false` for Chromatic captures,
-   * so animated components render one deterministic frame instead of
-   * whatever frame the capture happens to land on.
+   * OS "Reduce Motion" setting.
    */
   animate?: boolean;
   children: ReactNode;

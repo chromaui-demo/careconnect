@@ -1,4 +1,5 @@
 .cc-checkbox {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: var(--cc-space-3);
@@ -13,37 +14,90 @@
 }
 
 .cc-checkbox__box {
+  position: relative;
   flex-shrink: 0;
-  width: 18px;
-  height: 18px;
-  margin-top: 2px;
-  border: 2px solid var(--cc-border-strong);
-  border-radius: var(--cc-radius-sm);
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border: 1px solid var(--cc-border-strong);
+  border-radius: 6px;
   background: var(--cc-bg-elevated);
-  transition: var(--cc-transition);
+  transition:
+    background-color var(--cc-duration-fast) var(--cc-ease-out),
+    border-color var(--cc-duration-fast) var(--cc-ease-out),
+    transform var(--cc-duration-fast) var(--cc-ease-out);
+}
+
+.cc-checkbox:active .cc-checkbox__box {
+  transform: scale(0.92);
+}
+
+/* Check mark: two 2px strokes drawn with borders, so it follows the theme's ink. */
+.cc-checkbox__box::after {
+  content: '';
+  position: absolute;
+  left: 5.5px;
+  top: 1.5px;
+  width: 6px;
+  height: 11px;
+  border-right: 2px solid var(--cc-text-inverse);
+  border-bottom: 2px solid var(--cc-text-inverse);
+  transform: rotate(45deg) scale(0.4);
+  opacity: 0;
+  transition:
+    transform var(--cc-duration-fast) var(--cc-ease-out),
+    opacity var(--cc-duration-fast) var(--cc-ease-out);
+}
+
+.cc-checkbox:hover .cc-checkbox__box {
+  border-color: var(--cc-text);
 }
 
 .cc-checkbox__input:checked + .cc-checkbox__box {
   background: var(--cc-primary);
   border-color: var(--cc-primary);
-  box-shadow: inset 0 0 0 2px var(--cc-bg-elevated);
+}
+
+.cc-checkbox__input:checked + .cc-checkbox__box::after {
+  opacity: 1;
+  transform: rotate(45deg) scale(1);
 }
 
 .cc-checkbox__input:focus-visible + .cc-checkbox__box {
-  outline: 2px solid var(--cc-primary-light);
+  outline: 2px solid var(--cc-primary-text);
   outline-offset: 2px;
+}
+
+.cc-checkbox:has(.cc-checkbox__input:disabled) {
+  cursor: not-allowed;
+}
+
+.cc-checkbox__input:disabled + .cc-checkbox__box {
+  background: var(--cc-bg-muted);
+  border-color: var(--cc-border);
+}
+
+.cc-checkbox__input:disabled:checked + .cc-checkbox__box {
+  background: var(--cc-text-muted);
+  border-color: var(--cc-text-muted);
+}
+
+.cc-checkbox__input:disabled ~ .cc-checkbox__content .cc-checkbox__label {
+  color: var(--cc-text-muted);
 }
 
 .cc-checkbox__label {
   display: block;
-  font-size: var(--cc-text-sm);
+  font-size: var(--cc-text-base);
   font-weight: 500;
+  line-height: 1.4;
   color: var(--cc-text);
 }
 
 .cc-checkbox__description {
   display: block;
   margin-top: 2px;
-  font-size: var(--cc-text-xs);
-  color: var(--cc-text-muted);
+  font-size: var(--cc-text-sm);
+  line-height: 1.4;
+  color: var(--cc-text-secondary);
 }

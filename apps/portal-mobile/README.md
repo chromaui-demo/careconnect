@@ -9,7 +9,7 @@ Release unit `portal-mobile`, owned by the Portal frontend team. It is not deplo
 | Area | Screens |
 |---|---|
 | Sign-in | Patient login (staff accounts are rejected, as on the web portal); the session token is kept in the iOS Keychain / Android Keystore via `expo-secure-store` |
-| Home | Next visit, quick actions, unread-message count |
+| Home | A timeline of what needs attention: the next visit (check-in, directions, intake paperwork), unread messages, new lab results, medication refills and the balance due, with pull to refresh |
 | Visits | List with stats, pull to refresh · detail with paperwork status, check-in, cancel |
 | Messages | Inbox · thread with reply |
 | Booking | Visit details → choose a time → your information → review → confirmed (a modal stack; the draft is discarded if you dismiss it) |
