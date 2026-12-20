@@ -116,8 +116,15 @@ jobs:
             const published = JSON.parse(process.env.PUBLISHED || "[]");
             const rows = RELEASE_UNITS
               .filter((u) => u.deployable)
-              .flatMap((u) => published.filter((p) => p.name === u.name).map((p) => ({ unit: u.unit, tag: `${p.name}@${p.version}` })));
-            console.log(JSON.stringify(rows));
+              .flatMap((u) => published.filter((p) => p.name === u.name).map((p) => ({ unit: u.unit, tag: `${p.name}@${p.version}`, with: "" })));
+            // A new API major breaks the frontends that ship with it, and one
+            // unit at a time can never pass the end-to-end gate. Deploy them
+            // as one batch, led by the API.
+            const api = rows.find((r) => r.unit === "api" && /@\d+\.0\.0$/.test(r.tag));
+            const batch = api && rows.length > 1
+              ? [{ ...api, with: rows.filter((r) => r !== api).map((r) => r.unit).join(" ") }]
+              : rows;
+            console.log(JSON.stringify(batch));
           ')
           echo "matrix=${matrix}" >> "$GITHUB_OUTPUT"
           echo "Deploying: ${matrix}"
@@ -142,6 +149,7 @@ jobs:
           -f unit="${{ matrix.unit }}"
           -f ref="${{ matrix.tag }}"
           -f environments="staging+production"
+          -f with-units="${{ matrix.with }}"
           -f origin-heads="$ORIGIN_HEADS"
         env:
           ORIGIN_HEADS: ${{ needs.release.outputs.origin-heads }}

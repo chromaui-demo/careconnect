@@ -28,6 +28,14 @@ on:
         description: 'End-to-end tests to run after deploying: full (the staging gate) or smoke'
         type: string
         required: true
+      with-units:
+        description: >-
+          Other units (space-separated) to build from the same commit and deploy
+          in this run, after the main unit and before verification. For a release
+          whose units only work together, such as a breaking API change and the
+          frontends that adopt it. A failed verification rolls all of them back.
+        type: string
+        default: ''
       staging-artifact-id:
         description: Immutable Actions artifact ID emitted by staging
         type: string
@@ -86,6 +94,9 @@ on:
       deployed:
         description: Whether SSH deployment succeeded
         value: ${{ jobs.deploy.outputs.deployed }}
+      deployed-with-units:
+        description: The with-units that were deployed, in order
+        value: ${{ jobs.deploy.outputs.deployed-with-units }}
       verification-runner:
         description: Runner pool used for verification
         value: ${{ jobs.test.outputs.runner-label }}
@@ -107,8 +118,9 @@ jobs:
     # that LAN (deploy/setup-runner.sh). This workflow is only ever started
     # by workflow_dispatch — never by pull_request — so forks cannot reach it.
     runs-on: [self-hosted, careconnect-lan]
-    # The LAN runner also handles rollbacks and fallback packaging.
-    timeout-minutes: 20
+    # The LAN runner also handles rollbacks and fallback packaging, and builds
+    # every with-unit, so a batch gets longer.
+    timeout-minutes: ${{ inputs.with-units != '' && 45 || 20 }}
     # Protection rules on the environment (branch/tag restrictions, and any
     # reviewers or wait timer) still apply. The production approval itself is
     # the staging end-to-end gate in deploy.yml, so production needs no
@@ -125,6 +137,7 @@ jobs:
       artifact-sha256: ${{ steps.package.outputs.sha256 || steps.downloaded.outputs.sha256 }}
       build-profile: ${{ steps.profile.outputs.digest }}
       deployed: ${{ steps.deploy.outcome }}
+      deployed-with-units: ${{ steps.with-units.outputs.deployed }}
       attempt: ${{ github.run_attempt }}
       environment-url: ${{ inputs.unit == 'portal' && vars.PORTAL_URL || vars.EHR_URL }}
     env:
@@ -140,6 +153,19 @@ jobs:
             echo "::error::Environment '${{ inputs.environment }}' is missing the DEPLOY_CONFIG and/or DEPLOY_SSH_KEY secret — see docs/RELEASE.md § One-time setup."
             exit 1
           fi
+
+      - name: Check with-units
+        if: inputs.with-units != ''
+        env:
+          UNIT: ${{ inputs.unit }}
+          WITH_UNITS: ${{ inputs.with-units }}
+        run: |
+          seen=" $UNIT "
+          for u in $WITH_UNITS; do
+            case "$u" in api|ehr|portal) ;; *) echo "::error::with-units: unknown unit '$u' (expected api, ehr or portal)"; exit 1 ;; esac
+            if [[ "$seen" == *" $u "* ]]; then echo "::error::with-units: '$u' is listed twice or is the main unit"; exit 1; fi
+            seen+="$u "
+          done
 
       - uses: actions/checkout@v7
         with:
@@ -271,6 +297,29 @@ jobs:
         env:
           DEPLOY_ARTIFACT: ${{ steps.package.outputs.artifact || steps.downloaded.outputs.artifact }}
         run: bash deploy/remote-deploy.sh --config "$DEPLOY_CONFIG_FILE" "$DEPLOY_ARTIFACT"
+
+      # Built on this runner from the commit checked out above, so every unit
+      # in the batch comes from the same source. Each one is recorded as it
+      # lands, so a failure part-way rolls back exactly what was deployed.
+      - name: Deploy ${{ inputs.with-units }} to ${{ inputs.environment }}
+        id: with-units
+        if: inputs.with-units != ''
+        env:
+          WITH_UNITS: ${{ inputs.with-units }}
+        run: |
+          set -euo pipefail
+          deployed=""
+          for unit in $WITH_UNITS; do
+            artifact=$(bash deploy/package-artifact.sh --unit "$unit" --config "$DEPLOY_CONFIG_FILE" --out artifacts/with-units | tail -n 1)
+            echo "Built $artifact (SHA-256 $(sha256sum -- "$artifact" | cut -d ' ' -f 1))"
+            export SKIP_INSTALL=true
+            if ! bash deploy/remote-deploy.sh --config "$DEPLOY_CONFIG_FILE" "$artifact"; then
+              echo "deployed=$deployed" >> "$GITHUB_OUTPUT"
+              exit 1
+            fi
+            deployed="${deployed:+$deployed }$unit"
+            echo "deployed=$deployed" >> "$GITHUB_OUTPUT"
+          done
 
       - name: Remove config and key
         if: always()
@@ -456,7 +505,9 @@ jobs:
   rollback:
     name: Roll back ${{ inputs.environment }}
     needs: [deploy, test]
-    if: ${{ !cancelled() && needs.deploy.result == 'success' && needs.test.result == 'failure' && needs.deploy.outputs.attempt == github.run_attempt }}
+    # Also when a with-unit failed to deploy after the main unit landed, so a
+    # batch never stays half-deployed.
+    if: ${{ !cancelled() && needs.deploy.outputs.deployed == 'success' && needs.deploy.outputs.attempt == github.run_attempt && (needs.test.result == 'failure' || (needs.deploy.result == 'failure' && inputs.with-units != '')) }}
     runs-on: [self-hosted, careconnect-lan]
     timeout-minutes: 10
     environment:
@@ -471,6 +522,7 @@ jobs:
       - name: Roll back the release that failed verification
         env:
           UNIT: ${{ inputs.unit }}
+          DEPLOYED_WITH_UNITS: ${{ needs.deploy.outputs.deployed-with-units }}
           DEPLOY_CONFIG: ${{ secrets.DEPLOY_CONFIG }}
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
@@ -485,4 +537,9 @@ jobs:
             mkdir -p ~/.ssh
             printf '%s\n' "$DEPLOY_KNOWN_HOSTS" >> ~/.ssh/known_hosts
           fi
-          bash deploy/remote-rollback.sh --config "$config" "$UNIT"
+          # Newest first: the with-units, in reverse, then the main unit.
+          status=0
+          for unit in $(printf '%s\n' $DEPLOYED_WITH_UNITS | tac) "$UNIT"; do
+            bash deploy/remote-rollback.sh --config "$config" "$unit" || status=1
+          done
+          exit "$status"
