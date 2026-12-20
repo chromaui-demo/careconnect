@@ -26,6 +26,7 @@ const ALL = [
   '0006-realistic-demo-data',
   '0007-erx-days-supply',
   '0008-lab-reference-ranges',
+  '0009-alice-portal-story',
 ];
 
 test('MIGRATIONS applies once, then is a no-op (all skipped) on the same DB', () => {

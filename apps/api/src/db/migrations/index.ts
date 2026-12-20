@@ -6,6 +6,7 @@ import { migration0004BillingLabsWorkflow } from './0004-billing-labs-workflow.j
 import { migration0006RealisticDemoData } from './0006-realistic-demo-data.js';
 import { migration0007ErxDaysSupply } from './0007-erx-days-supply.js';
 import { migration0008LabReferenceRanges } from './0008-lab-reference-ranges.js';
+import { migration0009AlicePortalStory } from './0009-alice-portal-story.js';
 
 export const MIGRATIONS: Migration[] = [
   migration0001ParitySchema,
@@ -15,4 +16,5 @@ export const MIGRATIONS: Migration[] = [
   migration0006RealisticDemoData,
   migration0007ErxDaysSupply,
   migration0008LabReferenceRanges,
+  migration0009AlicePortalStory,
 ];
