@@ -114,6 +114,8 @@ CareConnect's Chromatic projects, in the `chromaui-demo` account:
 | Project | Chromatic name | Project id | What it holds | Config file |
 |---------|----------------|------------|---------------|-------------|
 | Storybook | CareConnect | `Project:6ace78da52f27f1047872614` | Design-system stories, every PR | [`chromatic.config.json`](../chromatic.config.json) (root), [`packages/design-system/chromatic.config.json`](../packages/design-system/chromatic.config.json) |
+| EHR Storybook | CareConnect - EHR | `Project:6b29b23f7c9c2166f59baef0` | Components the EHR owns (PatientBanner, VitalSigns, Tracking Board…), every PR | [`apps/ehr/chromatic.config.json`](../apps/ehr/chromatic.config.json) |
+| Portal Storybook | CareConnect - Portal | `Project:6b29b2428f119a568ba86488` | Components and patterns the Portal owns (AppointmentSummaryCard, booking, home), every PR | [`apps/portal/chromatic.config.json`](../apps/portal/chromatic.config.json) |
 | Vitest | CareConnect – Vitest | `Project:6ace796ff69f4e53f549f9a7` | `*.visual.test.tsx` flows, every PR | — |
 | Playwright | CareConnect – Playwright | `Project:6ace799e8cf6797ac2227d7a` | End-to-end pages from each staging deploy; production waits for its review | [`apps/playwright-e2e/chromatic.config.json`](../apps/playwright-e2e/chromatic.config.json) |
 | React Native | CareConnect – React Native | `Project:6ad7dc1db39ff3aae61c4142` | `portal-mobile` Storybook, Android build | — |
