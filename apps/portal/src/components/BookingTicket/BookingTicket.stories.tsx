@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { BookingTicket } from './BookingTicket';
 import { STORY_NOW, STORY_TIME_ZONE } from '../../fixtures/stories';
+import { freezeClockInChromatic } from '../../fixtures/liveClock';
 
 const meta = {
   title: 'Components/BookingTicket',
@@ -35,11 +36,12 @@ export const LongDetails: Story = {
 };
 
 /**
- * Real clock: booked for tomorrow at the time the story loads, with no fixed `now`. The date,
- * time and countdown change from day to day, which is what Chromatic will flag. Pin `now` and
- * `scheduledTime` (as the other stories do) to freeze it.
+ * Real clock: booked for tomorrow at the time the story loads, with no fixed `now`, so the date,
+ * time and countdown move from day to day. In Chromatic, `freezeClockInChromatic` pins `Date` to
+ * STORY_NOW so the snapshot stays the same from build to build; everywhere else the clock is live.
  */
 export const LiveClock: Story = {
   args: { now: undefined, timeZone: undefined },
+  beforeEach: freezeClockInChromatic,
   render: (args) => <BookingTicket {...args} scheduledTime={new Date(Date.now() + 26 * 3_600_000).toISOString()} />,
 };

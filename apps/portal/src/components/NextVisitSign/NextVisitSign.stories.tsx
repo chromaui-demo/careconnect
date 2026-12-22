@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn } from 'storybook/test';
 import { NextVisitSign } from './NextVisitSign';
+import { freezeClockInChromatic } from '../../fixtures/liveClock';
 import {
   STORY_NOW,
   STORY_NOW_VISIT_DAY,
@@ -82,13 +83,14 @@ export const LongDetails: Story = {
 };
 
 /**
- * Uses the real clock: no `now`, and a visit three hours from whenever the story loads. The
- * countdown re-reads the time every 30 seconds, so this snapshot changes on every Chromatic build.
- * It is here to show how Chromatic flags time-dependent UI; freeze it the way the other stories
- * do, by passing a fixed `now` (or mocking Date in a decorator).
+ * Uses the real clock: no `now`, and a visit three hours from whenever the story loads, with a
+ * countdown that re-reads the time every 30 seconds. In Chromatic, `freezeClockInChromatic` pins
+ * `Date` to STORY_NOW so the snapshot stays the same from build to build; everywhere else the
+ * clock is live.
  */
 export const LiveClock: Story = {
   args: { now: undefined, timeZone: undefined },
+  beforeEach: freezeClockInChromatic,
   render: (args) => {
     const start = new Date(Date.now() + (3 * 60 + 20) * 60_000);
     return (
