@@ -13,6 +13,7 @@ import {
   wellnessVisit,
 } from '../fixtures/stories';
 import { settled } from '../stories/play-utils';
+import { freezeClockInChromatic } from '../fixtures/liveClock';
 
 /**
  * The signed-in home page inside the real portal shell, with fixed data and a fixed clock.
@@ -189,13 +190,13 @@ export const VideoVisitToday: Story = {
 
 /**
  * Real clock, on purpose: no `now` or `timeZone`, and the visit, result and refill are placed
- * relative to the moment the story renders. The countdown chip, the "Today" line's date and the
- * timeline's day labels follow the capture time, so Chromatic reports a change whenever they move.
- * This story shows how Chromatic flags time-dependent UI. Freeze it the way every other story here
- * does: pass a fixed `now` and `timeZone` (or mock Date in a decorator).
+ * relative to the moment the story renders, so the countdown chip, the "Today" line's date and the
+ * timeline's day labels follow the clock. In Chromatic, `freezeClockInChromatic` pins `Date` to
+ * STORY_NOW so the snapshot stays the same from build to build; everywhere else the clock is live.
  */
 export const LiveClock: Story = {
   args: { now: undefined, timeZone: undefined },
+  beforeEach: freezeClockInChromatic,
   render: (args) => {
     const at = (hours: number) => new Date(Date.now() + hours * 3_600_000);
     const start = at(50);

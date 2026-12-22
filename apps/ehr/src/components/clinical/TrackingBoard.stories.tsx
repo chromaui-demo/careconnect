@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useMemo, useState } from 'react';
 import type { Appointment } from '@careconnect/api-client';
 import { Button } from '@careconnect/design-system';
+import { freezeClockInChromatic } from '../../shell/freezeClockInChromatic';
 import { PageHeaderBlock } from '../../shell/Page';
 import { AppointmentsFilterBarDemo } from '../AppointmentsFilterBar';
 import { useNow } from '../frontdesk/WaitTime';
@@ -114,13 +115,12 @@ export const LongPatientName: Story = {
 /**
  * The same board on the real clock: wait bars and figures tick every 30 seconds.
  *
- * This story exists to show how Chromatic treats time-dependent UI: the board is rebuilt around
- * the real time, so the clock-dependent text can differ between builds and Chromatic flags it.
- * The fix is the one FullBoard uses: pass a fixed `now` to every time-dependent component (or
- * freeze Date in a decorator) so snapshots are deterministic. To keep a live story out of
- * visual tests, set `parameters.chromatic.disableSnapshot`.
+ * In Storybook the board is rebuilt around the real time. In Chromatic, `freezeClockInChromatic`
+ * fixes `Date` at BOARD_NOW (mockdate, only when `isChromatic()`), so the clock-dependent text is
+ * the same on every build while the story still runs the live code path.
  */
 export const LiveClock: Story = {
+  beforeEach: freezeClockInChromatic(BOARD_NOW),
   render: function Render() {
     const now = useNow();
     const appointments = useMemo(() => shiftDay(boardAppointments, Date.now()), []);

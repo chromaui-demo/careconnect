@@ -109,6 +109,10 @@ const meta = {
   tags: ['!manifest'],
   parameters: {
     layout: 'fullscreen',
+    design: {
+      type: 'figma',
+      url: 'https://www.figma.com/design/p50bGlCweI9dWFjv9nirhq/CareConnect-Visit-planning-prototype?node-id=8-8',
+    },
   },
 } satisfies Meta;
 export default meta;

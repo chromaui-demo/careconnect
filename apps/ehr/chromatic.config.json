@@ -1,0 +1,10 @@
+{
+  "$schema": "https://www.chromatic.com/config-file.schema.json",
+  "projectId": "Project:6b29b23f7c9c2166f59baef0",
+  "onlyChanged": true,
+  "externals": [
+    "packages/design-system/package.json",
+    "packages/design-system/src/**",
+    "packages/design-tokens/**"
+  ]
+}

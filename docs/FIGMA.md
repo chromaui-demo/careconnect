@@ -69,9 +69,14 @@ radius variables copied from `tokens.css`. The card has desktop/phone and
 in-person/virtual variants. Every screen carries the patient portal's header
 and footer from `apps/portal/src/layout/PortalLayout.tsx` (the CareConnect
 logo, domain, navigation and signed-in patient), as the Storybook pattern does.
-It is a scoped prototype, not the complete design-system library. Its two
-node URLs are registered in `src/figma/links.json`; the library fallback stays
-empty so unrelated stories do not link to this prototype.
+It is a scoped prototype, not the complete design-system library. Since the
+redesign, AppointmentSummaryCard and Visit Planning live in the Portal's own
+Storybook (`npm run storybook:portal`), so their two node URLs are set as
+`parameters.design` in those story files rather than through
+`src/figma/links.json`. The Portal Storybook loads `@storybook/addon-designs`
+for its Design tab and publishes to the **CareConnect - Portal** Chromatic
+project. The library fallback stays empty so unrelated stories do not link to
+this prototype.
 
 The repository's Storybook Design addon is connected through those URLs.
 The following published-project connections still need to be configured after

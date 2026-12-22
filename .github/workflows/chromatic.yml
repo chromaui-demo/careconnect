@@ -149,3 +149,122 @@ jobs:
           traceChanged: true
           exitZeroOnChanges: true
           autoAcceptChanges: ${{ github.event_name == 'push' }}
+
+  # The EHR and Portal own their workflow components (PatientBanner,
+  # VitalSigns, AppointmentSummaryCard and others) and document them in their
+  # own Storybooks. Each publishes to its own Chromatic project, with the same
+  # rules as the design-system job above: unfiltered triggers, skipped builds
+  # that still report, TurboSnap, and auto-accept only on main.
+  #
+  # The apps import the design system from its built dist/, which git doesn't
+  # track, so TurboSnap can't trace a design-system source change to the
+  # stories that use it. The apps' chromatic.config.json lists those sources as
+  # externals instead: a change there recaptures every app story.
+  app-storybook:
+    name: App Storybook (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: ehr
+            token: CHROMATIC_EHR_PROJECT_TOKEN
+          - app: portal
+            token: CHROMATIC_PORTAL_PROJECT_TOKEN
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      CHROMATIC_PROJECT_TOKEN: ${{ secrets[matrix.token] }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # Chromatic uses git history to pick a baseline
+
+      - name: Documentation-only change?
+        id: docs
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: scripts/docs-only-change.sh
+
+      - name: Version-only release with no web rendering changes?
+        id: release
+        env:
+          EVENT: ${{ github.event_name }}
+          HEAD_BRANCH: ${{ github.head_ref || github.ref_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node scripts/web-version-only-release.mjs
+
+      - uses: actions/setup-node@v7
+        if: steps.docs.outputs.docs_only != 'true' && steps.release.outputs.version_only != 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.docs.outputs.docs_only != 'true' && steps.release.outputs.version_only != 'true'
+        run: npm ci
+
+      # Nx counts the design system as a dependency, so a design-system change
+      # marks both apps affected.
+      - name: Is the Storybook affected?
+        id: affected
+        if: >-
+          (github.event_name == 'pull_request' || github.event_name == 'push') &&
+          steps.docs.outputs.docs_only != 'true' && steps.release.outputs.version_only != 'true'
+        env:
+          NX_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          NX_HEAD: ${{ github.sha }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            if ! git merge-base --is-ancestor "$NX_BASE" "$NX_HEAD" 2>/dev/null; then
+              echo 'Building Storybook because the previous main commit could not be verified.'
+              echo 'run=true' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if ! git diff --quiet "$NX_BASE" "$NX_HEAD" -- \
+                package-lock.json package.json .nvmrc tsconfig.base.json nx.json; then
+              echo 'Building Storybook because a shared build input changed.'
+              echo 'run=true' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          bash scripts/nx-affected.sh "@careconnect/${{ matrix.app }}"
+
+      # Through Nx, so the design system and shared packages are built first.
+      - name: Build Storybook with TurboSnap stats
+        id: storybook
+        if: env.CHROMATIC_PROJECT_TOKEN != '' && steps.docs.outputs.docs_only != 'true' && steps.release.outputs.version_only != 'true' && steps.affected.outputs.run != 'false'
+        run: |
+          npx --no nx run "@careconnect/${{ matrix.app }}:build-storybook" -- --stats-json
+          if [ ! -s "apps/${{ matrix.app }}/storybook-static/preview-stats.json" ]; then
+            echo "::error::Storybook did not generate preview-stats.json for TurboSnap."
+            exit 1
+          fi
+
+      # After the build, so Doctor also reads preview-stats.json. Each app pins
+      # its own chromatic CLI. Warnings don't fail the job.
+      - name: Run Chromatic Doctor preflight
+        if: steps.storybook.outcome == 'success'
+        working-directory: apps/${{ matrix.app }}
+        timeout-minutes: 2
+        run: |
+          node -e 'if (require("./chromatic.config.json").onlyChanged !== true) throw Error("Enable onlyChanged in chromatic.config.json")'
+          npx --no chromatic doctor --project . --ci --skip-update-check
+
+      # Skips rather than fails until the app's token secret is set.
+      - name: Publish to Chromatic
+        if: env.CHROMATIC_PROJECT_TOKEN != ''
+        uses: chromaui/action@v19
+        with:
+          projectToken: ${{ env.CHROMATIC_PROJECT_TOKEN }}
+          workingDir: apps/${{ matrix.app }}
+          storybookBuildDir: ${{ steps.storybook.outcome == 'success' && 'storybook-static' || '' }}
+          skip: ${{ steps.docs.outputs.docs_only == 'true' || steps.release.outputs.version_only == 'true' || steps.affected.outputs.run == 'false' }}
+          traceChanged: true
+          exitZeroOnChanges: true
+          autoAcceptChanges: ${{ github.event_name == 'push' }}

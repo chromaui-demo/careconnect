@@ -268,7 +268,7 @@ careconnect/
 
 ## Design System
 
-The design system lives at [`packages/design-system`](packages/design-system) as the private workspace package `@careconnect/design-system`. It ships the reusable controls: form controls, layout, navigation, data display (Table, DataGrid, charts) and scheduling (ScheduleCalendar). Workflow components that one app owns, such as the EHR's PatientBanner and VitalSigns, live in that app and are documented in its own Storybook (`npm run storybook:ehr`, `npm run storybook:portal`). The export barrel in [`packages/design-system/src/index.ts`](packages/design-system/src/index.ts) is the authoritative list; Storybook documents each one with healthcare-specific examples.
+The design system lives at [`packages/design-system`](packages/design-system) as the private workspace package `@careconnect/design-system`. It ships the reusable controls: form controls, layout, navigation, data display (Table, DataGrid, charts) and scheduling (ScheduleCalendar). Workflow components that one app owns, such as the EHR's PatientBanner and VitalSigns, live in that app and are documented in its own Storybook (`npm run storybook:ehr`, `npm run storybook:portal`), which Chromatic tests in its own project. The export barrel in [`packages/design-system/src/index.ts`](packages/design-system/src/index.ts) is the authoritative list; Storybook documents each one with healthcare-specific examples.
 
 | Token | Value |
 |---|---|
