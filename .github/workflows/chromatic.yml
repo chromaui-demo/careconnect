@@ -246,12 +246,15 @@ jobs:
             exit 1
           fi
 
-      # Doctor runs in the design-system job only: the apps don't pin their own
-      # chromatic CLI, and the action below brings v19.
-      - name: Check TurboSnap is on
+      # After the build, so Doctor also reads preview-stats.json. Each app pins
+      # its own chromatic CLI. Warnings don't fail the job.
+      - name: Run Chromatic Doctor preflight
         if: steps.storybook.outcome == 'success'
         working-directory: apps/${{ matrix.app }}
-        run: node -e 'if (require("./chromatic.config.json").onlyChanged !== true) throw Error("Enable onlyChanged in chromatic.config.json")'
+        timeout-minutes: 2
+        run: |
+          node -e 'if (require("./chromatic.config.json").onlyChanged !== true) throw Error("Enable onlyChanged in chromatic.config.json")'
+          npx --no chromatic doctor --project . --ci --skip-update-check
 
       # Skips rather than fails until the app's token secret is set.
       - name: Publish to Chromatic
