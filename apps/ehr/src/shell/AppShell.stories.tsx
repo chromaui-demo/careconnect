@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Avatar, Button } from '@careconnect/design-system';
 import { AppShell, APP_SHELL_ITEMS } from './AppShell';
 import { LiveClock as Clock } from './LiveClock';
+import { freezeClockInChromatic } from './freezeClockInChromatic';
 import { PageHeaderBlock } from './Page';
 
 const meta: Meta = { title: 'Shell/App shell', parameters: { layout: 'fullscreen' } };
@@ -58,12 +59,13 @@ export const ClockFrozen: Story = {
 /**
  * The shell on the real clock, ticking each minute with a pulsing live dot.
  *
- * This story exists to show how Chromatic flags time-dependent UI: its snapshot changes whenever
- * the minute does, so Chromatic reports a visual change. Freeze it the way Default does, by passing
- * a fixed `now` to LiveClock (or by mocking Date in a decorator). Chromatic pauses the CSS pulse at
- * its end state, so the animation itself never causes a diff.
+ * In Storybook it follows the real time. In Chromatic, `freezeClockInChromatic` fixes `Date` at
+ * 9:41 AM (mockdate, only when `isChromatic()`), so the snapshot is the same on every build while
+ * the story still runs the live code path. Chromatic pauses the CSS pulse at its end state, so the
+ * animation itself never causes a diff.
  */
 export const LiveClock: Story = {
+  beforeEach: freezeClockInChromatic(FIXED_NOW),
   render: () => <Frame />,
 };
 

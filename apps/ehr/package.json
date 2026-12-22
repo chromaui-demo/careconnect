@@ -32,6 +32,7 @@
     "@storybook/addon-docs": "11.0.7",
     "@storybook/addon-a11y": "11.0.7",
     "@storybook/addon-themes": "11.0.7",
-    "chromatic": "^19.0.3"
+    "chromatic": "^19.0.3",
+    "mockdate": "^3.0.5"
   }
 }
