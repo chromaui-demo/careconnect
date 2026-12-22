@@ -51,8 +51,10 @@ export function BookingReview({
   const f = start ? visitFigures(start, timeZone) : null;
   const longDate = start ? new Intl.DateTimeFormat('en-US', { timeZone, dateStyle: 'full' }).format(start) : '';
 
-  const change = (to: string, what: string) => (
-    <span className="portal-review__change">
+  // Inside the review list each group may hold only dt and dd elements, so there the link
+  // goes in a second dd; elsewhere a span.
+  const change = (to: string, what: string, Wrapper: 'span' | 'dd' = 'span') => (
+    <Wrapper className="portal-review__change">
       {renderLink({
         href: to,
         className: 'portal-review__change-link',
@@ -62,7 +64,7 @@ export function BookingReview({
           </>
         ),
       })}
-    </span>
+    </Wrapper>
   );
 
   return (
@@ -128,17 +130,17 @@ export function BookingReview({
               <AreaSign area={virtual ? 'clinical' : 'frontdesk'} size="sm" aria-hidden />
               {`${virtual ? 'Virtual' : 'In person'} · ${place}`}
             </dd>
-            {change(changeLinks.visit, 'visit type')}
+            {change(changeLinks.visit, 'visit type', 'dd')}
           </div>
           <div className="portal-review__row">
             <dt>Reason</dt>
             <dd>{reason || 'Not chosen'}</dd>
-            {change(changeLinks.visit, 'reason')}
+            {change(changeLinks.visit, 'reason', 'dd')}
           </div>
           <div className="portal-review__row">
             <dt>Patient</dt>
             <dd>{patientName || 'Not entered'}</dd>
-            {change(changeLinks.patient, 'patient')}
+            {change(changeLinks.patient, 'patient', 'dd')}
           </div>
         </dl>
       </section>

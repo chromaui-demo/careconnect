@@ -147,9 +147,13 @@
   background: var(--cc-accent-subtle);
 }
 
-.cc-vitals__item--critical .cc-vitals__value,
-.cc-vitals__item--critical .cc-vitals__range {
+.cc-vitals__item--critical .cc-vitals__value {
   color: var(--cc-accent);
+}
+
+/* Small text: accent on accent-subtle is 4.29:1, under WCAG AA, so the range uses --cc-error-text. */
+.cc-vitals__item--critical .cc-vitals__range {
+  color: var(--cc-error-text);
 }
 
 .cc-vitals__item--critical .cc-vitals__flag {
