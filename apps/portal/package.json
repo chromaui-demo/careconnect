@@ -30,6 +30,7 @@
     "@storybook/react-vite": "11.0.7",
     "@storybook/addon-docs": "11.0.7",
     "@storybook/addon-a11y": "11.0.7",
-    "@storybook/addon-themes": "11.0.7"
+    "@storybook/addon-themes": "11.0.7",
+    "@storybook/addon-designs": "^13.0.0"
   }
 }

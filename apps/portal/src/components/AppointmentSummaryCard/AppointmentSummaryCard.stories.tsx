@@ -7,6 +7,11 @@ const meta = {
   component: AppointmentSummaryCard,
   tags: ['autodocs'],
   parameters: {
+    // The Design tab and Chromatic's Designs view show this Figma frame next to the story.
+    design: {
+      type: 'figma',
+      url: 'https://www.figma.com/design/p50bGlCweI9dWFjv9nirhq/CareConnect-Visit-planning-prototype?node-id=4-7',
+    },
     docs: {
       description: {
         component:
