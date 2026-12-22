@@ -136,7 +136,8 @@
   padding: 4px 12px 4px 10px;
   font-size: var(--cc-text-sm);
   font-weight: 500;
-  color: var(--cc-accent);
+  /* --cc-error-text, not --cc-accent: accent on accent-subtle is 4.29:1, under WCAG AA for this size. */
+  color: var(--cc-error-text);
   background: var(--cc-accent-subtle);
   border-radius: var(--cc-radius-full);
 }

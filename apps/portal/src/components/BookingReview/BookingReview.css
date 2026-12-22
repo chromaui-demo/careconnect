@@ -97,6 +97,9 @@
 
 .portal-review__row dd {
   margin: 0;
+}
+
+.portal-review__row dd:not(.portal-review__change) {
   font-size: var(--cc-text-base);
   font-weight: 550;
   overflow-wrap: anywhere;
